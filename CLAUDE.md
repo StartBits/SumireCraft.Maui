@@ -6,8 +6,8 @@ This file holds what applies to every change. The rest of the guidance lives und
 where it costs nothing until it is needed:
 
 - **Skills** (`.claude/skills/`) for one kind of task, read when that task comes up: `ui-tests`,
-  `consumer-build`, `code-analysis`, `readme-images`, `releasing`, `outside-changes` and
-  `commits-and-prs`.
+  `consumer-build`, `code-analysis`, `readme-images`, `releasing`, `repository-setup`,
+  `outside-changes` and `commits-and-prs`.
 - **Rules** (`.claude/rules/`) for one part of the tree, loaded when a matching file is read or
   written: `platform-code` and `unit-tests`.
 - **Hooks** (`.claude/hooks/`, wired in `.claude/settings.json`) for what must happen every time
@@ -469,7 +469,7 @@ that, so they are installed or updated only when the UI tests need it. How Appiu
 
 Claude Code's own hooks see only what Claude does. A commit made by anyone else passes them by,
 which is why CI runs the same file checks, and why `main` takes changes only through reviewed pull
-requests (*What is set up on GitHub* in the `releasing` skill).
+requests (*What is set up on GitHub* in the `repository-setup` skill).
 
 ## Git workflow
 

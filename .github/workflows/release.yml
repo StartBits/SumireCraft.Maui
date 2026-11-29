@@ -14,8 +14,8 @@ name: Release
 #   - on nuget.org, under the account's Trusted Publishing, a policy owned by the account that
 #     owns the packages, for repository owner StartBits, repository SumireCraft.Maui, workflow file
 #     release.yml, environment release, scope "Push only new package versions" of the packages it
-#     names, so that no run can bring out a package nobody meant to (the releasing skill says how
-#     a release that adds a package gets through). The environment is what makes the
+#     names, so that no run can bring out a package nobody meant to (the repository-setup skill says
+#     how a release that adds a package gets through). The environment is what makes the
 #     maintainer's approval count: without it, anyone who can push a branch could run an edited
 #     copy of this file that names no environment, and the policy would still accept its token;
 #   - in the secrets of the release environment, NUGET_USER: the nuget.org user name (the profile
@@ -27,8 +27,8 @@ name: Release
 # Two jobs, so that the one holding the rights to publish and to tag runs none of the repository's
 # code. The build job runs everything the build runs -- MSBuild, the tests, the packages restored --
 # with read access alone. The publish job takes the packages it made, in the release environment,
-# where GitHub asks the maintainer before it starts (the environment's rules are in the releasing
-# skill).
+# where GitHub asks the maintainer before it starts (the environment's rules are in the
+# repository-setup skill).
 #
 # Every action is named by its full commit SHA, with its version in a comment beside it.
 on:
