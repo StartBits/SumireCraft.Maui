@@ -13,6 +13,9 @@ The build stays at 0 warnings, and the editor shows no suggestions either: in `s
   moving on. The commit check (`.claude/hooks/check-commit.mjs`) rebuilds the projects the change
   touched and blocks one that prints a warning.
 
+  They do not always arrive, so they are fetched once more before each commit (the
+  `commits-and-prs` skill).
+
   Only warnings reach a build; a hint never does. So the hints of an edit are seen only when Claude
   Code runs inside VS Code. Working from a terminal, nothing reports them: tell the maintainer, and
   before the work is called done, open VS Code and run the sweep below over what changed (steps 1
