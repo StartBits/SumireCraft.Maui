@@ -1,6 +1,6 @@
 ---
 name: code-analysis
-description: Keeping src, tests and samples free of warnings and of the suggestions an editor shows (IDE and CA hints), and the full sweep that a new .NET SDK calls for. Use when the SessionStart hook says the SDK changed, when the maintainer asks for a sweep, when C# was edited with Claude Code outside VS Code, or when a diagnostic or an .editorconfig rule needs deciding.
+description: Keeping src, tests and samples free of warnings and of the suggestions an editor shows (IDE and CA hints), and the full sweep that a new .NET SDK calls for. Use when the SessionStart hook says the SDK changed, when the maintainer asks for a sweep, when C# was edited with Claude Code outside VS Code, when a diagnostic or an .editorconfig rule needs deciding, or when Visual Studio is involved -- an error only it shows, or "it builds in Visual Studio" taken as proof.
 ---
 
 # Code analysis
@@ -78,6 +78,17 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
   again.
 - **A hint is not in the Problems panel.** Suggestions arrive in VS Code as hints, which the editor
   draws as faint dots and the Problems panel leaves out. `getDiagnostics` returns them.
+
+## Visual Studio
+
+- **An error that only Visual Studio shows** is usually stale state from an earlier failed restore.
+  Reproduce it with `dotnet build` (and Visual Studio's own `MSBuild.exe`) before changing
+  anything; if neither shows it, restore NuGet packages in Visual Studio or delete `.vs`. Not every
+  Visual Studio-only diagnostic is stale, though: Visual Studio runs some analyzers at settings the
+  CLI build does not (CsWinRT's, for one, of which `.editorconfig` turns off CsWinRT1028 and
+  CsWinRT1030, as *Conventions* in `CLAUDE.md` says).
+- **A Visual Studio build covers only the target framework selected in the toolbar.** "It builds in
+  Visual Studio" says nothing about the other three; build from the command line to know.
 
 ## Raising the severity of whole categories
 

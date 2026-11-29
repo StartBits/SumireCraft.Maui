@@ -60,9 +60,11 @@ more often in what it leaves out than in what it says.
   what the code does. The READMEs, `PACKAGE-README.md` and the sample are still true. Everything in
   the repository is in English.
 - **Trimming and AOT.** Reflection is annotated, never suppressed.
-- **The traps CLAUDE.md lists.** Reference-type `BindableProperty` defaults through
-  `defaultValueCreator`; a behavior's state kept per view; platform file names spelled exactly;
-  iOS and Mac Catalyst named where they could differ.
+- **The traps the rules list** for the files changed (`.claude/rules/`): reference-type
+  `BindableProperty` defaults through `defaultValueCreator` and a behavior's state kept per view
+  (`library-code`), platform file names spelled exactly (`platform-code`), a test class that loads
+  XAML in the right collection (`unit-tests`); and iOS and Mac Catalyst named where they could
+  differ.
 - **Conventions.** Those under *Conventions* in `CLAUDE.md`. Encoding, byte order marks and line
   endings (*Files*) are the commit check's, which runs before every commit and again in CI; a byte
   order mark cannot be seen by the tools you have, so leave them to it.
