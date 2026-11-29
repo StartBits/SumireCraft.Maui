@@ -9,7 +9,7 @@ where it costs nothing until it is needed:
   `consumer-build`, `code-analysis`, `readme-images`, `releasing`, `outside-changes`,
   `commits-and-prs` and `keeping-current`.
 - **Rules** (`.claude/rules/`) for one part of the tree, loaded when a matching file is read or
-  written: `platform-code` and `unit-tests`.
+  written: `platform-code`, `library-code`, `package-references`, `unit-tests` and `sample`.
 - **Hooks** (`.claude/hooks/`, wired in `.claude/settings.json`) for what must happen every time
   rather than be remembered: formatting after each edit, checks before each commit, the language
   of each reply, a word when the .NET SDK has changed.
@@ -51,6 +51,11 @@ Two problems drive the library:
   shortcut for the common case is welcome beside the general mechanism, as
   `SmrDatePicker.DateTimeInput` sits beside the attached `SmrDateTimeInput.Date`, when both run on
   one implementation and so cannot drift apart.
+- **No aspect or weaver for exception handling**, in the library or the sample. Metalama replaces
+  the compiler and Fody rewrites the built assembly, and neither is a library's decision to make for
+  an application. Code generation, if it comes up, means a Roslyn source generator, which cannot
+  change a method it did not write -- it writes the command around the method instead, the way
+  CommunityToolkit.Mvvm's `[RelayCommand]` does.
 
 ## Settled decisions
 
@@ -124,15 +129,13 @@ the safety mechanisms are valuable to someone who wants none of our widgets.
 
 "Core" in this file and in the build files is `SumireCraft.Maui.Core`. `SumireCraft.Core` is always
 written out in full. It holds what a view model's or a server's project can use without .NET MAUI,
-`Controls` depends on it, and it is numbered as `Core` is, on its own: released only when it
-changes (`build/Version.props`, `SumireCraftCoreVersion`). Nothing moves into it from `SumireCraft.Maui.Core` before 2.0.0: a type
-that changed assemblies would break applications holding the published packages.
+and `Controls` depends on it. Nothing moves into it from `SumireCraft.Maui.Core` before 2.0.0: a
+type that changed assemblies would break applications holding the published packages.
 
-`Core` is released only when it changes, so it and `Controls` can carry different versions;
-`build/Version.props` explains the numbering. A change to `Core`, or to a build file it takes in
-(`global.json` and the root `Directory.*.props` included),
-means `Core` gets the next release's number too, and `release.yml` refuses to publish otherwise.
-The same holds for `SumireCraft.Core`, which takes in the same build files.
+`Core` and `SumireCraft.Core` are each released only when they change, so the three packages can
+carry different versions; `build/Version.props` explains the numbering. A change to one of them, or
+to a build file it takes in (`global.json` and the root `Directory.*.props` included), means it
+gets the next release's number too, and `release.yml` refuses to publish otherwise.
 
 **Rule of thumb:** `Controls` holds widgets — the pieces an app author reaches for when building a
 page. A behavior is a widget for this purpose: it is something you attach to a view and think
@@ -210,27 +213,7 @@ after the MAUI mechanism it uses: Core once had a `Behaviors/` holding no behavi
 Every public type in Controls shares the single namespace `SumireCraft.Maui.Controls`,
 whatever folder it sits in. One `xmlns` in a XAML file should reach the whole library.
 
-The sample also holds what the library deliberately does not ship but is worth showing how to
-write: `Exceptions/AlertExceptionHandler` (an alert is the application's own wording, buttons and
-languages), `Pages/ExceptionPageViewModel` (commands that catch and report), and `Wrapping/` (an
-application's own types derived from the widgets). `Pages/ShowcasePage` is where the pictures in
-`README.md` are taken; no UI test drives it. Nothing in the sample is packed, so a
-dependency it takes on never reaches a consumer. A derived widget is shown on the same page as the
-widget it derives from, not on a page of its own.
-
-The sample's look stops at its icon and splash screen, in the violet `#8467E0` the package icon
-shares. `Resources/Styles/Colors.xaml` stays as .NET MAUI's template left it, but for its
-indentation, which is two spaces like every XAML file here. The styles the sample gives the widgets
-go in `Resources/Styles/SmrStyles.xaml`, and those for `Wrapping/`'s types in
-`Wrapping/AbcStyles.xaml`, both merged by `App.xaml`; not in `App.xaml` itself, and not in the
-template's `Styles.xaml`.
-
-The library ships no aspect or weaver for exception handling, and the sample does not use one
-either: its `try`/`catch` is written out. Metalama replaces the compiler and Fody rewrites the
-built assembly, and neither is a library's decision to make for an application. Code generation,
-if it comes up, means a Roslyn source generator, which cannot change a method it did not write --
-it writes the command around the method instead, the way CommunityToolkit.Mvvm's `[RelayCommand]`
-does.
+What the sample shows, its look and where its styles go are the `sample` rule.
 
 ## Files
 
@@ -288,10 +271,8 @@ there, and the tests run on any operating system. Under a platform target they c
 Windows, constructing any `Element` reaches WinUI's `FocusManager` and throws outside a running
 application -- which is why the libraries build for plain `net10.0` as well.
 
-What a unit test cannot see is a real platform: gestures arriving, a layout measured on a screen, a
-dialog coming up. UI tests drive the sample application through Appium for those; running them,
-writing them and adding a sample page are the `ui-tests` skill. They are not part of CI. Building
-against the packed packages instead of the projects is the `consumer-build` skill.
+The UI tests are not part of CI. Building against the packed packages instead of the projects is
+the `consumer-build` skill.
 
 **The build must stay at 0 warnings.** `.editorconfig` is enforced during build
 (`EnforceCodeStyleInBuild`), and missing XML docs on public API are warnings (`CS1591`).
@@ -318,8 +299,9 @@ any other way.
 
 The steps are taken a whole specification at a time rather than one test at a time, because the
 full build takes over three minutes. `dotnet test` on the unit test project builds the plain
-`net10.0` target alone and is the quick loop. What only a running platform can show (the
-`ui-tests` skill) is specified as a UI test against a sample page instead, red first all the same.
+`net10.0` target alone and is the quick loop. What only a running platform can show -- a gesture,
+a layout on a screen, a dialog -- is specified as a UI test against a sample page instead (the
+`ui-tests` skill), red first all the same.
 
 A test written for code that already exists passes the first time it runs, which proves nothing.
 Break the line it is about -- delete it, swap a condition -- watch the test fail, and put the line
@@ -499,10 +481,15 @@ and outside these rules; the `releasing` skill says how its pull requests are re
 list of paths -- `src/`, `build/`, `global.json` and the root `Directory.*.props` -- written in
 three places, each naming the others: the release workflow runs on a push to `main` that touches
 the list, the CI workflow checks every pull request into `main` against it, and CI always builds a
-change that touches it. A pull request that touches the list must raise the version and number
-Core as *Packages* says; merging it tags `v` and the Controls version (`v1.1.0`) and publishes, in
-the one workflow, because a tag pushed with `GITHUB_TOKEN` starts no other workflow. Only that
-workflow makes tags. So what `main` holds of the packages is always what nuget.org has.
+change that touches it. CI runs on every pull request into `main` or a release branch; it checks
+the files every time, but builds, tests and packs only when the change touches something a build
+reads (`.github/scripts/needs-build.ps1` lists what it skips). Both workflows also run by hand
+(`workflow_dispatch`), which publishes nothing, and a change to a workflow is tried on a `try/`
+branch first (the `releasing` skill). A pull request that touches the list must raise the version
+and number Core as *Packages* says; merging it tags `v` and the Controls version (`v1.1.0`) and
+publishes, in the one workflow, because a tag pushed with `GITHUB_TOKEN` starts no other
+workflow. Only that workflow makes tags. So what `main` holds of the packages is always what
+nuget.org has.
 
 A change that touches nothing on the list -- the README, this file, `.claude/`, the workflows, the
 sample, the tests -- raises no version and publishes nothing, so it may go to `main` straight from
@@ -545,9 +532,8 @@ The library is kept by one person, and fixes come at that pace.
   to hold up another and is hidden from applications (`[EditorBrowsable(Never)]`), such as
   `TemplatedViewDefaults`: it sits in that type's file, after it.
 - Target frameworks: `net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`,
-  `net10.0-windows10.0.19041.0`, and plain `net10.0` for the libraries. Minimum OS: Android 21, iOS 15, MacCatalyst 15, Windows 10.0.17763.
-- Package versions are centrally managed in `Directory.Packages.props`. Never put a `Version`
-  attribute on a `PackageReference`.
+  `net10.0-windows10.0.19041.0`, and plain `net10.0` for the libraries. Minimum OS: Android 21,
+  iOS 15, MacCatalyst 15, Windows 10.0.17763.
 - No `using` for a namespace the project already imports implicitly. What is implicit differs
   per project, so read `obj/<Configuration>/<TFM>/<Assembly>.GlobalUsings.g.cs` instead of
   guessing. `Microsoft.Extensions.Logging`, `System.Collections.Immutable` and
@@ -572,38 +558,7 @@ touched, and the format hook rejects a misspelled name.
 ## Project-specific facts worth knowing
 
 - The solution is **`.slnx`** (the .NET 10 XML solution format), not `.sln`.
-- `CentralPackageTransitivePinningEnabled` **must stay `false`**. Turning it on promotes
-  build-time-only packages such as `Microsoft.Maui.Resizetizer` (`PrivateAssets="all"`) into real
-  package dependencies in the generated `.nuspec`.
-- CI runs on every pull request into `main` or a release branch, and the release workflow on every
-  push to `main` that touches a package path. Both also run by hand (`workflow_dispatch`), which
-  publishes nothing. CI checks the files every time, but builds, tests and packs only when the
-  change touches something a build reads: `.github/scripts/needs-build.ps1` lists what it skips.
-  A change to a workflow is tried on a `try/` branch first (the `releasing` skill).
 - A known vulnerability in a package the solution takes is a warning wherever it restores, which
   the commit check stops on and CI does not. `audit.yml` restores once a week and fails on one,
   so that a week without a change still hears of it; what to do then is the `keeping-current`
   skill.
-- **`dotnet add package` rewrites `Directory.Packages.props` wholesale**: blank lines go, line
-  endings turn to CRLF, and the new `PackageVersion` lands in the first group whatever its label.
-  `.claude/settings.json` denies it to Claude Code. Add the `PackageVersion` line by hand, in the
-  right group, and a `PackageReference` without a `Version` to the project.
-- An error that only Visual Studio shows is usually stale state from an earlier failed restore.
-  Reproduce it with `dotnet build` (and Visual Studio's own `MSBuild.exe`) before changing
-  anything; if neither shows it, restore NuGet packages in Visual Studio or delete `.vs`. Not every
-  Visual Studio-only diagnostic is stale, though: Visual Studio runs some analyzers at settings
-  the CLI build does not (CsWinRT's, for one, above).
-- The libraries are `IsAotCompatible`, and `src/Directory.Build.targets` turns the trim analyzer
-  back on after `Microsoft.Maui.Controls` switches it off. Without that, `Type.GetType(string)` and
-  the like build without a word. Code that needs reflection is annotated
-  (`[DynamicallyAccessedMembers]`, `[RequiresUnreferencedCode]`), never suppressed. Seeing what
-  trimming does at run time is in the `consumer-build` skill.
-- A behavior in a `Style` is one instance, attached to every view the style is applied to, and it
-  never appears in a view's `Behaviors`. A behavior that keeps state keeps it per view, the way
-  `SmrTapBehavior` does with a `ConditionalWeakTable<View, …>`.
-- Give a `BindableProperty` a reference-type default through `defaultValueCreator`, not a static
-  field. Static initializers run in declaration order, so a field declared below the property is
-  still null when the property is created. A `Brush` is an `Element`, so one instance should not be
-  shared as every control's default anyway.
-- A Visual Studio build covers only the target framework selected in the toolbar. "It builds in
-  Visual Studio" says nothing about the other three; build from the command line to know.
