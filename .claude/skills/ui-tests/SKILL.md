@@ -221,7 +221,7 @@ as `ExceptionTests.WaitFor` does. A search by `AutomationId` does wait.
 
 ## One-time setup
 
-`npm i -g appium --before=<a date a week ago>` (*Security* in `CLAUDE.md`; it does not reach the
+`npm i -g appium --before=<a date a week ago>` (the `keeping-current` skill; it does not reach the
 drivers, which Appium installs through npm itself), then `appium driver install windows` and
 `appium driver install uiautomator2`.
 Windows also needs WinAppDriver (`appium driver run windows install-wad`, which asks to elevate) and
