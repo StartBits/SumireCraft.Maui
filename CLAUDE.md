@@ -6,9 +6,10 @@ This file holds what applies to every change. The rest of the guidance lives und
 where it costs nothing until it is needed:
 
 - **Skills** (`.claude/skills/`) for one kind of task, read when that task comes up: `ui-tests`,
-  `consumer-build`, `code-analysis`, `readme-images`, `releasing` and `outside-changes`.
+  `consumer-build`, `code-analysis`, `readme-images`, `releasing`, `outside-changes` and
+  `commits-and-prs`.
 - **Rules** (`.claude/rules/`) for one part of the tree, loaded when a matching file is read or
-  written: `platform-code`.
+  written: `platform-code` and `unit-tests`.
 - **Hooks** (`.claude/hooks/`, wired in `.claude/settings.json`) for what must happen every time
   rather than be remembered: formatting after each edit, checks before each commit, the language
   of each reply, a word when the .NET SDK has changed.
@@ -246,7 +247,9 @@ A hook keeps Claude Code's own edits to this: after every Write or Edit,
 write files with Write and Edit. Where a script must write one, PowerShell 5.1's
 `Set-Content -Encoding utf8` adds a BOM and easily mixes in CRLF;
 `[System.IO.File]::WriteAllText(path, text, [System.Text.UTF8Encoding]::new($false))` is safe
-(`$true` for the XML files).
+(`$true` for the XML files). PowerShell 5.1 also reads a `.ps1` without a byte order mark in the
+system ANSI code page, and a `.ps1` here carries none, so anything outside ASCII in one comes out
+garbled: keep a `.ps1` to ASCII, in the repository or thrown away after, or write it for Bash.
 
 Before a `git commit`, `.claude/hooks/check-commit.mjs` checks every changed file against this
 policy, checks C# whitespace, runs the unit tests when code changed, and builds the UI tests and
@@ -320,7 +323,9 @@ full build takes over three minutes. `dotnet test` on the unit test project buil
 
 A test written for code that already exists passes the first time it runs, which proves nothing.
 Break the line it is about -- delete it, swap a condition -- watch the test fail, and put the line
-back. A change that no test notices is either one that does not matter or a test that is missing.
+back. See it pass before the break, too: a test that was already failing proves nothing by
+failing after it. A change that no test notices is either one that does not matter or a test that
+is missing.
 
 Tests never block on a task (`.Wait()`, `.Result`; xUnit1031). To catch a deadlock, await
 `Task.WhenAny(work, Task.Delay(timeout))`, check that `work` is what finished, then await it.

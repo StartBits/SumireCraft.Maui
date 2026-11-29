@@ -157,6 +157,11 @@ as `ExceptionTests.WaitFor` does. A search by `AutomationId` does wait.
 - When the Android application stops at once in any configuration, read `adb logcat -d -b crash`
   before guessing. For a Release or Consumer build, *When every Android test fails at once* in the
   `consumer-build` skill names one cause.
+- On Windows the sample's window can reach below the screen's working area, behind the taskbar
+  (a 1536x864 screen at 125% leaves 816 pixels), and a picture of an element there shows the
+  taskbar or the window under it, not the element. `Ui.BringIntoView` scrolls a target into the
+  upper two thirds of its scroll view on Windows for that reason (`WindowsUi` overrides it); a test
+  that reads an element's pixels calls it first, as `InputBorderTests` does.
 - Shapes such as `Ellipse` have no automation peer on Windows and cannot be found. Draw anything a test
   must find with a `Label`.
 - Avoid "OK" and "Close" as the text of an alert's buttons: Windows already shows elements with those

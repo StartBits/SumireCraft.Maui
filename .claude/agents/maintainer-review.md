@@ -66,6 +66,9 @@ more often in what it leaves out than in what it says.
 - **Conventions.** Those under *Conventions* in `CLAUDE.md`. Encoding, byte order marks and line
   endings (*Files*) are the commit check's, which runs before every commit and again in CI; a byte
   order mark cannot be seen by the tools you have, so leave them to it.
+- **Claims about a platform.** A finding that rests on how .NET MAUI or a platform behaves says how
+  that was seen -- a test, a measurement, the source at a version -- or says it is unverified.
+  Behaviour changes between versions, and a finding from memory has been wrong here before.
 - **Simpler.** Is there a smaller way to the same behaviour? That is *should fix* or *optional*,
   unless the complexity hides a bug.
 
