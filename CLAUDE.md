@@ -200,6 +200,7 @@ samples/Directory.Build.props       settings for applications only (Mac Catalyst
 samples/SumireCraft.Maui.Sample/    the application the UI tests drive, and examples (not packed)
 tests/SumireCraft.Maui.UnitTests/   xUnit v3, plain net10.0 (the libraries build for it too)
 tests/SumireCraft.Maui.UITests/     xUnit v3 + Appium, plain net10.0
+tools/appium/                       Appium and its drivers for the UI tests, pinned by a lockfile (the ui-tests skill)
 ```
 
 One widget is one folder, named after what the widget is about, holding everything that widget
@@ -398,6 +399,8 @@ These are the paths that matter:
   copy in a subfolder takes effect there. And `.github/`, `build/`, `.gitattributes`.
 - `src/`, for what it ships: code there runs in every application that installs the packages.
 - `tests/`, because the commit check and CI run the tests by themselves.
+- `tools/`, because what it pins is installed and run on the maintainer's machine: Appium and its
+  drivers, in `tools/appium/`.
 
 Two lists cover them, for two kinds of writer. `permissions.ask` in `.claude/settings.json` makes
 Claude ask before it edits one, even where an allow rule would let the edit through. `src/` and

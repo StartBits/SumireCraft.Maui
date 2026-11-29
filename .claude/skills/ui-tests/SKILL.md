@@ -11,7 +11,8 @@ dialog coming up. UI tests drive the sample application through Appium for those
 ## Running them
 
 ```powershell
-appium --address 127.0.0.1                      # leave running in another terminal
+# Appium, from tools/appium; leave it running in another terminal, or run it in the background.
+$env:APPIUM_HOME = "$PWD\tools\appium"; node tools/appium/node_modules/appium/index.js --address 127.0.0.1
 
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-windows10.0.19041.0
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-android    # with an emulator running
@@ -31,7 +32,7 @@ looked at yet. During a run, `Get-NetTCPConnection -State Listen` on Windows or
 On a Mac, for iOS (on a simulator that is already running) and Mac Catalyst:
 
 ```sh
-appium --address 127.0.0.1                      # leave running in another terminal
+appium --address 127.0.0.1                      # leave running in another terminal (see below)
 xcrun simctl boot "iPhone 17"                   # any iPhone simulator; the tests drive the first one running
 
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
@@ -221,16 +222,37 @@ as `ExceptionTests.WaitFor` does. A search by `AutomationId` does wait.
 
 ## One-time setup
 
-`npm i -g appium --before=<a date a week ago>` (the `keeping-current` skill; it does not reach the
-drivers, which Appium installs through npm itself), then `appium driver install windows` and
-`appium driver install uiautomator2`.
-Windows also needs WinAppDriver (`appium driver run windows install-wad`, which asks to elevate) and
+Appium and all four drivers are pinned in `tools/appium/` -- its `package.json` and
+`package-lock.json` -- so that the same versions are on every machine and Dependabot's alerts watch
+them. Install them from the lockfile, as it stands, with no scripts run:
+`npm ci --ignore-scripts`, in `tools/appium/`, whose `.npmrc` sets `ignore-scripts` too -- the
+flag outranks an `npm_config_ignore_scripts` in the environment, which the file alone does not. Appium is then started from there with
+`APPIUM_HOME` set to that folder in the same command, as above: without it, Appium falls back to
+`~/.appium` and whatever drivers are left there. A global `appium` and `~/.appium` go once the
+lockfile works on a machine: the maintainer removes them (`npm uninstall -g appium`, and the
+`.appium` folder in the home folder), so that a missing `APPIUM_HOME` fails instead of running
+something unwatched.
+
+Turning scripts back on -- `npm ci` without `--ignore-scripts` or without the `.npmrc`,
+`npm rebuild` -- or running
+`appium driver install`, `update` or `uninstall` with `APPIUM_HOME` set here, which rewrites
+`package.json` and the lockfile without `--before`, is the maintainer's word, even when a driver
+fails without it. Changing a version is the `keeping-current` skill.
+
+On the Mac, `tools/appium/` has not been tried yet. The XCUITest driver needs `@appium/coresim` for
+a simulator, and it has an install script that `ignore-scripts` skips, so it may not work as it
+stands. Until it has been tried there, the Mac keeps the global Appium and the drivers installed
+in `~/.appium` -- the versions in `tools/appium/package.json` -- and starts Appium as the block
+above shows.
+
+Windows also needs WinAppDriver (`node tools/appium/node_modules/appium/index.js driver run windows
+install-wad`, with `APPIUM_HOME` set as above, which asks to elevate) and
 developer mode switched on. Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the
 Appium server is started from** -- the driver shells out to `java` and to the SDK's own tools, and
 says so plainly when either is missing.
 
-On a Mac: `appium driver install xcuitest` and `appium driver install mac2`, with Xcode installed.
-The first session of each driver builds its agent with Xcode, which takes minutes.
+On a Mac, Xcode installed. The first session of the XCUITest and Mac2 drivers builds each one's
+agent with Xcode, which takes minutes.
 
 What follows needs `sudo` or changes the whole machine. The maintainer does it by hand; Claude
 names the command and does not run it.

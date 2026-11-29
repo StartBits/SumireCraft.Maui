@@ -43,8 +43,24 @@ for every package alike.
   `releasing` and `outside-changes` skills); each new SHA is checked against its action's own
   repository, as *Security* in `CLAUDE.md` says.
 - **Tools on the maintainer's machine** -- Appium and its drivers, the JDK, the Android SDK -- are
-  not kept current: they are updated when something needs them. Appium comes from npm with many
-  dependencies of its own, and a week's wait on Appium does not reach them; `npm install
-  --before=<a date a week ago>` holds them back too. The drivers, which Appium installs through npm
-  itself, are not held back by that, so they are installed or updated only when the UI tests need
-  it. How Appium is installed and started is the `ui-tests` skill's.
+  not kept current: they are updated when something needs them, a Dependabot alert above all.
+- **Appium and its drivers** are pinned in `tools/appium/`, and Dependabot's alerts read its
+  lockfile. Most of what the drivers depend on is bundled inside each driver's own package
+  (`inBundle` in the lockfile): whether GitHub's dependency graph counts those too is to be seen
+  in its list of alerts once the lockfile is on `main`; until then, look with `npm audit` in that
+  folder as well. A bundled dependency is fixed only by a newer version of the driver that bundles
+  it, never by itself.
+- **Changing a version** of Appium or a driver: edit it in `tools/appium/package.json` and run, in
+  that folder, `npm install --before=<a date a week ago> --ignore-scripts` (its `.npmrc` keeps
+  scripts off as well).
+  `--before` holds back Appium's own, unbundled dependencies too, and refuses a version younger
+  than a week. The lockfile it writes is the change, written by npm rather than by Claude's
+  editing tools, so no permission prompt sees it: it goes through review, `security-review`
+  included, like any other change. The UI tests are run against it before the pull request, on
+  Windows and Android here, and on the Mac when Appium itself, the XCUITest driver or the Mac2
+  driver changed. Until the Mac runs Appium from `tools/appium/` (the `ui-tests` skill), the
+  maintainer first raises the Mac's global Appium and drivers to the versions in `package.json`
+  (`npm i -g appium@<version> --before=<a date a week ago>`, then, for each driver,
+  `appium driver install --source=npm appium-xcuitest-driver@<version>` and the like, after
+  `appium driver uninstall` of the old one), and what runs there is only as close to the lockfile as those versions make it: Appium's own
+  dependencies can differ. How Appium is installed from the lockfile and started is the `ui-tests` skill's.
