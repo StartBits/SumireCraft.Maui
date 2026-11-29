@@ -20,6 +20,7 @@
       "Edit(**/global.json)",
       "Edit(**/.editorconfig)",
       "Edit(/.gitattributes)",
+      "Edit(/tools/**)",
       "Bash(git push)",
       "Bash(git push *)",
       "Bash(git -C * push*)",

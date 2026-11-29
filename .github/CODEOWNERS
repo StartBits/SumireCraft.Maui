@@ -30,3 +30,4 @@ global.json             @Horomix
 /.gitattributes         @Horomix
 /src/                   @Horomix
 /tests/                 @Horomix
+/tools/                 @Horomix

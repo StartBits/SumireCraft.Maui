@@ -112,7 +112,9 @@ it:
   there by the organization's owner before a workflow uses it.
 - **Security.** Secret scanning with push protection, the dependency graph, Dependabot alerts,
   and private vulnerability reporting. Dependabot *security updates* stay off, though GitHub
-  suggests them: their pull requests raise NuGet packages, which is a release.
+  suggests them: their pull requests raise NuGet packages, which is a release, and rewrite
+  `tools/appium/package-lock.json` without the week's wait the `keeping-current` skill keeps.
+  The alerts alone are wanted, for NuGet and for that lockfile alike.
 - **Code scanning.** CodeQL's default setup, for C# and the workflows, on pushes and pull
   requests to `main` and once a week; whether GitHub counts the release branches, guarded by
   rulesets, as protected and scans them too has not been seen yet. It needs no workflow file, and
