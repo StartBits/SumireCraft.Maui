@@ -72,7 +72,7 @@ file is run by, too: a script is only as safe as what starts it.
   commit check rejects them; look anyway in files it does not cover), look-alike letters in names or
   URLs, long encoded strings, binaries or minified code where none belong, `.gitattributes` filters,
   `.gitmodules`.
-- **Who can change what.** `CODEOWNERS`, branch rules written down in the `releasing` skill,
+- **Who can change what.** `CODEOWNERS`, branch rules written down in the `repository-setup` skill,
   Dependabot settings: a change that loosens review is a change to all of the above.
 
 ## Report
