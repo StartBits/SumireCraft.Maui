@@ -51,3 +51,5 @@ why -- is in the [README on GitHub](https://github.com/startbits/SumireCraft.Mau
 
 - [Changelog](https://github.com/startbits/SumireCraft.Maui/blob/main/CHANGELOG.md)
 - [Issues](https://github.com/startbits/SumireCraft.Maui/issues)
+- [Security policy](https://github.com/startbits/SumireCraft.Maui/blob/main/SECURITY.md) -- a
+  security problem is reported privately, not in an issue
