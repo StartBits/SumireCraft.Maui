@@ -12,10 +12,20 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [1.2.0]
 
+### Added
+
+- *Planned for 2.0* in the README, which lists what 2.0.0 will break before it comes.
+
 ### Changed
 
 - Each package's project link on nuget.org leads to the documentation site,
   <https://sumirecraft.startbits.com/>, and its README on nuget.org links the security policy.
+
+### Deprecated
+
+- The XAML namespace `https://github.com/startbits/SumireCraft.Maui`, which 2.0.0 replaces with
+  `https://sumirecraft.startbits.com`. It is the only one through every 1.x release, so nothing
+  changes until then.
 
 ## [1.1.0] - 2026-11-22
 
