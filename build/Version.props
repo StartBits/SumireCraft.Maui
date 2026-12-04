@@ -23,9 +23,9 @@
        Version through the project references, and the next major version of Controls as the
        bound (BoundCoreDependency in the Controls project). -->
   <PropertyGroup>
-    <SumireVersion>1.1.0</SumireVersion>
-    <SumireCoreVersion>1.1.0</SumireCoreVersion>
-    <SumireCraftCoreVersion>1.1.0</SumireCraftCoreVersion>
+    <SumireVersion>1.2.0</SumireVersion>
+    <SumireCoreVersion>1.2.0</SumireCoreVersion>
+    <SumireCraftCoreVersion>1.2.0</SumireCraftCoreVersion>
   </PropertyGroup>
 
 </Project>
