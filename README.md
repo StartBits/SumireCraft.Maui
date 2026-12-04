@@ -43,7 +43,7 @@ layer shared with an ASP.NET Core server, say -- takes .NET MAUI along with it i
 Core for the busy gate. `SumireCraft.Core`, which needs no .NET MAUI, holds `DateTimeInput` alone
 for now. The busy gate and the rest of `SumireCraft.Maui.Core` stay where they are for every 1.x
 release: a type moved to another package would break applications built against the ones already
-published.
+published. Some of them are to move in 2.0.0 ([Planned for 2.0](#planned-for-20)).
 
 ## Install
 
@@ -104,7 +104,8 @@ In XAML, that one `xmlns` is a URI:
 xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
 ```
 
-The URI only names the library; nothing is downloaded from it. The `clr-namespace` form,
+The URI only names the library; nothing is downloaded from it. It stays the same through every 1.x
+release and changes in 2.0.0 ([Planned for 2.0](#planned-for-20)). The `clr-namespace` form,
 `clr-namespace:SumireCraft.Maui.Controls;assembly=SumireCraft.Maui.Controls`, works as well.
 
 ## Widgets
@@ -1016,6 +1017,20 @@ In short: an application that stays on .NET 10 can take the latest release, and 
 least until Microsoft's support for .NET MAUI 10 ends, which comes some months after .NET 11 ships
 and well before .NET 10's own long-term support runs out. After that, a fix may come only in a
 release that needs a newer .NET.
+
+### Planned for 2.0
+
+1.x grows a little at a time. What it cannot change without breaking applications waits for
+2.0.0, and is written here first, so that it is known well before it comes. No date is set.
+
+- **The XAML namespace becomes `https://sumirecraft.startbits.com`**, the documentation site, in
+  place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
+  only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
+  2.0.0; nothing else on the page changes.
+- **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
+  no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
+  .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
+  2.0.0 itself and listed in its changelog.
 
 ### Where it has been run
 
