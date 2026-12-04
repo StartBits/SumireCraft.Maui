@@ -12,8 +12,18 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [1.2.0]
 
+### Added
+
+- `https://sumirecraft.startbits.com`, the documentation site, as the XAML namespace URI of
+  `SumireCraft.Maui.Controls`, with the prefix `smr`. The README writes it from now on.
+  `https://github.com/startbits/SumireCraft.Maui` keeps working, so pages written with it need no
+  change.
+
 ### Changed
 
+- `smr` is suggested for the documentation site's URI alone, no longer for
+  `https://github.com/startbits/SumireCraft.Maui`, so that tools which add an `xmlns` for the
+  prefix add the new URI. Pages written with GitHub's URI keep working as they are.
 - Each package's project link on nuget.org leads to the documentation site,
   <https://sumirecraft.startbits.com/>, and its README on nuget.org links the security policy.
 

@@ -40,7 +40,7 @@ public class SmrFieldXamlTests
     {
         const string Xaml = """
             <Grid xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-                  xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                  xmlns:smr="https://sumirecraft.startbits.com">
               <Grid.Resources>
                 <Style x:Key="SmrFieldRequiredMark" TargetType="Span"
                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">

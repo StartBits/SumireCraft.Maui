@@ -101,11 +101,13 @@ extension method of your own or another library's.
 In XAML, that one `xmlns` is a URI:
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 ```
 
-The URI only names the library; nothing is downloaded from it. The `clr-namespace` form,
-`clr-namespace:SumireCraft.Maui.Controls;assembly=SumireCraft.Maui.Controls`, works as well.
+The URI only names the library; nothing is downloaded from it. It is the documentation site's from
+1.2.0. The one before it, `https://github.com/startbits/SumireCraft.Maui`, keeps working, so a page
+written with it needs no change, and it is the one to write with 1.1 or 1.0. The `clr-namespace`
+form, `clr-namespace:SumireCraft.Maui.Controls;assembly=SumireCraft.Maui.Controls`, works as well.
 
 ## Widgets
 
@@ -116,7 +118,7 @@ Puts a small badge over one corner of whatever it wraps.
 ![Buttons badged with 3, 99+ and a dot, and the same row right to left](assets/badges.png)
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <smr:SmrBadgeView Text="7">
     <Button Text="Inbox" />
@@ -265,7 +267,7 @@ Runs a different command depending on how many times a view was tapped.
 ![One tap opens the inbox; five taps open the debug room, and the inbox count stays where it was](assets/taps.gif)
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <Image Source="logo.png">
     <Image.Behaviors>
@@ -332,7 +334,7 @@ the mark and a style for the class `SmrFieldTitle`, written as shown below. With
 looks like the title, and the title, 14 in the text's own colour, starts at the field's edge.
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <smr:SmrField Title="Name" ErrorText="{Binding NameError}">
     <Entry Text="{Binding Name}" />

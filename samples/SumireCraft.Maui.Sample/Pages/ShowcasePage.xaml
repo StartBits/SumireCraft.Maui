@@ -5,7 +5,7 @@
      pictures below them are taken once the page has been scrolled to its end. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:smr="https://sumirecraft.startbits.com"
              x:Class="SumireCraft.Maui.Sample.Pages.ShowcasePage"
              Title="Showcase">
 

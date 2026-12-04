@@ -37,7 +37,7 @@ builder
 ```
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <smr:SmrBadgeView Text="7">
     <Button Text="Inbox" />
