@@ -12,6 +12,11 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [1.2.0]
 
+### Changed
+
+- Each package's project link on nuget.org leads to the documentation site,
+  <https://sumirecraft.startbits.com/>, and its README on nuget.org links the security policy.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added
