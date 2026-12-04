@@ -116,8 +116,12 @@ it:
   `tools/appium/package-lock.json` without the week's wait the `keeping-current` skill keeps.
   The alerts alone are wanted, for NuGet and for that lockfile alike.
 - **Code scanning.** CodeQL's default setup, for C# and the workflows, on pushes and pull
-  requests to `main` and once a week; whether GitHub counts the release branches, guarded by
-  rulesets, as protected and scans them too has not been seen yet. It needs no workflow file, and
+  requests to `main` and once a week. It leaves the release branches out: in 1.2 neither the push
+  that made `release/1.2`, nor a pull request into it, nor that pull request's merge was scanned
+  (2026-12-04), perhaps because they are guarded by rulesets rather than by branch protection, a
+  guess not checked against GitHub's documentation. So a release branch's changes are first
+  scanned, if at all, by the release's pull request into `main`, which has not been seen yet; its
+  results do not hold up a merge, as no ruleset requires them. It needs no workflow file, and
   GitHub keeps its version. C# is read without a build (`build-mode: none` in its log), so nothing
   a pull request's build files say runs in it. It leaves JavaScript out: the only JavaScript is
   the hooks under `.claude/`, and with it chosen the analysis failed, having found JavaScript and
