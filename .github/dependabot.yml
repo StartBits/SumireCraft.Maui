@@ -3,8 +3,10 @@
 # workflows are outside the package paths, so updating one is not a release. How to read one is in
 # the releasing skill (A change outside the packages).
 #
-# Not NuGet: the .NET MAUI version is a minimum chosen on purpose, and raising any package version
-# is a release (Packages in CLAUDE.md). Dependabot alerts still cover NuGet.
+# Not NuGet: the .NET MAUI version is a minimum chosen on purpose, and raising a version in the
+# root Directory.Packages.props is a release (Packages in CLAUDE.md). Dependabot alerts still cover
+# NuGet; whether they reach tests/Directory.Packages.props too is to be seen (the keeping-current
+# skill).
 version: 2
 updates:
   - package-ecosystem: github-actions

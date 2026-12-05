@@ -15,8 +15,9 @@ $ErrorActionPreference = 'Stop'
 
 # What goes into a package. Also written as the paths filter in release.yml, and in needs-build.ps1,
 # which always builds them because ci.yml skips this check along with the build; keep the three in
-# step. Cautious on purpose: Directory.Packages.props and global.json count even when only a test or
-# the sample needed the change.
+# step. Cautious on purpose: the root Directory.Packages.props and global.json count even when only a
+# test or the sample needed the change. tests/Directory.Packages.props, for the packages only the
+# tests use, is left out.
 $packagePaths = @('src', 'build', 'global.json', ':(glob)Directory.*.props')
 
 # What of that goes into Core: all but Controls, and but the numbers themselves, which change in every

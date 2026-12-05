@@ -31,10 +31,7 @@
     <PackageVersion Include="SumireCraft.Maui.Core" Version="$(SumireCoreVersion)" />
   </ItemGroup>
 
-  <ItemGroup Label="Test">
-    <PackageVersion Include="Appium.WebDriver" Version="9.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.10.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
-  </ItemGroup>
+  <!-- The packages only the tests use are in tests/Directory.Packages.props, outside the package
+       paths, so that raising one is not a release. -->
 
 </Project>
