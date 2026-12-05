@@ -45,9 +45,17 @@ internal sealed class FieldLayout : Grid
 
     private Span _markSpan = new();
 
+    // The key asked for, and the one the mark has been given. The mark is given the key only when it
+    // is shown: most fields are not required, and looking up a style for a mark never shown is work
+    // for nothing.
     private string? _markStyleKey;
+    private string? _markSpanKey;
+
+    // The labels carry no classes until the field says which to show, so that they are given once,
+    // not once here and again at the field's first refresh.
     private string? _titleClass;
     private string? _errorClass;
+    private bool _classesShown;
     private AppTheme _theme;
 
     public FieldLayout()
@@ -70,7 +78,6 @@ internal sealed class FieldLayout : Grid
         application?.RequestedThemeChanged += OnThemeChanged;
 
         _theme = application?.RequestedTheme ?? AppTheme.Light;
-        ShowClasses();
 
         var presenter = new ContentPresenter();
         SetRow((IView)presenter, 1);
@@ -97,13 +104,14 @@ internal sealed class FieldLayout : Grid
     /// </summary>
     public void UseClasses(string? titleClass, string? errorClass)
     {
-        if (titleClass == _titleClass && errorClass == _errorClass)
+        if (_classesShown && titleClass == _titleClass && errorClass == _errorClass)
         {
             return;
         }
 
         _titleClass = titleClass;
         _errorClass = errorClass;
+        _classesShown = true;
         ShowClasses();
     }
 
@@ -122,38 +130,23 @@ internal sealed class FieldLayout : Grid
         }
 
         _titleSpan.Text = text;
+        KeyMark();
         _markSpan.Text = mark;
         TitleLabel.FormattedText = _markedTitle;
     }
 
     /// <summary>
     /// Has the mark take the style found under the key, the way a dynamic resource is found. Null or
-    /// empty leaves it looking like the title.
+    /// empty leaves it looking like the title. A mark not shown takes it when it is.
     /// </summary>
     public void UseMarkStyle(string? key)
     {
-        if (key == _markStyleKey)
-        {
-            return;
-        }
-
         _markStyleKey = key;
 
-        // A style found through a dynamic resource stays on a span after the resource is let go of,
-        // and nothing public takes it off again without hiding the next one found. So each key gets
-        // a mark of its own, which has never held another key's style.
-        _markSpan.PropertyChanged -= OnMarkPropertyChanged;
-        var mark = new Span { Text = _markSpan.Text };
-        mark.PropertyChanged += OnMarkPropertyChanged;
-        _markedTitle.Spans[1] = mark;
-        _markSpan = mark;
-
-        if (!string.IsNullOrEmpty(key))
+        if (TitleLabel.FormattedText == _markedTitle)
         {
-            mark.SetDynamicResource(Span.StyleProperty, key);
+            KeyMark();
         }
-
-        ShowTitleFont();
     }
 
     // What a style and the styles it is based on set.
@@ -190,6 +183,40 @@ internal sealed class FieldLayout : Grid
         }
     }
 
+    // Gives the mark the key asked for, unless it has it already.
+    private void KeyMark()
+    {
+        if (_markStyleKey == _markSpanKey)
+        {
+            return;
+        }
+
+        var key = _markStyleKey;
+        var mark = _markSpan;
+
+        // A style found through a dynamic resource stays on a span after the resource is let go of,
+        // and nothing public takes it off again without hiding the next one found. So each key gets
+        // a mark of its own, which has never held another key's style. A mark that has had none can
+        // take one as it is.
+        if (!string.IsNullOrEmpty(_markSpanKey))
+        {
+            mark.PropertyChanged -= OnMarkPropertyChanged;
+            mark = new Span { Text = mark.Text };
+            mark.PropertyChanged += OnMarkPropertyChanged;
+            _markedTitle.Spans[1] = mark;
+            _markSpan = mark;
+        }
+
+        _markSpanKey = key;
+
+        if (!string.IsNullOrEmpty(key))
+        {
+            mark.SetDynamicResource(Span.StyleProperty, key);
+        }
+
+        ShowTitleFont();
+    }
+
     // Hands the title's font to the title's span, and to the mark wherever the mark's style says
     // nothing of it. Where the style does say, the mark's own value is cleared, so the style shows.
     private void ShowTitleFont()
@@ -214,7 +241,11 @@ internal sealed class FieldLayout : Grid
     private void OnThemeChanged(object? sender, AppThemeChangedEventArgs e)
     {
         _theme = e.RequestedTheme;
-        ShowClasses();
+
+        if (_classesShown)
+        {
+            ShowClasses();
+        }
     }
 
     // The default classes come first: of two class styles that set the same property, the later
