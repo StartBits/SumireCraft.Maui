@@ -20,6 +20,8 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 - Each package's project link on nuget.org leads to the documentation site,
   <https://sumirecraft.startbits.com/>, and its README on nuget.org links the security policy.
+- `SmrField` does less work as it is built: its title and error are given their style classes
+  once rather than twice, and the style for a required mark is looked up only once a mark shows.
 
 ### Deprecated
 
