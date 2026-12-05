@@ -25,10 +25,12 @@ the maintainer's machine. It counts only as `CLAUDE.md` says -- the GitHub Advis
 Dependabot alert or the publisher's own page, opened by Claude itself. The fixed version must come
 from the same publisher, and skipping the wait is the maintainer's call.
 
-Raising a version that `global.json` or `Directory.Packages.props` names is a release, so it waits
-for the next release branch -- unless the advisory reaches what the packages ship or the workflow
-that publishes them, which makes it a hotfix (the `releasing` skill). That holds for the SDK and
-for every package alike.
+Raising a version that `global.json` or the root `Directory.Packages.props` names is a release, so
+it waits for the next release branch -- unless the advisory reaches what the packages ship or the
+workflow that publishes them, which makes it a hotfix (the `releasing` skill). That holds for the
+SDK and for every package there alike. The packages only the tests use are versioned in
+`tests/Directory.Packages.props`, which is not a package path: raising one goes to `main` like any
+change outside the packages.
 
 ## Each kind of tool
 
@@ -36,9 +38,13 @@ for every package alike.
   without waiting, once the maintainer says so, since `global.json` rolls forward to it; raising
   the version `global.json` names is the release above. The docs site names the same SDK in its own
   `global.json` (step 7 of *A release* in the `releasing` skill).
-- **Packages in `Directory.Packages.props`.** Raised as a release, as above; the
-  `package-references` rule says how the file is edited. The minimum .NET MAUI version the packages
-  ask for is a promise to app authors, not a tool, and is never raised for an advisory.
+- **Packages in `Directory.Packages.props`.** Those in the root's are raised as a release, and those
+  in `tests/`'s without one, as above; the `package-references` rule says how the files are edited.
+  The minimum .NET MAUI version the packages ask for is a promise to app authors, not a tool, and
+  is never raised for an advisory. Whether GitHub's dependency graph, and so Dependabot's alerts,
+  reads `tests/Directory.Packages.props` as well as the root's is to be seen in its list of
+  dependencies once the file is on `main`; until then, `audit.yml` is what hears of an advisory
+  against the tests' packages.
 - **The GitHub Actions.** Dependabot's weekly pull request, read as an outside change (the
   `releasing` and `outside-changes` skills); each new SHA is checked against its action's own
   repository, as *Security* in `CLAUDE.md` says.

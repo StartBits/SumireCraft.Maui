@@ -122,11 +122,13 @@ function buildClean(what, project, extra, timeout) {
 }
 
 const shared = (f) => /^build\/|^(Directory\.[^/]+|global\.json|\.editorconfig)$/.test(f);
+// What both test projects read and the rest do not: the versions of the packages only they use.
+const sharedByTests = (f) => /^tests\/Directory\.[^/]+$/.test(f);
 const unitTests = 'tests/SumireCraft.Maui.UnitTests/SumireCraft.Maui.UnitTests.csproj';
 
 // The timeouts below add up to less than the hook's own in .claude/settings.json, so that a slow
 // step fails here, blocking the commit, rather than the whole hook being cut off.
-if (problems.length === 0 && files.some((f) => shared(f) || /^(src|tests\/SumireCraft\.Maui\.UnitTests)\//.test(f))
+if (problems.length === 0 && files.some((f) => shared(f) || sharedByTests(f) || /^(src|tests\/SumireCraft\.Maui\.UnitTests)\//.test(f))
   && buildClean('the libraries and the unit tests', unitTests, [], 300_000)) {
   const test = run('dotnet', ['test', '--project', unitTests, '--no-build'], 300_000);
   if (test.status !== 0) {
@@ -134,7 +136,7 @@ if (problems.length === 0 && files.some((f) => shared(f) || /^(src|tests\/Sumire
   }
 }
 
-if (problems.length === 0 && files.some((f) => shared(f) || /^tests\/SumireCraft\.Maui\.UITests\//.test(f))) {
+if (problems.length === 0 && files.some((f) => shared(f) || sharedByTests(f) || /^tests\/SumireCraft\.Maui\.UITests\//.test(f))) {
   buildClean('the UI tests', 'tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj', [], 180_000);
 }
 
