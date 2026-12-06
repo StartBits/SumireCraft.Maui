@@ -487,8 +487,7 @@ public abstract class InputBorderTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Find(ColouredEntry);
     }

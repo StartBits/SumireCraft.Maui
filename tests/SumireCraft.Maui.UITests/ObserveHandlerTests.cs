@@ -82,11 +82,13 @@ public abstract class ObserveHandlerTests : SamplePageTests
         if (IsShowing(Ui.ByAutomationId(Count)))
         {
             Expect(Count, "Open pages: 0");
+
+            // The test before closed a page over this one, which may still be sliding away.
+            LetThePageSettle();
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Expect(Count, "Open pages: 0");
     }

@@ -142,8 +142,7 @@ public abstract class FieldTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Find(NameEntry);
     }

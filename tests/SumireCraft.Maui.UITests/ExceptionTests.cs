@@ -90,10 +90,7 @@ public abstract class ExceptionTests : SamplePageTests
 
         if (!IsShowing(Ui.ByAutomationId(FailButton)))
         {
-            Ui.OpenMenu();
-            Ui.Find(Ui.ByText(PageTitle)).Click();
-
-            // Find waits out the transition.
+            Ui.OpenPage(PageTitle);
             Find(FailButton);
         }
 

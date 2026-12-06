@@ -111,8 +111,7 @@ public abstract class DateTimeInputTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Find(Read);
     }

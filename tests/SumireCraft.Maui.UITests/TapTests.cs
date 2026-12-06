@@ -167,10 +167,7 @@ public abstract class TapTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
-
-        // Find waits out the transition.
+        Ui.OpenPage(PageTitle);
         Find(BurstTarget);
     }
 

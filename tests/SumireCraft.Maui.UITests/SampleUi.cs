@@ -48,6 +48,24 @@ internal abstract class SampleUi(AppiumDriver driver)
     public virtual void OpenMenu() => Find(MenuToggle).Click();
 
     /// <summary>
+    /// Picks a page out of the menu by the title its entry shows, and gives it time to finish
+    /// coming in.
+    /// </summary>
+    /// <remarks>
+    /// A page can be found, and read, while it is still sliding in, and on Windows, where WinCore
+    /// clicks with the real mouse, a click on it then reached nothing. Tests press a button on a
+    /// page they have just opened, so the wait is here, once. It is on every platform, a second a
+    /// page, since which others need it was not looked into.
+    /// </remarks>
+    public void OpenPage(string title)
+    {
+        OpenMenu();
+        Find(ByText(title)).Click();
+
+        Thread.Sleep(1000);
+    }
+
+    /// <summary>
     /// Finds a view by the <c>AutomationId</c> the sample gave it.
     /// </summary>
     public abstract By ByAutomationId(string automationId);

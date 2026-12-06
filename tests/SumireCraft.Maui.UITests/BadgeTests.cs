@@ -234,8 +234,7 @@ public abstract class BadgeTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Find(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Find(BadgedButton);
     }
