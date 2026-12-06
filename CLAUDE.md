@@ -401,6 +401,11 @@ These are the paths that matter:
 - `tests/`, because the commit check and CI run the tests by themselves.
 - `tools/`, because what it pins is installed and run on the maintainer's machine: Appium and its
   drivers, in `tools/appium/`.
+- What Appium reads as its configuration as it starts: `.appiumrc*`, `appium.config.*`,
+  anything under `.config/`, and `package.json`, wherever it sits. Appium looks for them from the
+  folder it starts in upwards and takes the first it finds, whatever folder that is, and it runs
+  one written in JavaScript; the root's `.appiumrc.json` keeps it listening on `127.0.0.1` alone
+  (the `ui-tests` skill).
 
 Two lists cover them, for two kinds of writer. `permissions.ask` in `.claude/settings.json` makes
 Claude ask before it edits one, even where an allow rule would let the edit through. `src/` and
@@ -564,5 +569,6 @@ touched, and the format hook rejects a misspelled name.
 - The solution is **`.slnx`** (the .NET 10 XML solution format), not `.sln`.
 - A known vulnerability in a package the solution takes is a warning wherever it restores, which
   the commit check stops on and CI does not. `audit.yml` restores once a week and fails on one,
-  so that a week without a change still hears of it; what to do then is the `keeping-current`
-  skill.
+  so that a week without a change still hears of it. It audits Appium's lockfile in
+  `tools/appium/` too, and fails there on a high or critical advisory only; what to do then is
+  the `keeping-current` skill.

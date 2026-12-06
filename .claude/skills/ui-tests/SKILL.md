@@ -21,8 +21,11 @@ dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.cs
 dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Android*"
 ```
 
-Start Appium with `--address 127.0.0.1`, on the Mac too. Without it, Appium listens on every network
-the machine is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
+Start Appium with `--address 127.0.0.1`, on the Mac too. `.appiumrc.json` at the root of the
+repository says the same, for when the flag is forgotten: Appium looks for its configuration from
+the folder it starts in upwards, so it takes effect when Appium is started from the repository,
+as above (Appium 4.0.2, on Windows). Without either, Appium listens on every network the machine
+is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
 drive the emulator, the simulator or, through the WinCore and Mac2 drivers, the desktop. The tests
 connect to `127.0.0.1` already. The flag covers Appium's own port, 4723, and nothing a driver opens
 for itself -- WebDriverAgent's 8100, Mac2's 10100 -- whose addresses have not been looked at yet.
@@ -177,6 +180,10 @@ than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does.
   `Ui.BringIntoView` also scrolls a target into the upper two thirds of its scroll view on Windows
   (`WindowsUi` overrides it); a test that reads an element's pixels calls it first, as
   `InputBorderTests` does.
+- On Windows a page can be found and read while it is still sliding in, or while the page closed
+  over it is still sliding away, and a click on it then reaches nothing. Open a page with
+  `Ui.OpenPage`, which waits a second once the menu has picked it, and wait the same before
+  pressing a button on a page just uncovered, as `ObserveHandlerTests` does.
 - Shapes such as `Ellipse` have no automation peer on Windows and cannot be found. Draw anything a test
   must find with a `Label`.
 - Avoid "OK" and "Close" as the text of an alert's buttons: Windows already shows elements with those
@@ -267,10 +274,12 @@ Windows needs nothing more. The WinCore driver drives UI Automation through the
 (WinCore 4.1.5). The one `ignore-scripts` skips there is that of `koffi`, which it depends on;
 `koffi` loads the ready-built `@koromix/koffi-win32-x64` instead, and the Windows tests pass
 without the script. WinAppDriver, which the driver before WinCore needed, is not used any longer;
-the maintainer may uninstall it. Whether WinCore still needs developer mode, which WinAppDriver
-did, has not been tried. Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the
-Appium server is started from** -- the driver shells out to `java` and to the SDK's own tools, and
-says so plainly when either is missing.
+the maintainer may uninstall it. Developer mode, which WinAppDriver needed, is not needed either:
+the Windows tests pass with it switched off (WinCore 4.1.5, the sample built unpackaged).
+
+Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the Appium server is started
+from** -- the driver shells out to `java` and to the SDK's own tools, and says so plainly when
+either is missing.
 
 Two things WinCore can do bring programs from outside `tools/appium/` onto the machine, which no
 lockfile watches: recording the screen downloads the latest `ffmpeg.exe` from a third party's
