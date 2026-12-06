@@ -18,9 +18,34 @@ internal abstract class SampleUi(AppiumDriver driver)
     public abstract By MenuToggle { get; }
 
     /// <summary>
+    /// Finds something, waiting up to <see cref="SampleAppFixture.Patience"/> for it to turn up.
+    /// </summary>
+    /// <remarks>
+    /// The Windows driver searches once and answers at once, whatever implicit wait it was given
+    /// (WinCore 4.1.5), so a page still on its way is not found. The other drivers wait for
+    /// themselves, and then this searches only once.
+    /// </remarks>
+    public AppiumElement Find(By locator)
+    {
+        var deadline = DateTime.UtcNow + SampleAppFixture.Patience;
+
+        while (true)
+        {
+            try
+            {
+                return Driver.FindElement(locator);
+            }
+            catch (NoSuchElementException) when (DateTime.UtcNow < deadline)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
+
+    /// <summary>
     /// Opens the menu, for a test to pick a page out of it.
     /// </summary>
-    public virtual void OpenMenu() => Driver.FindElement(MenuToggle).Click();
+    public virtual void OpenMenu() => Find(MenuToggle).Click();
 
     /// <summary>
     /// Finds a view by the <c>AutomationId</c> the sample gave it.
@@ -59,7 +84,7 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// <param name="target">What has to be on screen.</param>
     /// <param name="scroller">The scroll view holding it.</param>
     /// <returns>The target, found again once it is on screen.</returns>
-    public virtual AppiumElement BringIntoView(By target, By scroller) => Driver.FindElement(target);
+    public virtual AppiumElement BringIntoView(By target, By scroller) => Find(target);
 
     /// <summary>
     /// Scrolls a scroll view back to its top, for the tests that expect to find the page as it
@@ -85,24 +110,24 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
 
     public override By ByAutomationId(string automationId) => new ByAccessibilityId(automationId);
 
-    // Text reaches UI Automation as the element's name. By.Name is no use here: Selenium turns
-    // that into a CSS selector, which this driver has no idea what to do with. A text box holds
-    // its contents as a value rather than a name, so nothing has to be excluded.
+    // Text reaches UI Automation as the element's name. By.Name was no use here: Selenium turns
+    // that into a CSS selector, which the driver before WinCore had no idea what to do with. A
+    // text box holds its contents as a value rather than a name, so nothing has to be excluded.
     public override By ByText(string text) => By.XPath($"//*[@Name='{text}']");
 
     // The tree holds what is off screen as well, but with nowhere for it: a zero size and a
     // position that means nothing. So the wheel is turned over the scroll view until the target
-    // has a size and sits in the upper two thirds of the scroll view, or will scroll no further. A
-    // window can reach below the screen's working area, where the taskbar covers it, and a picture
-    // of an element there shows the taskbar or whatever window lies below. The driver turns no wheel
-    // through its own actions; this extension is the way.
+    // has a size and sits in the upper two thirds of the scroll view, or will scroll no further.
+    // That keeps it well clear of the window's bottom edge, which, before the window was maximized
+    // (WindowsSampleApp), could lie behind the taskbar. The driver turns no wheel through its own
+    // actions; this extension is the way.
     public override AppiumElement BringIntoView(By target, By scroller)
     {
         int? last = null;
         for (var turn = 0; turn < 20; turn++)
         {
-            var element = Driver.FindElement(target);
-            var view = Driver.FindElement(scroller);
+            var element = Find(target);
+            var view = Find(scroller);
             var shown = element.Size.Width > 0 && element.Size.Height > 0;
 
             if (shown && (element.Location.Y + element.Size.Height <= view.Location.Y + (view.Size.Height * 2 / 3)
@@ -115,7 +140,7 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
             TurnWheel(scroller, -3);
         }
 
-        return Driver.FindElement(target);
+        return Find(target);
     }
 
     public override void ScrollToTop(By scroller) => TurnWheel(scroller, 60);
@@ -127,7 +152,7 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
             "windows: scroll",
             new Dictionary<string, object>
             {
-                ["elementId"] = Driver.FindElement(scroller).Id,
+                ["elementId"] = Find(scroller).Id,
                 ["deltaY"] = clicks,
             });
 
@@ -310,7 +335,7 @@ internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
     // element is on (macOS 27.2, Xcode 27.2). A click at the same point on the screen gets there.
     public override void OpenMenu()
     {
-        var toggle = Driver.FindElement(MenuToggle);
+        var toggle = Find(MenuToggle);
 
         Driver.ExecuteScript(
             "macos: click",

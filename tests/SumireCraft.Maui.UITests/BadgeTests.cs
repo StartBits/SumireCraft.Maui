@@ -92,7 +92,7 @@ public abstract class BadgeTests : SamplePageTests
         try
         {
             var content = Ui.BringIntoView(Ui.ByAutomationId(StyledBadgedButton), Ui.ByAutomationId(PageScroll));
-            var badge = Ui.Driver.FindElement(Ui.ByText(StyledBadgeText));
+            var badge = Ui.Find(Ui.ByText(StyledBadgeText));
 
             var contentMiddleX = content.Location.X + (content.Size.Width / 2);
             var contentRight = content.Location.X + content.Size.Width;
@@ -152,7 +152,7 @@ public abstract class BadgeTests : SamplePageTests
 
         (AppiumElement Content, AppiumElement Badge) StyledBadge() =>
             (Ui.BringIntoView(Ui.ByAutomationId(StyledBadgedButton), Ui.ByAutomationId(PageScroll)),
-             Ui.Driver.FindElement(Ui.ByText(StyledBadgeText)));
+             Ui.Find(Ui.ByText(StyledBadgeText)));
 
         static double Middle(AppiumElement element) => element.Location.X + (element.Size.Width / 2.0);
     }
@@ -175,7 +175,7 @@ public abstract class BadgeTests : SamplePageTests
         Find(BadgedButton).Click();
         Expect(InboxPresses, Presses(before + 1));
 
-        Ui.Driver.FindElement(Ui.ByText(BadgeText)).Click();
+        Ui.Find(Ui.ByText(BadgeText)).Click();
         Expect(InboxPresses, Presses(before + 2));
 
         static string Presses(int count) => PressesCaption + count.ToString(CultureInfo.InvariantCulture);
@@ -208,7 +208,7 @@ public abstract class BadgeTests : SamplePageTests
         Expect("CurrentPlacement", name);
 
         var content = Find(BadgedButton);
-        var badge = Ui.Driver.FindElement(Ui.ByText(BadgeText));
+        var badge = Ui.Find(Ui.ByText(BadgeText));
 
         var contentMiddleX = content.Location.X + (content.Size.Width / 2);
         var contentMiddleY = content.Location.Y + (content.Size.Height / 2);
@@ -235,7 +235,7 @@ public abstract class BadgeTests : SamplePageTests
         }
 
         Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+        Ui.Find(Ui.ByText(PageTitle)).Click();
 
         Find(BadgedButton);
     }
@@ -343,7 +343,7 @@ public abstract class UnclippedBadgeTests : BadgeTests
         SetCount(BadgeText);
 
         var content = Find(BadgedButton);
-        var badge = Ui.Driver.FindElement(Ui.ByText(BadgeText));
+        var badge = Ui.Find(Ui.ByText(BadgeText));
         var scroller = Find(PageScroll);
         var picture = Png.Read(scroller.GetScreenshot().AsByteArray);
         var scale = picture.Width / (double)scroller.Size.Width;
@@ -401,7 +401,7 @@ public abstract class UnclippedBadgeTests : BadgeTests
         }
 
         double WhereTheInkIs() =>
-            Png.Read(Ui.Driver.FindElement(Ui.ByText(Overflowed)).GetScreenshot().AsByteArray).LightCentre();
+            Png.Read(Ui.Find(Ui.ByText(Overflowed)).GetScreenshot().AsByteArray).LightCentre();
     }
 }
 

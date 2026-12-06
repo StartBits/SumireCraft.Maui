@@ -168,9 +168,9 @@ public abstract class TapTests : SamplePageTests
         }
 
         Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+        Ui.Find(Ui.ByText(PageTitle)).Click();
 
-        // The implicit wait covers the transition.
+        // Find waits out the transition.
         Find(BurstTarget);
     }
 

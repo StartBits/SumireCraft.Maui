@@ -3,10 +3,10 @@
   "private": true,
   "description": "Appium and its drivers for the UI tests, pinned with their lockfile so that Dependabot alerts cover them. Installed with npm ci and started with APPIUM_HOME set to this folder: the ui-tests skill.",
   "dependencies": {
-    "appium": "3.9.0",
-    "appium-mac2-driver": "4.5.1",
-    "appium-uiautomator2-driver": "8.7.3",
-    "appium-windows-driver": "6.3.0",
-    "appium-xcuitest-driver": "12.22.8"
+    "appium": "4.0.2",
+    "appium-mac2-driver": "5.2.1",
+    "appium-uiautomator2-driver": "10.4.1",
+    "appium-wincore-driver": "4.1.5",
+    "appium-xcuitest-driver": "13.8.4"
   }
 }

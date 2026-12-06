@@ -85,15 +85,15 @@ public abstract class ExceptionTests : SamplePageTests
     {
         if (IsShowing(Ui.ByText(AlertTitle)))
         {
-            Ui.Driver.FindElement(Ui.ByAlertButton(AlertButton)).Click();
+            Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
         }
 
         if (!IsShowing(Ui.ByAutomationId(FailButton)))
         {
             Ui.OpenMenu();
-            Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+            Ui.Find(Ui.ByText(PageTitle)).Click();
 
-            // The implicit wait covers the transition.
+            // Find waits out the transition.
             Find(FailButton);
         }
 
@@ -113,7 +113,7 @@ public abstract class ExceptionTests : SamplePageTests
     {
         Assert.True(WaitFor(Ui.ByText(AlertTitle)), "No alert came up.");
 
-        Ui.Driver.FindElement(Ui.ByAlertButton(AlertButton)).Click();
+        Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
 
         Assert.False(IsShowing(Ui.ByText(AlertTitle)), "The alert was still up after it was dismissed.");
     }
@@ -122,8 +122,8 @@ public abstract class ExceptionTests : SamplePageTests
     /// Asks for something until it turns up or five seconds have passed.
     /// </summary>
     /// <remarks>
-    /// Polled rather than left to the implicit wait, which the Windows driver does not apply to a
-    /// search by text: it answers at once that a dialog still on its way does not exist.
+    /// Asked as a question rather than found with <see cref="SampleUi.Find"/>, so that a test can
+    /// say what did not come up instead of failing on a search.
     /// </remarks>
     private bool WaitFor(By locator)
     {

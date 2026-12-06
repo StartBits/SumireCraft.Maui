@@ -112,7 +112,7 @@ public abstract class DateTimeInputTests : SamplePageTests
         }
 
         Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+        Ui.Find(Ui.ByText(PageTitle)).Click();
 
         Find(Read);
     }

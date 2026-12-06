@@ -86,7 +86,7 @@ public abstract class ObserveHandlerTests : SamplePageTests
         }
 
         Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+        Ui.Find(Ui.ByText(PageTitle)).Click();
 
         Expect(Count, "Open pages: 0");
     }
