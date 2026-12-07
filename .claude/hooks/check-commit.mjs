@@ -121,7 +121,7 @@ function buildClean(what, project, extra, timeout) {
   return true;
 }
 
-const shared = (f) => /^build\/|^(Directory\.[^/]+|global\.json|\.editorconfig)$/.test(f);
+const shared = (f) => /^build\/|^(Directory\.[^/]+|global\.json|\.editorconfig|\.globalconfig)$/.test(f);
 // What both test projects read and the rest do not: the versions of the packages only they use.
 const sharedByTests = (f) => /^tests\/Directory\.[^/]+$/.test(f);
 const unitTests = 'tests/SumireCraft.Maui.UnitTests/SumireCraft.Maui.UnitTests.csproj';
