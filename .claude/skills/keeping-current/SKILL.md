@@ -38,6 +38,17 @@ change outside the packages.
   without waiting, once the maintainer says so, since `global.json` rolls forward to it; raising
   the version `global.json` names is the release above. The docs site names the same SDK in its own
   `global.json` (step 7 of *A release* in the `releasing` skill).
+- **The .NET MAUI workloads.** `global.json` pins a workload set (`workloadVersion`), so CI and
+  every machine build against the same Android, iOS, Mac Catalyst and Windows packs, whatever
+  Visual Studio last installed. A machine without that set stops every build in this repository
+  with `MSB4242` until it is installed: from inside the repository, so that `global.json` is read,
+  `dotnet workload install maui-windows android ios maccatalyst` in an administrator's PowerShell,
+  or `sudo TMPDIR=/tmp dotnet workload install maui` on the Mac. `dotnet workload search version`
+  lists the sets for the SDK band, and nuget.org dates them
+  (`Microsoft.NET.Workloads.<band>`, where set `11.0.100.1` is package version `11.100.1`). A
+  set follows the week's wait and is raised as a release, like the SDK. Before raising one, pack
+  and compare the packages' `lib/` folders with the last release's: a newer platform version
+  there (`net10.0-android36.0` becoming `36.1`) is refused by an application whose SDK is older.
 - **Packages in `Directory.Packages.props`.** Those in the root's are raised as a release, and those
   in `tests/`'s without one, as above; the `package-references` rule says how the files are edited.
   The minimum .NET MAUI version the packages ask for is a promise to app authors, not a tool, and

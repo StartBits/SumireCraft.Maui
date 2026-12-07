@@ -328,7 +328,8 @@ names the command and does not run it.
   While they are on, Claude drives the sample alone: no `osascript` or System Events, and no
   `macos: click` outside the sample's window. When the run is over, Claude reminds the maintainer
   to switch them off.
-- Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`: without `TMPDIR`, NuGet
+- Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`, from inside the
+  repository so that it installs the workload set `global.json` names: without `TMPDIR`, NuGet
   fails with "'NuGet-Migrations' ... lstat("")". It also leaves `~/.local/share/NuGet` owned by
   root, which turns every later restore's vulnerability check into warning NU1900 until
   `sudo chown -R $(whoami) ~/.local/share/NuGet`.
