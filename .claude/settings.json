@@ -19,6 +19,7 @@
       "Edit(**/NuGet.Config)",
       "Edit(**/global.json)",
       "Edit(**/.editorconfig)",
+      "Edit(**/.globalconfig)",
       "Edit(/.gitattributes)",
       "Edit(/tools/**)",
       "Edit(**/.appiumrc*)",

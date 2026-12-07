@@ -27,6 +27,7 @@ NuGet.config            @Horomix
 NuGet.Config            @Horomix
 global.json             @Horomix
 .editorconfig           @Horomix
+.globalconfig           @Horomix
 /.gitattributes         @Horomix
 /src/                   @Horomix
 /tests/                 @Horomix

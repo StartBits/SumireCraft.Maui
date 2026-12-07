@@ -85,7 +85,7 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
   Reproduce it with `dotnet build` (and Visual Studio's own `MSBuild.exe`) before changing
   anything; if neither shows it, restore NuGet packages in Visual Studio or delete `.vs`. Not every
   Visual Studio-only diagnostic is stale, though: Visual Studio runs some analyzers at settings the
-  CLI build does not (CsWinRT's, for one, of which `.editorconfig` turns off CsWinRT1028 and
+  CLI build does not (CsWinRT's, for one, of which `.globalconfig` turns off CsWinRT1028 and
   CsWinRT1030, as *Conventions* in `CLAUDE.md` says).
 - **A Visual Studio build covers only the target framework selected in the toolbar.** "It builds in
   Visual Studio" says nothing about the other three; build from the command line to know.
