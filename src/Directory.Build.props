@@ -22,9 +22,10 @@
          asks for. Each .NET SDK picks its own, and the .NET 11 SDK picks 10.0.19041.87, which brings
          WinRT.Runtime 2.3.1. An application on the .NET 10 SDK has 2.2.0, from .57, and may fail to
          load a library that asks for more. Kept at what the .NET 10 SDK uses, so that a library
-         built here asks no more of an application than one built there; it goes when the packages
-         stop targeting net10.0. -->
-    <WindowsSdkPackageVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.19041.57</WindowsSdkPackageVersion>
+         built here asks no more of an application than one built there. For net10.0 alone: a newer
+         .NET's Windows target takes the projection its own SDK picks. It goes when the packages stop
+         targeting net10.0. -->
+    <WindowsSdkPackageVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' And $([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)')) == '10.0'">10.0.19041.57</WindowsSdkPackageVersion>
   </PropertyGroup>
 
 </Project>
