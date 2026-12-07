@@ -42,8 +42,11 @@ change outside the packages.
   such as 11.0.1xx, because a workload set belongs to a band: `latestFeature` would have
   `actions/setup-dotnet` install 11.0.200 the day it appears. Moving to a new band is a release
   that raises the workload set with it. A Visual Studio update that brings a new band may take the
-  old one away; the band `global.json` names is then installed on its own, which is safe because
-  it is not the band Visual Studio installs.
+  old one away (expected from 2026-11, when one took a whole major version away; not yet seen
+  within a major). The band `global.json` names is then installed on its own, which is safe
+  because it is not the band Visual Studio installs. The maintainer installs it by hand, with
+  Microsoft's installer from the .NET download page; Claude names the version and where to get it,
+  and runs no install script.
 - **The .NET MAUI workloads.** `global.json` pins a workload set (`workloadVersion`), so CI and
   every machine build against the same Android, iOS, Mac Catalyst and Windows packs, whatever
   Visual Studio last installed. A machine without that set stops every build in this repository
