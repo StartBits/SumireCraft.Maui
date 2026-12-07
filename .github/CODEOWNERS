@@ -31,3 +31,7 @@ global.json             @Horomix
 /src/                   @Horomix
 /tests/                 @Horomix
 /tools/                 @Horomix
+.appiumrc*              @Horomix
+appium.config.*         @Horomix
+.config/                @Horomix
+package.json            @Horomix

@@ -52,10 +52,12 @@ change outside the packages.
   not kept current: they are updated when something needs them, a Dependabot alert above all.
 - **Appium and its drivers** are pinned in `tools/appium/`, and Dependabot's alerts read its
   lockfile. Most of what the drivers depend on is bundled inside each driver's own package
-  (`inBundle` in the lockfile): whether GitHub's dependency graph counts those too is to be seen
-  in its list of alerts once the lockfile is on `main`; until then, look with `npm audit` in that
-  folder as well. A bundled dependency is fixed only by a newer version of the driver that bundles
-  it, never by itself.
+  (`inBundle` in the lockfile), and the alerts count those too (seen 2026-11-29). GitHub mails an
+  alert only when it is new and critical or high, and only to someone watching the repository for
+  security alerts (GitHub Docs, read 2026-12-06), so `audit.yml` also runs `npm audit` on the
+  lockfile once a week and fails on a high or critical one; a moderate one is read in the
+  Security tab or in Dependabot's weekly digest. A bundled dependency is fixed only by a newer
+  version of the driver that bundles it, never by itself.
 - **Changing a version** of Appium or a driver: edit it in `tools/appium/package.json` and run, in
   that folder, `npm install --before=<a date a week ago> --ignore-scripts` (its `.npmrc` keeps
   scripts off as well).

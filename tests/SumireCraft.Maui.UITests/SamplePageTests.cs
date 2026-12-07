@@ -45,8 +45,7 @@ public abstract class SamplePageTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    protected AppiumElement Find(string automationId) =>
-        Ui.Driver.FindElement(Ui.ByAutomationId(automationId));
+    protected AppiumElement Find(string automationId) => Ui.Find(Ui.ByAutomationId(automationId));
 
     protected string Text(string automationId) => Find(automationId).Text;
 
@@ -55,8 +54,8 @@ public abstract class SamplePageTests : IDisposable
         var timeouts = Ui.Driver.Manage().Timeouts();
 
         // Asking whether something is absent is the one question the implicit wait makes slow.
-        // The old value is put back from the constant rather than read: the Windows driver has no
-        // answer for a request to read it.
+        // The old value is put back from the constant rather than read: the driver before WinCore
+        // had no answer for a request to read it, and the constant is what was set.
         timeouts.ImplicitWait = TimeSpan.Zero;
 
         try

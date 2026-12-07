@@ -80,8 +80,7 @@ public abstract class GateTests : SamplePageTests
     {
         if (!IsShowing(Ui.ByAutomationId(AppGate)))
         {
-            Ui.OpenMenu();
-            Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+            Ui.OpenPage(PageTitle);
         }
 
         Expect(AppGate, "Application gate: idle");

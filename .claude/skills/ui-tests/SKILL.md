@@ -21,25 +21,55 @@ dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.cs
 dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Android*"
 ```
 
-Start Appium with `--address 127.0.0.1`, on the Mac too. Without it, Appium listens on every network
+Start Appium with `--address 127.0.0.1`, on the Mac too. `.appiumrc.json` at the root of the
+repository says the same, for when the flag is forgotten: Appium looks for its configuration from
+the folder it starts in upwards, so it takes effect when Appium is started from the repository,
+as above (Appium 4.0.2, on Windows and on the Mac). Without either, Appium listens on every network
 the machine is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
-drive the emulator, the simulator or, through WinAppDriver and Mac2, the desktop. The tests connect
-to `127.0.0.1` already. The flag covers Appium's own port, 4723, and nothing a driver opens for
-itself -- WinAppDriver's 4724, WebDriverAgent's 8100, Mac2's 10100 -- whose addresses have not been
-looked at yet. During a run, `Get-NetTCPConnection -State Listen` on Windows or
-`lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows them.
+drive the emulator, the simulator or, through the WinCore and Mac2 drivers, the desktop. The tests
+connect to `127.0.0.1` already. The flag covers Appium's own port, 4723, and nothing a driver opens
+for itself. Mac2's agent listens on `127.0.0.1:10100` by itself. WebDriverAgent, on an iOS
+simulator, listens on `*:8100`, every network the Mac is on, whatever Appium's address, unless
+the session says otherwise (XCUITest 13.8.4, iOS 27.0 simulator), and whoever reaches it drives
+the simulator. So `IosSampleApp` sets `wdaBindingIP` to `127.0.0.1`, which the driver hands to
+the agent as `USE_IP`: the agent then listens on `127.0.0.1:8100`, and its screen stream on
+`127.0.0.1:9100`. The driver reuses an agent already running, whatever address it listens on,
+and leaves it running when the session ends, so `IosSampleApp` sets `useNewWDA` as well: an agent
+left on `*:8100` by an earlier session was stopped as the run began, and nothing was listening
+on either port after it. A session started some other way -- by hand, from another tool -- sets
+both, or the ports stay open for as long as its agent lives. During a run,
+`Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows
+them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over standard
+input and output (WinCore 4.1.5).
+
+On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
+-- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no
+`--allow-insecure` needed, as the driver before it required (WinCore 4.1.5). So whoever reaches
+the port runs commands as the maintainer. A test calls no driver extension beyond `windows: scroll`
+and `macos: click` without the maintainer's word, and never sets `prerun` or `postrun`.
 
 On a Mac, for iOS (on a simulator that is already running) and Mac Catalyst:
 
 ```sh
-appium --address 127.0.0.1                      # leave running in another terminal (see below)
-xcrun simctl boot "iPhone 17"                   # any iPhone simulator; the tests drive the first one running
+# Appium, from tools/appium; leave it running in another terminal, or run it in the background.
+APPIUM_HOME="$PWD/tools/appium" node tools/appium/node_modules/appium/index.js --address 127.0.0.1
+xcrun simctl shutdown all                       # the tests drive the first iPhone running, so leave one
+xcrun simctl boot <udid>                        # an iPhone on an iOS no newer than Xcode's SDK (below)
 
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-maccatalyst
 
 dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Ios*" --filter-class "*.MacCatalyst*"
 ```
+
+The simulator's iOS must be one the installed Xcode's SDK reaches. The XCUITest driver builds
+WebDriverAgent with the simulator's version as its deployment target, and an Xcode older than the
+simulator refuses it: every session fails with "xcodebuild failed with code 65", and the agent's
+result bundle under `~/Library/Developer/Xcode/DerivedData/WebDriverAgent-*/Logs/Test/` says the
+deployment target is out of range (Xcode 27.1 with an iOS 27.2 simulator). New simulator runtimes
+arrive ahead of the Xcode .NET for iOS accepts, so the tests run on an older one rather than on a
+newer Xcode: `xcrun simctl list devices available` lists each iPhone under its runtime, and
+`xcodebuild -showsdks` the SDK. Boot it by its udid, since the same name sits under every runtime.
 
 When the installed .NET for iOS asks for a different Xcode than the one installed, the build stops
 before compiling anything. Stop there and ask the maintainer to install the Xcode it names: what is
@@ -64,9 +94,9 @@ and then testing drives the second. `SUMIRE_SAMPLE_WINDOWS`, `SUMIRE_SAMPLE_ANDR
 bundle) outright when that guess is not wanted. Testing against the packages rather than the
 projects is the `consumer-build` skill.
 
-**The Windows tests move the maintainer's real mouse cursor** (`windows: scroll` especially). Say so
-before running them. A test that fails once and passes again may have collided with the maintainer
-rather than found a bug.
+**The Windows tests move the maintainer's real mouse cursor** with every click and scroll, and the
+sample's window, maximized, covers the screen while they run. Say so before running them. A test
+that fails once and passes again may have collided with the maintainer rather than found a bug.
 
 **The Mac Catalyst tests move the maintainer's real mouse cursor too**, and take over the screen
 while they run. Say so before running them.
@@ -86,7 +116,8 @@ An agent left over from an earlier run can also accept the next session and neve
 run sits for four minutes per session ("timeout of 240000ms exceeded" in Appium's log) and every
 test fails. So stop it, and any sample still open, before each Mac Catalyst run
 (`pkill -f WebDriverAgentRunner; pkill -f 'SumireCraft.Maui.Sample.app/'`; macOS 27.2, Mac2
-4.5.1). The second matches the application alone, not a `dotnet build` of the sample's project.
+4.5.1; the steps were run with 5.2.1 too). The second matches the application alone, not a
+`dotnet build` of the sample's project.
 
 Stop them after every run that includes Mac Catalyst as well -- the iOS and Mac Catalyst run above
 is one -- whether it passed, failed or was cut short: while the agent lives, the Mac stays under
@@ -140,15 +171,19 @@ adding a line. Where the platforms differ, the difference goes in `SampleUi` if 
 sample is reached, or in that platform's class if only that platform can run the test -- never in
 an `if` inside a test.
 
-The Windows driver does not apply the implicit wait to a search by text (`SampleUi.ByText`): it
-answers at once that something still on its way, such as an alert, does not exist. Poll for those,
-as `ExceptionTests.WaitFor` does. A search by `AutomationId` does wait.
+The Windows driver applies no implicit wait at all (WinCore 4.1.5): it searches once and answers at
+once that something still on its way -- a page sliding in, an alert -- does not exist. So a test
+finds an element with `SampleUi.Find`, or `Find` for an `AutomationId`, which searches again until
+`SampleAppFixture.Patience` runs out, and never with `Driver.FindElement`. The other drivers wait
+for themselves, and there `Find` searches once. A test that asks whether something came up rather
+than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does.
 
 ## What the drivers do not document, found by trying
 
-- Only `element.Click()` reaches MAUI's gesture recognizers. W3C actions and the Windows driver's
-  `windows: click` do not, so a burst of taps is one round trip per tap. That is why the sample's
-  interval is `TapTests.SampleInterval` (2000 ms) rather than the default; keep the two in step.
+- Only `element.Click()` reaches MAUI's gesture recognizers. W3C actions and the old Windows
+  driver's `windows: click` did not (WinCore's has not been tried), so a burst of taps is one round
+  trip per tap. That is why the sample's interval is `TapTests.SampleInterval` (2000 ms) rather
+  than the default; keep the two in step.
 - On Android an `AutomationId` lands in `resource-id`, so `SampleUi` finds it with `By.Id`.
   `appWaitActivity` is `*` because MAUI starts from a splash activity, and `enforceAppInstall` is on
   because UiAutomator2 otherwise keeps an APK of the same version code and drives the old build.
@@ -158,21 +193,29 @@ as `ExceptionTests.WaitFor` does. A search by `AutomationId` does wait.
 - When the Android application stops at once in any configuration, read `adb logcat -d -b crash`
   before guessing. For a Release or Consumer build, *When every Android test fails at once* in the
   `consumer-build` skill names one cause.
-- On Windows the sample's window can reach below the screen's working area, behind the taskbar
-  (a 1536x864 screen at 125% leaves 816 pixels), and a picture of an element there shows the
-  taskbar or the window under it, not the element. `Ui.BringIntoView` scrolls a target into the
-  upper two thirds of its scroll view on Windows for that reason (`WindowsUi` overrides it); a test
-  that reads an element's pixels calls it first, as `InputBorderTests` does.
+- On Windows the sample's window opens taller than the screen's working area, its bottom behind
+  the taskbar (a 1536x864 screen at 125% leaves 816 pixels). WinCore clicks with the real mouse and
+  takes a picture of an element from the screen, so a click there lands on the taskbar and does
+  nothing, and a picture fails with "InvalidArgument: Parameter is not valid" or shows the taskbar.
+  `WindowsSampleApp` maximizes the window as the session starts, which fits it to the working area.
+  `Ui.BringIntoView` also scrolls a target into the upper two thirds of its scroll view on Windows
+  (`WindowsUi` overrides it); a test that reads an element's pixels calls it first, as
+  `InputBorderTests` does.
+- On Windows a page can be found and read while it is still sliding in, or while the page closed
+  over it is still sliding away, and a click on it then reaches nothing. Open a page with
+  `Ui.OpenPage`, which waits a second once the menu has picked it, and wait the same before
+  pressing a button on a page just uncovered, as `ObserveHandlerTests` does.
 - Shapes such as `Ellipse` have no automation peer on Windows and cannot be found. Draw anything a test
   must find with a `Label`.
 - Avoid "OK" and "Close" as the text of an alert's buttons: Windows already shows elements with those
   names. (WinUI's `NavigationView` calls its own menu toggle "OK".)
 - An alert from `DisplayAlertAsync` does appear in the Windows tree; its title, message and buttons
   are found by their text.
-- `By.Name` is no use on Windows: Selenium 4 turns it into a CSS selector, which WinAppDriver refuses.
-  Search by text with XPath, as `SampleUi.ByText` does.
-- The Windows driver accepts a new implicit wait but cannot report the current one. To lower it for a
-  moment, put it back from the constant (`SampleAppFixture.Patience`) rather than from a value read.
+- Search by text on Windows with XPath, as `SampleUi.ByText` does. Selenium 4 turns `By.Name` into a
+  CSS selector, which the driver before WinCore refused; whether WinCore takes it has not been tried.
+- To lower the implicit wait for a moment, put it back from the constant
+  (`SampleAppFixture.Patience`) rather than from a value read: the driver before WinCore could not
+  report it.
 - `Appium.WebDriver` 9.0.0 has no `AppiumBy`: use `new ByAccessibilityId(...)`. The application goes
   in `AppiumOptions.App`; `AddAdditionalAppiumOption("app", ...)` throws.
 - On iOS and Mac Catalyst an `AutomationId` is the accessibility identifier, and what a view shows is
@@ -239,17 +282,35 @@ Turning scripts back on -- `npm ci` without `--ignore-scripts` or without the `.
 `package.json` and the lockfile without `--before`, is the maintainer's word, even when a driver
 fails without it. Changing a version is the `keeping-current` skill.
 
-On the Mac, `tools/appium/` has not been tried yet. The XCUITest driver needs `@appium/coresim` for
-a simulator, and it has an install script that `ignore-scripts` skips, so it may not work as it
-stands. Until it has been tried there, the Mac keeps the global Appium and the drivers installed
-in `~/.appium` -- the versions in `tools/appium/package.json` -- and starts Appium as the block
-above shows.
+Windows needs nothing more. The WinCore driver drives UI Automation through the
+`WincoreServer.exe` its package ships, ready built, and declares no install script of its own
+(WinCore 4.1.5). The one `ignore-scripts` skips there is that of `koffi`, which it depends on;
+`koffi` loads the ready-built `@koromix/koffi-win32-x64` instead, and the Windows tests pass
+without the script. WinAppDriver, which the driver before WinCore needed, is not used any longer;
+the maintainer may uninstall it. Developer mode, which WinAppDriver needed, is not needed either:
+the Windows tests pass with it switched off (WinCore 4.1.5, the sample built unpackaged).
 
-Windows also needs WinAppDriver (`node tools/appium/node_modules/appium/index.js driver run windows
-install-wad`, with `APPIUM_HOME` set as above, which asks to elevate) and
-developer mode switched on. Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the
-Appium server is started from** -- the driver shells out to `java` and to the SDK's own tools, and
-says so plainly when either is missing.
+The Mac needs nothing more, either. The XCUITest driver bundles three packages with install scripts
+that `ignore-scripts` skips -- `@appium/coresim`, `@appium/media-proxy` and `appium-ios-tuntap` --
+and the iOS and Mac Catalyst tests pass without them (XCUITest 13.8.4, Mac2 5.2.1, macOS 27.2,
+Xcode 27.1). On the Mac the WinCore driver fails to load, looking for `user32.dll`, and Appium
+says so as it starts; the other three load.
+
+Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the Appium server is started
+from** -- the driver shells out to `java` and to the SDK's own tools, and says so plainly when
+either is missing.
+
+Two things WinCore can do bring programs from outside `tools/appium/` onto the machine, which no
+lockfile watches: recording the screen downloads the latest `ffmpeg.exe` from a third party's
+GitHub releases, unpinned and unchecked, and a WebView context downloads `chromedriver` or
+`msedgedriver`, from a URL the session may choose. The tests use neither. Using one is the
+maintainer's word, and then with `ffmpegExecutablePath` or `chromedriverExecutablePath` pointing at
+a file whose origin has been checked.
+
+Appium keeps a list of the drivers it found in `tools/appium/node_modules/.cache/appium/`. After a
+driver is replaced, as WinCore replaced the old Windows driver, Appium goes on trying to load the
+old one from that list and warns that it cannot. `npm ci` starts `node_modules` afresh and the list
+with it.
 
 On a Mac, Xcode installed. The first session of the XCUITest and Mac2 drivers builds each one's
 agent with Xcode, which takes minutes.

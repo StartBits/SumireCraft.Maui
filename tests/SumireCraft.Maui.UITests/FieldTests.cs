@@ -81,7 +81,7 @@ public abstract class FieldTests : SamplePageTests
         Open();
 
         var entry = Find(NameEntry);
-        var title = Ui.Driver.FindElement(Ui.ByDescription(NameTitleDescription));
+        var title = Ui.Find(Ui.ByDescription(NameTitleDescription));
 
         Assert.True(
             title.Location.X > entry.Location.X,
@@ -142,8 +142,7 @@ public abstract class FieldTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
+        Ui.OpenPage(PageTitle);
 
         Find(NameEntry);
     }

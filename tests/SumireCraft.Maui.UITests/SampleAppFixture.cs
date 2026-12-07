@@ -23,7 +23,8 @@ public abstract class SampleAppFixture : IDisposable
     /// </summary>
     /// <remarks>
     /// Held here because a test that lowers it to ask whether something is absent has to put it
-    /// back afterwards, and the Windows driver does not answer a request to read it.
+    /// back afterwards, and because <see cref="SampleUi.Find"/> waits this long itself where the
+    /// driver does not.
     /// </remarks>
     public static TimeSpan Patience { get; } = TimeSpan.FromSeconds(15);
 
@@ -56,10 +57,10 @@ public abstract class SampleAppFixture : IDisposable
     /// platform asks in <see cref="ReasonToSkipOnThisPlatform"/>: a Mac for iOS and Mac Catalyst,
     /// and a simulator already running for iOS. None of that is worth failing a run over when
     /// someone simply asked the solution for its tests, so the reason is reported as a skip instead.
-    /// Whether an Android emulator is running is not checked, and neither is developer mode on
-    /// Windows, because the error Appium gives for each already says so. The question is
-    /// asked once per run: the answer does not change while the tests run, and finding that nobody
-    /// is listening on a port takes a couple of seconds each time.
+    /// Whether an Android emulator is running is not checked, because the error Appium gives
+    /// already says so. The question is asked once per run: the answer does not change while the
+    /// tests run, and finding that nobody is listening on a port takes a couple of seconds each
+    /// time.
     /// </remarks>
     public void SkipUnlessReady()
     {
@@ -139,15 +140,26 @@ public sealed class WindowsSampleApp : SampleAppFixture
 
     public override SamplePlatform Platform => SamplePlatform.Windows;
 
-    protected override AppiumDriver Start() => Ready(new WindowsDriver(
-        AppiumServer.Uri,
-        new AppiumOptions
-        {
-            PlatformName = "Windows",
-            AutomationName = "Windows",
-            App = Locate(Platform),
-        },
-        TimeSpan.FromMinutes(2)));
+    protected override AppiumDriver Start()
+    {
+        var driver = Ready(new WindowsDriver(
+            AppiumServer.Uri,
+            new AppiumOptions
+            {
+                PlatformName = "Windows",
+                AutomationName = "Wincore",
+                App = Locate(Platform),
+            },
+            TimeSpan.FromMinutes(2)));
+
+        // The window opens taller than the screen's working area, with its bottom behind the
+        // taskbar. The driver clicks with the real mouse and takes a picture of an element from the
+        // screen, so a click there lands on the taskbar and a picture fails or shows it. Maximized,
+        // the window fits the working area.
+        driver.Manage().Window.Maximize();
+
+        return driver;
+    }
 
     private protected override SampleUi CreateUi(AppiumDriver driver) => new WindowsUi(driver);
 }
@@ -216,6 +228,14 @@ public sealed class IosSampleApp : SampleAppFixture
         // The simulator already running, rather than one picked by name and version: those change
         // with every Xcode, and booting another would take longer than the tests themselves.
         options.AddAdditionalAppiumOption("udid", _simulator.Value);
+
+        // The driver's agent listens on every network the Mac is on unless told an address
+        // (XCUITest 13.8.4), and whoever reaches it drives the simulator. A simulator uses the
+        // Mac's own network, so the driver still reaches an agent kept to 127.0.0.1. An agent
+        // already running is reused as it is, whatever address it listens on, so a new one is
+        // started for each session; a run opens one.
+        options.AddAdditionalAppiumOption("wdaBindingIP", "127.0.0.1");
+        options.AddAdditionalAppiumOption("useNewWDA", true);
 
         // The first session builds the driver's agent with Xcode, which takes minutes.
         options.AddAdditionalAppiumOption("wdaLaunchTimeout", (int)TimeSpan.FromMinutes(5).TotalMilliseconds);

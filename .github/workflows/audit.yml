@@ -1,9 +1,14 @@
-name: NuGet audit
+name: Audit
 
 # Once a week, restores the solution and fails if a package it takes, a transitive one included, has
 # a known vulnerability. Every restore audits already, but a finding there is a warning: the commit
 # check stops on it, CI does not, and a week without a change runs neither. Here it is an error, and
 # GitHub mails whoever last changed the schedule below.
+#
+# The same run audits Appium and its drivers, pinned in tools/appium for the UI tests on the
+# maintainer's machine. Dependabot lists their advisories under Security, but GitHub mails only a new
+# critical or high one, and only to someone watching the repository for security alerts (GitHub
+# Docs, read 2026-12-06).
 #
 # Pull requests are not held to this. A low advisory on a transitive package should not stop an
 # urgent fix; what to do about one is the maintainer's call (Security, in CLAUDE.md).
@@ -50,3 +55,23 @@ jobs:
       # because transitive packages are the point.
       - name: Restore and audit
         run: dotnet restore SumireCraft.Maui.slnx -p:Configuration=Release -p:NuGetAuditMode=all -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
+
+  appium:
+    # npm is on the runner already, and the lockfile alone is audited: nothing is installed, so no
+    # package's script can run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # High and critical only. Moderate advisories sit in Appium's own dependencies and in what the
+      # drivers bundle, which only new releases of Appium and the drivers can fix, and would fail
+      # every run until then; Dependabot lists them, and its weekly digest mails them. npm audit
+      # fails when it cannot reach the registry (seen with npm 11.19 on the maintainer's machine, not
+      # the runner's npm), so a run that could not look does not pass as finding nothing.
+      - name: Audit Appium and its drivers
+        working-directory: tools/appium
+        run: npm audit --package-lock-only --audit-level=high
