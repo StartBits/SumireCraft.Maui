@@ -28,14 +28,19 @@ as above (Appium 4.0.2, on Windows and on the Mac). Without either, Appium liste
 the machine is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
 drive the emulator, the simulator or, through the WinCore and Mac2 drivers, the desktop. The tests
 connect to `127.0.0.1` already. The flag covers Appium's own port, 4723, and nothing a driver opens
-for itself. Mac2's agent listens on `127.0.0.1:10100`. WebDriverAgent, on an iOS simulator,
-listens on `*:8100`, every network the Mac is on, whatever Appium's address (XCUITest 13.8.4, iOS
-27.0 simulator): while an iOS run lasts, whoever reaches the Mac on that port can drive the
-simulator. Whether to close that is the maintainer's call; until then, iOS is run on a network the
-maintainer trusts, and Claude says so before an iOS run, for the maintainer to say where the Mac
-is. During a run, `Get-NetTCPConnection -State Listen` on Windows or
-`lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows them. WinCore opens none: Appium starts its
-`WincoreServer.exe` and talks to it over standard input and output (WinCore 4.1.5).
+for itself. Mac2's agent listens on `127.0.0.1:10100` by itself. WebDriverAgent, on an iOS
+simulator, listens on `*:8100`, every network the Mac is on, whatever Appium's address, unless
+the session says otherwise (XCUITest 13.8.4, iOS 27.0 simulator), and whoever reaches it drives
+the simulator. So `IosSampleApp` sets `wdaBindingIP` to `127.0.0.1`, which the driver hands to
+the agent as `USE_IP`: the agent then listens on `127.0.0.1:8100`, and its screen stream on
+`127.0.0.1:9100`. The driver reuses an agent already running, whatever address it listens on,
+and leaves it running when the session ends, so `IosSampleApp` sets `useNewWDA` as well: an agent
+left on `*:8100` by an earlier session was stopped as the run began, and nothing was listening
+on either port after it. A session started some other way -- by hand, from another tool -- sets
+both, or the ports stay open for as long as its agent lives. During a run,
+`Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows
+them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over standard
+input and output (WinCore 4.1.5).
 
 On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
 -- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no

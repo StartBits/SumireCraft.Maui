@@ -229,6 +229,14 @@ public sealed class IosSampleApp : SampleAppFixture
         // with every Xcode, and booting another would take longer than the tests themselves.
         options.AddAdditionalAppiumOption("udid", _simulator.Value);
 
+        // The driver's agent listens on every network the Mac is on unless told an address
+        // (XCUITest 13.8.4), and whoever reaches it drives the simulator. A simulator uses the
+        // Mac's own network, so the driver still reaches an agent kept to 127.0.0.1. An agent
+        // already running is reused as it is, whatever address it listens on, so a new one is
+        // started for each session; a run opens one.
+        options.AddAdditionalAppiumOption("wdaBindingIP", "127.0.0.1");
+        options.AddAdditionalAppiumOption("useNewWDA", true);
+
         // The first session builds the driver's agent with Xcode, which takes minutes.
         options.AddAdditionalAppiumOption("wdaLaunchTimeout", (int)TimeSpan.FromMinutes(5).TotalMilliseconds);
 
