@@ -223,15 +223,30 @@ public abstract class InputBorderTests : SamplePageTests
         TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray));
 
     // How many pixels in from the left the text starts, across the middle of an input: past the edge
-    // of the platform's box, if it draws one there, and the light room inside it.
+    // of the platform's box, if it draws one there, and the light room inside it. Mac Catalyst draws
+    // its grey box a pixel inside the element's frame (macOS 27.2), so light pixels in front of an
+    // edge that begins within EdgeSlack are taken as part of it; an input with no edge there keeps
+    // its text's start from the frame's own.
     private static int TextStart(Png picture)
     {
+        const int EdgeSlack = 4;
+
         static bool IsLight((byte Red, byte Green, byte Blue) c) => c.Red > 230 && c.Green > 230 && c.Blue > 230;
 
         var start = int.MaxValue;
         for (var y = picture.Height / 3; y < picture.Height * 2 / 3; y++)
         {
             var x = 0;
+            while (x < EdgeSlack && x < picture.Width && IsLight(picture.ColourAt(x, y)))
+            {
+                x++;
+            }
+
+            if (x == EdgeSlack || x == picture.Width)
+            {
+                x = 0;
+            }
+
             while (x < picture.Width && !IsLight(picture.ColourAt(x, y)))
             {
                 x++;
