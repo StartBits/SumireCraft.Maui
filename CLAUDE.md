@@ -395,8 +395,9 @@ These are the paths that matter:
 - `.claude/` -- settings, hooks, skills, agents, rules -- `.vscode/` and `.mcp.json`, which run
   things or steer Claude by themselves.
 - Every `CLAUDE.md` and `CLAUDE.local.md`, `.props`, `.targets`, `.csproj`, `.slnx`,
-  `Directory.Build.rsp`, `nuget.config`, `global.json` and `.editorconfig`, wherever it sits: a
-  copy in a subfolder takes effect there. And `.github/`, `build/`, `.gitattributes`.
+  `Directory.Build.rsp`, `nuget.config`, `global.json`, `.editorconfig` and `.globalconfig`,
+  wherever it sits: a copy in a subfolder takes effect there. And `.github/`, `build/`,
+  `.gitattributes`.
 - `src/`, for what it ships: code there runs in every application that installs the packages.
 - `tests/`, because the commit check and CI run the tests by themselves.
 - `tools/`, because what it pins is installed and run on the maintainer's machine: Appium and its
@@ -547,7 +548,7 @@ The library is kept by one person, and fixes come at that pace.
   per project, so read `obj/<Configuration>/<TFM>/<Assembly>.GlobalUsings.g.cs` instead of
   guessing. `Microsoft.Extensions.Logging`, `System.Collections.Immutable` and
   `Microsoft.Extensions.DependencyInjection.Extensions` (for `TryAdd*`) are not implicit.
-- No `partial` for CsWinRT's sake. CsWinRT1028 and CsWinRT1030 are off in `.editorconfig`,
+- No `partial` for CsWinRT's sake. CsWinRT1028 and CsWinRT1030 are off in `.globalconfig`,
   because nothing here crosses the WinRT ABI. A type that a Windows handler does hand to WinUI is
   the exception: make it `partial` and say why in a comment.
 - Public widgets are not `sealed`. The point is not extensibility but wrapping: an application can

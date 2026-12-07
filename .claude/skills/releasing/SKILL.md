@@ -93,7 +93,7 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
    to the maintainer what that pull request must change with it:
    - `assets/` or `build/icon.png` renamed or removed: the site shows the pictures and the icon by
      their paths here, and its build breaks on one that has gone.
-   - `global.json`: the site's own names the same SDK, and changes to match.
+   - `global.json`: the site's own names the same SDK and workload set, and changes to match.
    - `src/`'s three projects -- their target frameworks or `UseMaui` -- or the .NET MAUI version
      in `Directory.Packages.props`: the site builds its API pages from those projects at plain
      `net10.0`, and its Linux CI installs the `maui-android` workload only because of `UseMaui`.

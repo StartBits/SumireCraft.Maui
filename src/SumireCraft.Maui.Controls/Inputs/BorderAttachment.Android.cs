@@ -37,7 +37,7 @@ internal sealed partial class BorderAttachment
 
         // Android draws the sides where it is told, so a border laid out right to left is told so.
         look = look.LaidOut(((IVisualElementController)_view).EffectiveFlowDirection);
-        var padding = _padding ??= (edit.PaddingLeft, edit.PaddingTop, edit.PaddingRight, edit.PaddingBottom);
+        var (left, top, right, bottom) = _padding ??= (edit.PaddingLeft, edit.PaddingTop, edit.PaddingRight, edit.PaddingBottom);
         var color = look.Color?.ToPlatform() ?? new Android.Graphics.Color(edit.CurrentTextColor);
         var drawn = new BorderDrawable(FillOf(current), look, color, context.ToPixels(1));
 
@@ -47,10 +47,10 @@ internal sealed partial class BorderAttachment
         // own below the text; a thick border at the top or the bottom is left to come nearer the text.
         edit.Background = drawn;
         edit.SetPadding(
-            padding.Left + Pixels(context, look.Thickness.Left),
-            padding.Top,
-            padding.Right + Pixels(context, look.Thickness.Right),
-            padding.Bottom);
+            left + Pixels(context, look.Thickness.Left),
+            top,
+            right + Pixels(context, look.Thickness.Right),
+            bottom);
         _drawn = drawn;
     }
 

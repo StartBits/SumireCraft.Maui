@@ -1,0 +1,16 @@
+# Analyzer settings for every file the compiler sees, whatever its path. Roslyn reads a .globalconfig
+# in any folder above a project. .editorconfig holds everything else; a setting goes here only when
+# it must also reach code that has no path on disk, such as what a source generator writes.
+is_global = true
+
+# CsWinRT asks for partial on every class that implements an interface WinRT maps to a .NET one
+# (IDisposable, INotifyPropertyChanged, even List<T> through IList<T>), in case an instance is
+# passed across the WinRT ABI. Nothing here is: bindings are MAUI's own and never reach WinUI's
+# DataContext. Visual Studio reports these whatever CsWinRTAotWarningLevel says, so they are
+# turned off here rather than there. A type that a Windows handler does hand to WinUI still needs
+# partial, and needs it said in a comment.
+#
+# Here rather than in .editorconfig because .NET MAUI's XAML source generator writes a class for
+# each resource dictionary in the sample, and an .editorconfig section matches only files on disk.
+dotnet_diagnostic.CsWinRT1028.severity = none
+dotnet_diagnostic.CsWinRT1030.severity = none
