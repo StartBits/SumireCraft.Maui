@@ -24,14 +24,18 @@ dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.cs
 Start Appium with `--address 127.0.0.1`, on the Mac too. `.appiumrc.json` at the root of the
 repository says the same, for when the flag is forgotten: Appium looks for its configuration from
 the folder it starts in upwards, so it takes effect when Appium is started from the repository,
-as above (Appium 4.0.2, on Windows). Without either, Appium listens on every network the machine
-is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
+as above (Appium 4.0.2, on Windows and on the Mac). Without either, Appium listens on every network
+the machine is on (`0.0.0.0`, seen on Windows with Appium 3.7.0), and whoever reaches the port can
 drive the emulator, the simulator or, through the WinCore and Mac2 drivers, the desktop. The tests
 connect to `127.0.0.1` already. The flag covers Appium's own port, 4723, and nothing a driver opens
-for itself -- WebDriverAgent's 8100, Mac2's 10100 -- whose addresses have not been looked at yet.
-During a run, `Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a
-Mac shows them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over
-standard input and output (WinCore 4.1.5).
+for itself. Mac2's agent listens on `127.0.0.1:10100`. WebDriverAgent, on an iOS simulator,
+listens on `*:8100`, every network the Mac is on, whatever Appium's address (XCUITest 13.8.4, iOS
+27.0 simulator): while an iOS run lasts, whoever reaches the Mac on that port can drive the
+simulator. Whether to close that is the maintainer's call; until then, iOS is run on a network the
+maintainer trusts, and Claude says so before an iOS run, for the maintainer to say where the Mac
+is. During a run, `Get-NetTCPConnection -State Listen` on Windows or
+`lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows them. WinCore opens none: Appium starts its
+`WincoreServer.exe` and talks to it over standard input and output (WinCore 4.1.5).
 
 On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
 -- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no
@@ -42,14 +46,25 @@ and `macos: click` without the maintainer's word, and never sets `prerun` or `po
 On a Mac, for iOS (on a simulator that is already running) and Mac Catalyst:
 
 ```sh
-appium --address 127.0.0.1                      # leave running in another terminal (see below)
-xcrun simctl boot "iPhone 17"                   # any iPhone simulator; the tests drive the first one running
+# Appium, from tools/appium; leave it running in another terminal, or run it in the background.
+APPIUM_HOME="$PWD/tools/appium" node tools/appium/node_modules/appium/index.js --address 127.0.0.1
+xcrun simctl shutdown all                       # the tests drive the first iPhone running, so leave one
+xcrun simctl boot <udid>                        # an iPhone on an iOS no newer than Xcode's SDK (below)
 
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
 dotnet build samples/SumireCraft.Maui.Sample -f net10.0-maccatalyst
 
 dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Ios*" --filter-class "*.MacCatalyst*"
 ```
+
+The simulator's iOS must be one the installed Xcode's SDK reaches. The XCUITest driver builds
+WebDriverAgent with the simulator's version as its deployment target, and an Xcode older than the
+simulator refuses it: every session fails with "xcodebuild failed with code 65", and the agent's
+result bundle under `~/Library/Developer/Xcode/DerivedData/WebDriverAgent-*/Logs/Test/` says the
+deployment target is out of range (Xcode 27.1 with an iOS 27.2 simulator). New simulator runtimes
+arrive ahead of the Xcode .NET for iOS accepts, so the tests run on an older one rather than on a
+newer Xcode: `xcrun simctl list devices available` lists each iPhone under its runtime, and
+`xcodebuild -showsdks` the SDK. Boot it by its udid, since the same name sits under every runtime.
 
 When the installed .NET for iOS asks for a different Xcode than the one installed, the build stops
 before compiling anything. Stop there and ask the maintainer to install the Xcode it names: what is
@@ -96,7 +111,8 @@ An agent left over from an earlier run can also accept the next session and neve
 run sits for four minutes per session ("timeout of 240000ms exceeded" in Appium's log) and every
 test fails. So stop it, and any sample still open, before each Mac Catalyst run
 (`pkill -f WebDriverAgentRunner; pkill -f 'SumireCraft.Maui.Sample.app/'`; macOS 27.2, Mac2
-4.5.1). The second matches the application alone, not a `dotnet build` of the sample's project.
+4.5.1; the steps were run with 5.2.1 too). The second matches the application alone, not a
+`dotnet build` of the sample's project.
 
 Stop them after every run that includes Mac Catalyst as well -- the iOS and Mac Catalyst run above
 is one -- whether it passed, failed or was cut short: while the agent lives, the Mac stays under
@@ -261,14 +277,6 @@ Turning scripts back on -- `npm ci` without `--ignore-scripts` or without the `.
 `package.json` and the lockfile without `--before`, is the maintainer's word, even when a driver
 fails without it. Changing a version is the `keeping-current` skill.
 
-On the Mac, `tools/appium/` has not been tried yet. The XCUITest driver needs `@appium/coresim` for
-a simulator, and it has an install script that `ignore-scripts` skips, so it may not work as it
-stands. Until it has been tried there, the Mac keeps the global Appium and the drivers installed
-in `~/.appium` and starts Appium as the block above shows. Raising those to the versions in
-`tools/appium/package.json` goes through `appium driver install`, which takes no `--before` (seen
-on Windows with Appium 3.9.0) and has not been seen to skip install scripts, so those bundled in
-the XCUITest driver may run on the Mac: that is the maintainer's word as well.
-
 Windows needs nothing more. The WinCore driver drives UI Automation through the
 `WincoreServer.exe` its package ships, ready built, and declares no install script of its own
 (WinCore 4.1.5). The one `ignore-scripts` skips there is that of `koffi`, which it depends on;
@@ -276,6 +284,12 @@ Windows needs nothing more. The WinCore driver drives UI Automation through the
 without the script. WinAppDriver, which the driver before WinCore needed, is not used any longer;
 the maintainer may uninstall it. Developer mode, which WinAppDriver needed, is not needed either:
 the Windows tests pass with it switched off (WinCore 4.1.5, the sample built unpackaged).
+
+The Mac needs nothing more, either. The XCUITest driver bundles three packages with install scripts
+that `ignore-scripts` skips -- `@appium/coresim`, `@appium/media-proxy` and `appium-ios-tuntap` --
+and the iOS and Mac Catalyst tests pass without them (XCUITest 13.8.4, Mac2 5.2.1, macOS 27.2,
+Xcode 27.1). On the Mac the WinCore driver fails to load, looking for `user32.dll`, and Appium
+says so as it starts; the other three load.
 
 Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the Appium server is started
 from** -- the driver shells out to `java` and to the SDK's own tools, and says so plainly when
