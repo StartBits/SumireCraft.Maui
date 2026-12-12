@@ -97,20 +97,28 @@ jobs:
         id: simulator
         timeout-minutes: 5
         run: |
-          # Looked for rather than named: Xcode 27.2 on this image has no Simulator.app where Xcode
-          # 26.0.1 on macos-15 had it, under Contents/Developer/Applications (run 48920240166).
-          # Inside the Xcode selected first; elsewhere only outside every other Xcode, whose
-          # Simulator may not match the selected one's, and then with a warning.
+          # Looked for rather than named: Xcode 27.2 on this image has no Contents/Developer/Applications
+          # at all, where Xcode 26.0.1 on macos-15 kept Simulator.app, and no Simulator.app is to be
+          # found outside the Xcodes either (runs 48920240166 and 48924346340). So one from another
+          # Xcode is opened, the image's default first, with a warning: a device booted without
+          # Simulator's window is booted again by the driver, which outlasted the first session on
+          # macos-15. Whether that Simulator drives an iOS 27.2 device well is what the run shows.
           simulator_app=$(find "$XCODE_APP/Contents" -maxdepth 6 -type d -name Simulator.app 2> /dev/null | head -n 1)
           if [ -z "$simulator_app" ]; then
-            simulator_app=$(find /Applications /Library/Developer -maxdepth 6 -name 'Xcode*.app' -prune -o -type d -name Simulator.app -print 2> /dev/null | head -n 1)
-            if [ -n "$simulator_app" ]; then
-              echo "::warning::Simulator.app is not inside $XCODE_APP; using $simulator_app."
-            fi
+            echo "$XCODE_APP has no Simulator.app. Its Contents/Developer holds:"
+            ls "$XCODE_APP/Contents/Developer" || true
+            echo "Simulator.app as Spotlight knows it:"
+            mdfind "kMDItemCFBundleIdentifier == 'com.apple.iphonesimulator'" || true
+            for xcode in /Applications/Xcode.app $(ls -d /Applications/Xcode_*.app | sort -r); do
+              if [ -d "$xcode/Contents/Developer/Applications/Simulator.app" ]; then
+                simulator_app="$xcode/Contents/Developer/Applications/Simulator.app"
+                echo "::warning::$XCODE_APP has no Simulator.app; using $simulator_app ($(readlink "$xcode" || echo "$xcode"))."
+                break
+              fi
+            done
           fi
           if [ -z "$simulator_app" ]; then
-            echo "No Simulator.app found. $XCODE_APP/Contents/Developer/Applications holds:"
-            ls "$XCODE_APP/Contents/Developer/Applications" || true
+            echo "No Simulator.app in any Xcode on this image."
             exit 1
           fi
           echo "Simulator: $simulator_app"
