@@ -97,6 +97,16 @@ jobs:
         id: simulator
         timeout-minutes: 5
         run: |
+          # Looked for rather than named: Xcode 27.2 on this image has no Simulator.app where Xcode
+          # 26.0.1 on macos-15 had it, under Contents/Developer/Applications (run 48920240166).
+          simulator_app=$(find "$XCODE_APP/Contents" /Applications /Library/Developer -maxdepth 6 -type d -name Simulator.app 2> /dev/null | head -n 1)
+          if [ -z "$simulator_app" ]; then
+            echo "No Simulator.app found. $XCODE_APP/Contents/Developer/Applications holds:"
+            ls "$XCODE_APP/Contents/Developer/Applications" || true
+            exit 1
+          fi
+          echo "Simulator: $simulator_app"
+          echo "SIMULATOR_APP=$simulator_app" >> "$GITHUB_ENV"
           xcrun simctl shutdown all
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] // [] | .[]
@@ -109,7 +119,7 @@ jobs:
           fi
           xcrun simctl list devices available | grep "$udid"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          open -Fn "$XCODE_APP/Contents/Developer/Applications/Simulator.app" --args -CurrentDeviceUDID "$udid"
+          open -Fn "$simulator_app" --args -CurrentDeviceUDID "$udid"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -180,7 +190,7 @@ jobs:
               echo "Try $try said nothing for two minutes; opening Simulator afresh."
               pkill -x Simulator || true
               xcrun simctl shutdown "$UDID" || true
-              open -Fn "$XCODE_APP/Contents/Developer/Applications/Simulator.app" --args -CurrentDeviceUDID "$UDID"
+              open -Fn "$SIMULATOR_APP" --args -CurrentDeviceUDID "$UDID"
             else
               echo "Try $try ended with $status; trying again in ten seconds."
             fi

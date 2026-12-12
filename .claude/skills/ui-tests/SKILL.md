@@ -221,6 +221,27 @@ which a feature's tests override to close what they open (`ObserveHandlerTests` 
 the pages left, `ExceptionTests` puts the alert away). A feature whose tests open something over
 the pages overrides it too.
 
+## Red first, on Android
+
+A UI test is written test-first like any other (*Working test-first* in `CLAUDE.md`), and its red
+is seen on Android, on the maintainer's main PC. The body of a test is shared by every platform, so
+an assertion too weak to fail is caught by one red. The Windows, iOS and Mac Catalyst classes are
+then written from what Android showed and from how the platforms differ, and CI runs all four.
+
+- **Only an assertion's failure counts as red.** A skeleton that throws `NotImplementedException`
+  mostly fails because the sample did, which says nothing about whether the test can tell. Once
+  it is implemented, break one line and see the assertion fail.
+- **A test that looks differently on another platform is seen red there too**: one that reads
+  pixels, one that adds to or changes a platform's part (`AndroidUi`, `IosUi`, `Png` and the
+  like), one that leans on code under `Platforms/`, and one whose expectation differs by platform.
+  Break it on a `try/` branch for that platform and run the workflow by hand on that branch, with
+  the maintainer's word on when; then throw the branch away.
+- **A test that something does not happen also checks that what should start it arrived**: that a
+  tap reached the target before it checks that nothing fired. A click that arrives late or not at
+  all passes it otherwise, and on a runner a click took up to four seconds.
+- **A test changed is seen red again**, above all one loosened for the runners: the red seen
+  before belonged to the test as it was.
+
 ## What the drivers do not document, found by trying
 
 - Only `element.Click()` reaches MAUI's gesture recognizers. W3C actions and the old Windows

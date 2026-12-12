@@ -303,7 +303,8 @@ The steps are taken a whole specification at a time rather than one test at a ti
 full build takes over three minutes. `dotnet test` on the unit test project builds the plain
 `net10.0` target alone and is the quick loop. What only a running platform can show -- a gesture,
 a layout on a screen, a dialog -- is specified as a UI test against a sample page instead (the
-`ui-tests` skill), red first all the same.
+`ui-tests` skill), red first all the same: on Android, and on another platform only where the test
+looks at it differently, as *Red first, on Android* in that skill says.
 
 A test written for code that already exists passes the first time it runs, which proves nothing.
 Break the line it is about -- delete it, swap a condition -- watch the test fail, and put the line
