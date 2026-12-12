@@ -234,8 +234,8 @@ then written from what Android showed and from how the platforms differ, and CI 
 - **A test that looks differently on another platform is seen red there too**: one that reads
   pixels, one that adds to or changes a platform's part (`AndroidUi`, `IosUi`, `Png` and the
   like), one that leans on code under `Platforms/`, and one whose expectation differs by platform.
-  Break it on a `try/` branch for that platform and run the workflow by hand on that branch, with
-  the maintainer's word on when; then throw the branch away.
+  Break the line it is about on a `try/` branch and run the workflow by hand on that branch, with
+  the maintainer's word on when, to see that platform's job fail; then throw the branch away.
 - **A test that something does not happen also checks that what should start it arrived**: that a
   tap reached the target before it checks that nothing fired. A click that arrives late or not at
   all passes it otherwise, and on a runner a click took up to four seconds.

@@ -99,7 +99,15 @@ jobs:
         run: |
           # Looked for rather than named: Xcode 27.2 on this image has no Simulator.app where Xcode
           # 26.0.1 on macos-15 had it, under Contents/Developer/Applications (run 48920240166).
-          simulator_app=$(find "$XCODE_APP/Contents" /Applications /Library/Developer -maxdepth 6 -type d -name Simulator.app 2> /dev/null | head -n 1)
+          # Inside the Xcode selected first; elsewhere only outside every other Xcode, whose
+          # Simulator may not match the selected one's, and then with a warning.
+          simulator_app=$(find "$XCODE_APP/Contents" -maxdepth 6 -type d -name Simulator.app 2> /dev/null | head -n 1)
+          if [ -z "$simulator_app" ]; then
+            simulator_app=$(find /Applications /Library/Developer -maxdepth 6 -name 'Xcode*.app' -prune -o -type d -name Simulator.app -print 2> /dev/null | head -n 1)
+            if [ -n "$simulator_app" ]; then
+              echo "::warning::Simulator.app is not inside $XCODE_APP; using $simulator_app."
+            fi
+          fi
           if [ -z "$simulator_app" ]; then
             echo "No Simulator.app found. $XCODE_APP/Contents/Developer/Applications holds:"
             ls "$XCODE_APP/Contents/Developer/Applications" || true
