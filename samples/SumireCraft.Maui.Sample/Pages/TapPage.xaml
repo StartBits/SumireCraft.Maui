@@ -49,6 +49,13 @@
         TextColor="White"
         HorizontalTextAlignment="Center"
         VerticalTextAlignment="Center">
+        <!-- Here for the UI tests, not as part of how SmrTapBehavior is used: an application has
+             no need of a recognizer beside it. This one counts the taps that reach the target,
+             so that a test expecting nothing to happen can first see that its taps arrived, and
+             arrived here. The same goes for the two targets below. -->
+        <Label.GestureRecognizers>
+          <TapGestureRecognizer Command="{Binding ReceiveTapCommand}" CommandParameter="BurstTarget" />
+        </Label.GestureRecognizers>
         <Label.Behaviors>
           <smr:SmrTapBehavior Interval="{Binding Interval}">
             <smr:SmrTap Count="1" Command="{Binding OpenInboxCommand}" />
@@ -81,6 +88,9 @@
           TextColor="White"
           HorizontalTextAlignment="Center"
           VerticalTextAlignment="Center">
+          <Label.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding ReceiveTapCommand}" CommandParameter="DoubleTapTarget" />
+          </Label.GestureRecognizers>
           <Label.Behaviors>
             <smr:SmrTapBehavior Interval="{Binding Interval}">
               <smr:SmrTap Count="2" Match="Exactly" Command="{Binding DoubleTapCommand}" />
@@ -97,6 +107,9 @@
           TextColor="White"
           HorizontalTextAlignment="Center"
           VerticalTextAlignment="Center">
+          <Label.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding ReceiveTapCommand}" CommandParameter="WrappedDoubleTapTarget" />
+          </Label.GestureRecognizers>
           <Label.Behaviors>
             <abc:AbcTapBehavior Interval="{Binding Interval}">
               <abc:AbcTap Count="2" Match="Exactly" Command="{Binding WrappedDoubleTapCommand}" />
@@ -111,6 +124,11 @@
         <Label AutomationId="DoubleTapCount" Text="{Binding DoubleTapCount}" FontAttributes="Bold" />
         <Label Text="wrapped" />
         <Label AutomationId="WrappedDoubleTapCount" Text="{Binding WrappedDoubleTapCount}" FontAttributes="Bold" />
+      </HorizontalStackLayout>
+
+      <HorizontalStackLayout Spacing="8">
+        <Label Text="taps" />
+        <Label AutomationId="TapsReceived" Text="{Binding TapsReceived}" FontAttributes="Bold" />
       </HorizontalStackLayout>
 
       <HorizontalStackLayout Spacing="8">
