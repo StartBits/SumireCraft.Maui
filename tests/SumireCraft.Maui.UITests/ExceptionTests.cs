@@ -79,14 +79,13 @@ public abstract class ExceptionTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// An alert a failed test left behind is put away first. It would otherwise sit in front of the
-    /// page and fail every test after it for a reason that has nothing to do with them.
+    /// page and fail every test after it for a reason that has nothing to do with them. The failed
+    /// test puts it away as it ends, too, for the tests of other pages that may come after it; this
+    /// is for when that did not work.
     /// </remarks>
     private void Open()
     {
-        if (IsShowing(Ui.ByText(AlertTitle)))
-        {
-            Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
-        }
+        PutAwayALeftAlert();
 
         if (!IsShowing(Ui.ByAutomationId(FailButton)))
         {
@@ -96,6 +95,16 @@ public abstract class ExceptionTests : SamplePageTests
 
         Find("ResetButton").Click();
         Expect("LastOutcome", Nothing);
+    }
+
+    private protected override void CloseWhatTheTestLeftOpen() => PutAwayALeftAlert();
+
+    private void PutAwayALeftAlert()
+    {
+        if (IsShowing(Ui.ByText(AlertTitle)))
+        {
+            Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
+        }
     }
 
     /// <summary>

@@ -40,16 +40,44 @@ public abstract class SamplePageTests : IDisposable
         if (TestContext.Current.TestState?.Result == TestResult.Failed)
         {
             AttachScreenshot();
+
+            try
+            {
+                CloseWhatTheTestLeftOpen();
+            }
+            catch (WebDriverException)
+            {
+                // The session is gone, or what was to be closed went first. Either way the next
+                // test finds out for itself, and this one has already failed.
+            }
         }
 
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// After a failure, closes what the test opened over the sample's pages, once the screenshot
+    /// has been taken, so that the tests after it can reach the menu.
+    /// </summary>
+    /// <remarks>
+    /// A page left open covers the menu, and every test after it then fails on the menu instead of
+    /// on what it is about: one tap that went nowhere on iOS once failed twenty-five tests.
+    /// </remarks>
+    private protected virtual void CloseWhatTheTestLeftOpen()
+    {
     }
 
     protected AppiumElement Find(string automationId) => Ui.Find(Ui.ByAutomationId(automationId));
 
     protected string Text(string automationId) => Find(automationId).Text;
 
-    protected bool IsShowing(By locator)
+    protected bool IsShowing(By locator) => FindNow(locator) is not null;
+
+    /// <summary>
+    /// Finds something that is there now, or answers <see langword="null"/> at once rather than
+    /// wait for it to turn up.
+    /// </summary>
+    protected AppiumElement? FindNow(By locator)
     {
         var timeouts = Ui.Driver.Manage().Timeouts();
 
@@ -60,7 +88,7 @@ public abstract class SamplePageTests : IDisposable
 
         try
         {
-            return Ui.Driver.FindElements(locator).Count > 0;
+            return Ui.Driver.FindElements(locator).FirstOrDefault();
         }
         finally
         {

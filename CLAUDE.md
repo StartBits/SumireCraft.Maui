@@ -272,8 +272,9 @@ there, and the tests run on any operating system. Under a platform target they c
 Windows, constructing any `Element` reaches WinUI's `FocusManager` and throws outside a running
 application -- which is why the libraries build for plain `net10.0` as well.
 
-The UI tests are not part of CI. Building against the packed packages instead of the projects is
-the `consumer-build` skill.
+The UI tests are not in `ci.yml`: their own workflow, `ui-tests.yml`, runs them on GitHub's runners,
+by hand and on a pull request that touches what they drive (the `ui-tests` skill). Building against
+the packed packages instead of the projects is the `consumer-build` skill.
 
 **The build must stay at 0 warnings.** `.editorconfig` is enforced during build
 (`EnforceCodeStyleInBuild`), and missing XML docs on public API are warnings (`CS1591`).
