@@ -2,7 +2,9 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.DateTimeInputPage"
+             x:DataType="pages:DateTimeInputPageViewModel"
              Title="DateTimeInput">
 
   <!-- Short and narrow enough to fit on a phone without scrolling: Android leaves whatever is off
