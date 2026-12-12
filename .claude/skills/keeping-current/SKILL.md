@@ -39,14 +39,45 @@ change outside the packages.
   the version `global.json` names is the release above. The docs site names the same SDK in its own
   `global.json` (step 7 of *A release* in the `releasing` skill).
   `global.json` rolls forward to the latest patch only (`latestPatch`), within one feature band
-  such as 11.0.1xx, because a workload set belongs to a band: `latestFeature` would have
-  `actions/setup-dotnet` install 11.0.200 the day it appears. Moving to a new band is a release
-  that raises the workload set with it. A Visual Studio update that brings a new band may take the
-  old one away (expected from 2026-11, when one took a whole major version away; not yet seen
-  within a major). The band `global.json` names is then installed on its own, which is safe
-  because it is not the band Visual Studio installs. The maintainer installs it by hand, with
-  Microsoft's installer from the .NET download page; Claude names the version and where to get it,
-  and runs no install script.
+  such as 10.0.4xx, because a workload set belongs to a band: `latestFeature` would have
+  `actions/setup-dotnet` install 10.0.500 the day it appears. Moving to a new band is a release
+  that raises the workload set with it.
+- **Following Visual Studio.** The maintainer keeps Visual Studio at its latest, and `global.json`,
+  not Visual Studio, chooses the SDK: Visual Studio's own MSBuild builds with the SDK and workload
+  set `global.json` names when they are installed (seen 2026-12-12, Visual Studio 18.12.1 building
+  all four platforms on an SDK it had not installed). The maintainer updates Visual Studio and
+  installs and uninstalls SDKs, by hand, with Microsoft's installer from the .NET download page;
+  Claude names the version and where to get it, runs no install script, and neither installs nor
+  uninstalls one, nor raises its own rights to. When Visual Studio is updated:
+  1. The SDK `global.json` names is installed on its own first, because the update may take its
+     band away (one took a whole major version away in 2026-11). A patch within the same band needs
+     none of this: `latestPatch` rolls forward to it.
+  2. Visual Studio is updated.
+  3. While a newer SDK is out and `global.json` still names the one before it, that is all: the
+     repository does not follow Visual Studio. Moving onto the latest SDK is a decision of its own,
+     the maintainer's, made with the judgement of step 4.
+  4. Once `global.json` names the latest SDK, judge whether Visual Studio's SDK and workload set
+     will do. They will when they have waited their week; when every iOS and Mac Catalyst pack
+     they choose finds the Xcode it asks for on the macOS runners the UI tests use -- the latest
+     .NET's and the previous one's, an application's and a library's, each with its own Xcode if
+     need be (GitHub's runner-images repository lists each image's); and when the packed packages'
+     `lib/` folders match the last release's (*The .NET MAUI workloads* below).
+  5. If they will, pin `global.json` to them, which is a release. The SDK from step 1 is
+     uninstalled once neither `main` nor the docs site's `global.json` (step 7 of *A release* in the
+     `releasing` skill) names it. If they will not, keep the pin, and judge again when Visual
+     Studio brings another SDK or workload set, or a runner image brings another Xcode.
+
+  Which iOS and Mac Catalyst packs a band carries for the .NET before its own is written down
+  nowhere as a policy; it is only what has been seen, so read it again before relying on it. On
+  2026-12-12 the latest SDK's band (11.0.1xx) listed for .NET 10 only the pack .NET 10 first
+  shipped with (`net10.0_26.0`, asking for Xcode 26.0), while .NET 10's own band (10.0.4xx) carried
+  newer ones (up to `net10.0_27.2`); Android's 11.0.1xx band carried .NET 10's current pack. Seen
+  by reading each band's `sdk-manifests/<band>/microsoft.net.sdk.ios/<version>/WorkloadManifest.json`
+  (and `microsoft.net.sdk.maccatalyst`, `microsoft.net.sdk.android`) under the SDK's folder, for
+  the packs it lists for the previous .NET. An application takes the newest of them and a library
+  the first, and the Xcode a pack asks for is `_RecommendedXcodeVersion` in its
+  `targets/Microsoft.iOS.Sdk.Versions.props` (`Microsoft.MacCatalyst.Sdk.Versions.props` for Mac
+  Catalyst), or the property that value names.
 - **The .NET MAUI workloads.** `global.json` pins a workload set (`workloadVersion`), so CI and
   every machine build against the same Android, iOS, Mac Catalyst and Windows packs, whatever
   Visual Studio last installed. A machine without that set stops every build in this repository
@@ -56,7 +87,8 @@ change outside the packages.
   `dotnet workload install maui-windows android ios maccatalyst` in an administrator's PowerShell,
   or `sudo TMPDIR=/tmp dotnet workload install maui` on the Mac. `dotnet workload search version`
   lists the sets for the SDK band, and nuget.org dates them
-  (`Microsoft.NET.Workloads.<band>`, where set `11.0.100.1` is package version `11.100.1`). A
+  (`Microsoft.NET.Workloads.<band>`, where set `10.0.404` is package version `10.404.0` and
+  `10.0.405.1` is `10.405.1`). A
   set follows the week's wait and is raised as a release, like the SDK. Before raising one, pack
   and compare the packages' `lib/` folders with the last release's: a newer platform version
   there (`net10.0-android36.0` becoming `36.1`) is refused by an application whose SDK is older.
