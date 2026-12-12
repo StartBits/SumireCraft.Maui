@@ -69,8 +69,7 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(BurstTarget, 3);
-        Settle();
+        TapAndSettle(BurstTarget, 3);
 
         // The inbox asks for exactly one tap, so three are not it, and three are not the five the
         // debug room wants either.
@@ -95,8 +94,7 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(DoubleTapTarget, 3);
-        Settle();
+        TapAndSettle(DoubleTapTarget, 3);
 
         Assert.Equal("0", Text("DoubleTapCount"));
         Assert.Equal(Nothing, Text("LastAction"));
@@ -121,17 +119,28 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(WrappedDoubleTapTarget, 3);
-        Settle();
+        TapAndSettle(WrappedDoubleTapTarget, 3);
 
         Assert.Equal("0", Text("WrappedDoubleTapCount"));
         Assert.Equal(Nothing, Text("LastAction"));
     }
 
     /// <summary>
-    /// Long enough for a burst to have settled, for the tests that assert nothing happened.
+    /// Taps a target, waits until the page has heard every tap on that target, and then waits out
+    /// the burst, for the tests that assert nothing happened.
     /// </summary>
-    private static void Settle() => Thread.Sleep(TimeSpan.FromMilliseconds(SampleInterval + 1500));
+    /// <remarks>
+    /// Without the first wait such a test passes when the taps arrive late, not at all, or on the
+    /// target beside, and on a GitHub-hosted runner one click took up to four seconds. The page
+    /// counts what reaches each target through a tap recognizer of its own, beside the behavior's.
+    /// </remarks>
+    private void TapAndSettle(string automationId, int times)
+    {
+        Tap(automationId, times);
+
+        Expect("TapsReceived", string.Create(CultureInfo.InvariantCulture, $"{times} on {automationId}"));
+        Thread.Sleep(TimeSpan.FromMilliseconds(SampleInterval + 1500));
+    }
 
     /// <summary>
     /// Taps a target, one round trip per tap. See <see cref="SampleInterval"/> for why the page is
