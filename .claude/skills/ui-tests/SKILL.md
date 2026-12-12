@@ -84,8 +84,45 @@ what the packages promise is the maintainer's decision and not the SDK's; the sa
 raise the sample's and leave the libraries' alone.
 
 Without a server on port 4723, or without a built sample for that platform, the tests report
-themselves as skipped rather than failing. They are not part of CI, which runs the unit tests by
-name. A test that fails attaches a screenshot of the sample as it was, under `TestResults/`.
+themselves as skipped rather than failing. A test that fails attaches a screenshot of the sample as
+it was, under `TestResults/`.
+
+## On GitHub-hosted runners
+
+`.github/workflows/ui-tests.yml` runs all four platforms, one job each, on GitHub's runners: iOS on
+a simulator and Mac Catalyst on the runner itself, both on `xcode-27` with Xcode 27.2 selected by
+name (the image's default is older); Windows on `windows-latest`, its screen raised to 1920x1080;
+Android on an emulator on `ubuntu-latest`, through KVM. CI, which runs the unit tests by name, does
+not run them. The workflow runs by hand at any time (`gh workflow run ui-tests.yml --ref <branch>`;
+asking the maintainer first how often and when), and on a pull request into `main` or a release
+branch that touches what the tests drive or are built from, except while it is a draft: marking it
+ready runs them. A newer push cancels the run before it. It is not a required check. A run takes
+about half an hour, of which the wait for a macOS runner can be ten minutes.
+
+A click there takes far longer than on the maintainer's machines -- up to four seconds on a macOS
+runner -- so the workflow lengthens three waits through environment variables, in milliseconds,
+which `Waits` reads: `SUMIRE_UITESTS_TAP_INTERVAL_MS` (the interval the tap tests dial up),
+`SUMIRE_UITESTS_PAGE_SETTLE_MS` (before `ObserveHandlerTests` presses Back on a page just shown) and
+`SUMIRE_UITESTS_KEYBOARD_SETTLE_MS` (after iOS's keyboard leaves the tree). Unset, they are what the
+maintainer's machines need, so that what holds on a runner is not paid for on every run here. A
+value that is not a whole number above zero fails every test that waits on it, naming the
+variable. Run by hand with the `default-waits`
+input on, the workflow leaves them unset, to see whether a runner -- a new image, a faster label --
+still needs them longer.
+
+Each job uploads `artifacts/logs/` (Appium's log, the build's binlog, on Android the emulator's log
+and a picture of the screen as the tests start) and `TestResults/` (the report and the screenshots
+of failed tests), kept a week. The iOS simulator is booted with `simctl` and shown in Device Hub,
+which from Xcode 27 takes Simulator.app's place (`com.apple.dt.Devices`, in the Xcode's
+`Contents/Applications`; Xcode 27.2 on the runner ships no Simulator.app at all). The driver
+restarts a device when no process runs from that one app's path. The boot
+is waited on two minutes at a time, three times in all: `simctl bootstatus` once said nothing for
+ten minutes with the window gone. On Android, error dialogs are switched off as soon as the
+emulator has booted, while the sample is still building: the launcher once stopped answering during
+the build, and its "isn't responding" dialog covered every test. On a macOS runner Mac Catalyst
+needs `automationmodetool` alone, not the Accessibility permission (macos-15). The runner's screen
+is one pixel to the point, so a test that reads pixels counts how much of a line's colour a column
+holds (`InputBorderTests.Ink`) rather than how many rows it takes.
 
 The tests drive whichever build is **newest**, looking in `bin/Debug` and `bin/Consumer` and
 ignoring `bin/Release`. So building one configuration and then testing is enough, but building two
@@ -176,14 +213,44 @@ once that something still on its way -- a page sliding in, an alert -- does not 
 finds an element with `SampleUi.Find`, or `Find` for an `AutomationId`, which searches again until
 `SampleAppFixture.Patience` runs out, and never with `Driver.FindElement`. The other drivers wait
 for themselves, and there `Find` searches once. A test that asks whether something came up rather
-than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does.
+than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does; `FindNow` answers at
+once with the element or nothing.
+
+The tests of one platform share one run of the sample, so what a failed test leaves open over the
+pages -- a page pushed or shown, an alert -- covers the menu, and every test after it fails on the
+menu instead of on what it is about: one tap that went nowhere on iOS once failed twenty-five tests.
+After a failure, `SamplePageTests` takes the screenshot and then calls `CloseWhatTheTestLeftOpen`,
+which a feature's tests override to close what they open (`ObserveHandlerTests` presses Back on
+the pages left, `ExceptionTests` puts the alert away). A feature whose tests open something over
+the pages overrides it too.
+
+## Red first, on Android
+
+A UI test is written test-first like any other (*Working test-first* in `CLAUDE.md`), and its red
+is seen on Android, on the maintainer's main PC. The body of a test is shared by every platform, so
+an assertion too weak to fail is caught by one red. The Windows, iOS and Mac Catalyst classes are
+then written from what Android showed and from how the platforms differ, and CI runs all four.
+
+- **Only an assertion's failure counts as red.** A skeleton that throws `NotImplementedException`
+  mostly fails because the sample did, which says nothing about whether the test can tell. Once
+  it is implemented, break one line and see the assertion fail.
+- **A test that looks differently on another platform is seen red there too**: one that reads
+  pixels, one that adds to or changes a platform's part (`AndroidUi`, `IosUi`, `Png` and the
+  like), one that leans on code under `Platforms/`, and one whose expectation differs by platform.
+  Break the line it is about on a `try/` branch and run the workflow by hand on that branch, with
+  the maintainer's word on when, to see that platform's job fail; then throw the branch away.
+- **A test that something does not happen also checks that what should start it arrived**: that a
+  tap reached the target before it checks that nothing fired. A click that arrives late or not at
+  all passes it otherwise, and on a runner a click took up to four seconds.
+- **A test changed is seen red again**, above all one loosened for the runners: the red seen
+  before belonged to the test as it was.
 
 ## What the drivers do not document, found by trying
 
 - Only `element.Click()` reaches MAUI's gesture recognizers. W3C actions and the old Windows
   driver's `windows: click` did not (WinCore's has not been tried), so a burst of taps is one round
-  trip per tap. That is why the sample's interval is `TapTests.SampleInterval` (2000 ms) rather
-  than the default; keep the two in step.
+  trip per tap. That is why the tap tests dial the page's interval up to
+  `TapTests.SampleInterval` (2000 ms, lengthened on GitHub's runners) rather than leave the default.
 - On Android an `AutomationId` lands in `resource-id`, so `SampleUi` finds it with `By.Id`.
   `appWaitActivity` is `*` because MAUI starts from a splash activity, and `enforceAppInstall` is on
   because UiAutomator2 otherwise keeps an APK of the same version code and drives the old build.
@@ -203,8 +270,11 @@ than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does.
   `InputBorderTests` does.
 - On Windows a page can be found and read while it is still sliding in, or while the page closed
   over it is still sliding away, and a click on it then reaches nothing. Open a page with
-  `Ui.OpenPage`, which waits a second once the menu has picked it, and wait the same before
-  pressing a button on a page just uncovered, as `ObserveHandlerTests` does.
+  `Ui.OpenPage`, which waits a second once the menu has picked it, and taps the entry again while
+  the toggle stays out of sight (a tap while the menu was still sliding in went nowhere on iOS on a
+  runner). Wait before pressing a button on a page just shown or uncovered, as
+  `ObserveHandlerTests` does (`Waits.PageSettle`, a second here, two on the runners), and press
+  again while the page below has not come to say what it should, as its `Close` does.
 - Shapes such as `Ellipse` have no automation peer on Windows and cannot be found. Draw anything a test
   must find with a `Label`.
 - Avoid "OK" and "Close" as the text of an alert's buttons: Windows already shows elements with those
@@ -228,7 +298,21 @@ than fail on a search polls `IsShowing`, as `ExceptionTests.WaitFor` does.
   toolbar. Look at a screenshot whenever a test types into an entry. On iOS 27 one press now and
   then left the keyboard up with the button in view, and a keyboard that went could stay in the
   tree a moment longer, so the method gives it a second after each press and presses again, for up
-  to five seconds.
+  to five seconds. Once it has left the tree, the keyboard is still sliding away, and a tap then
+  went nowhere, so the method waits again (`Waits.KeyboardSettle`, half a second here, a second on
+  the runners).
+- Android: the session asks for no on-screen keyboard (`hideKeyboard`, in `AndroidSampleApp`): the
+  driver switches to an input method that shows nothing, and back when the session ends, and typing
+  still reaches the boxes. Putting a keyboard away was what went wrong: the driver's own way presses
+  Escape, and Back when the keyboard still seems up a second later, and on a slow emulator the
+  sample was gone to the home screen right after, most likely closed by a Back that arrived once
+  the keyboard had gone. So `AndroidUi.DismissKeyboard`
+  presses nothing, and stops the test if a keyboard is in the tree after all. A session stopped
+  without being ended -- Appium killed -- leaves the emulator on that input method; `adb shell ime
+  reset` gives the keyboard back.
+- Android: a keyboard that is up is in the tree, its buttons beside the sample's, so a search by
+  class alone can find one of its buttons: the menu toggle, the toolbar's only image button, once
+  found Gboard's and opened Google Lens. `AndroidUi.MenuToggle` looks in the sample's own package.
 - iOS is tested on an iPhone simulator only, and `Simulators.FirstBooted` passes over an iPad. On
   an iPad (iOS 27.0) the driver reported the done button well below where it was drawn, and
   pressing it left the keyboard up; in another run the keyboard had become a floating one over the

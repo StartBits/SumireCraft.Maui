@@ -1,6 +1,5 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
-using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.iOS;
 
 namespace SumireCraft.Maui.UITests;
@@ -56,13 +55,54 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// clicks with the real mouse, a click on it then reached nothing. Tests press a button on a
     /// page they have just opened, so the wait is here, once. It is on every platform, a second a
     /// page, since which others need it was not looked into.
+    ///
+    /// On iOS on a GitHub-hosted Mac a tap on an entry while the menu was still sliding in went
+    /// nowhere, or found the entry gone, and left the menu open over the toggle, which no test
+    /// after it could then find. So the menu is given a moment to open, and while the toggle stays
+    /// out of sight the entry is tapped again, up to three times in all.
     /// </remarks>
     public void OpenPage(string title)
     {
         OpenMenu();
-        Find(ByText(title)).Click();
 
-        Thread.Sleep(1000);
+        for (var attempt = 1; ; attempt++)
+        {
+            Thread.Sleep(500);
+
+            try
+            {
+                Find(ByText(title)).Click();
+            }
+            catch (StaleElementReferenceException) when (attempt < 3)
+            {
+                continue;
+            }
+
+            Thread.Sleep(1000);
+
+            if (attempt == 3 || IsShowingNow(MenuToggle))
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether something is there now, without waiting for it to turn up.
+    /// </summary>
+    private bool IsShowingNow(By locator)
+    {
+        var timeouts = Driver.Manage().Timeouts();
+        timeouts.ImplicitWait = TimeSpan.Zero;
+
+        try
+        {
+            return Driver.FindElements(locator).Count > 0;
+        }
+        finally
+        {
+            timeouts.ImplicitWait = SampleAppFixture.Patience;
+        }
     }
 
     /// <summary>
@@ -181,8 +221,11 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
 internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
 {
     // The toolbar's only image button. Its description is in the display language; being the only
-    // one is not.
-    public override By MenuToggle { get; } = By.ClassName("android.widget.ImageButton");
+    // one is not. Only in the sample's own package (its ApplicationId): a keyboard left up is in the
+    // tree as well, and the first image button there was Gboard's, which opened Google Lens over the
+    // sample (an emulator on a GitHub-hosted runner, API 36).
+    public override By MenuToggle { get; } =
+        By.XPath("//android.widget.ImageButton[@package='com.companyname.sumirecraft.maui.sample']");
 
     public override By ByAutomationId(string automationId) => By.Id(automationId);
 
@@ -203,15 +246,34 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
             "//android.widget.Button[translate(@text, 'abcdefghijklmnopqrstuvwxyz', " +
             $"'ABCDEFGHIJKLMNOPQRSTUVWXYZ')='{text.ToUpperInvariant()}']");
 
+    // No keyboard comes up on Android: the session runs with an input method that shows nothing
+    // (AndroidSampleApp). So nothing is put away here, and above all no key is pressed: the driver's
+    // own way of hiding a keyboard presses Escape and then perhaps Back, and the sample was seen
+    // closed right after. A keyboard that came up all the same would cover the page, and the first
+    // image button in the tree was once Gboard's, so the test stops here and says so rather than
+    // going on beneath it.
     public override void DismissKeyboard()
     {
+        if (InputMethodIsInTree())
+        {
+            throw new InvalidOperationException(
+                "An on-screen keyboard came up although the session asks for none, and it covers the page.");
+        }
+    }
+
+    // An input method's package names itself one: Gboard's is com.google.android.inputmethod.latin.
+    private bool InputMethodIsInTree()
+    {
+        var timeouts = Driver.Manage().Timeouts();
+        timeouts.ImplicitWait = TimeSpan.Zero;
+
         try
         {
-            (Driver as AndroidDriver)?.HideKeyboard();
+            return Driver.FindElements(By.XPath("//*[contains(@package, 'inputmethod')]")).Count > 0;
         }
-        catch (WebDriverException)
+        finally
         {
-            // There was no keyboard up to put away.
+            timeouts.ImplicitWait = SampleAppFixture.Patience;
         }
     }
 }
@@ -292,8 +354,11 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         }
 
         // The keyboard leaves the tree before it has finished sliding away, and a tap sent in that
-        // moment was seen to go nowhere: the next button pressed did not count, now and then.
-        Thread.Sleep(500);
+        // moment was seen to go nowhere: the next button pressed did not count, now and then. Half a
+        // second is enough on the maintainer's Mac. On a GitHub-hosted Mac a tap landing about a
+        // second after the keyboard left the tree -- the wait plus finding and clicking the button --
+        // still went nowhere, so the UI tests workflow lengthens it (Waits.KeyboardSettle).
+        Thread.Sleep(Waits.KeyboardSettle);
     }
 
     private bool KeyboardIsUp() => Driver.FindElements(Keyboard).Count > 0;

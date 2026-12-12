@@ -192,6 +192,15 @@ public sealed class AndroidSampleApp : SampleAppFixture
         // new one, so the tests quietly drive whatever was built last time.
         options.AddAdditionalAppiumOption("enforceAppInstall", true);
 
+        // No on-screen keyboard comes up: the driver switches to an input method that shows nothing
+        // for the session, and back afterwards, and typing still reaches the boxes. Putting a
+        // keyboard away was what went wrong. The driver's way presses keys -- Escape, and Back when
+        // the keyboard still seems up a second later -- and on a slow emulator (a GitHub-hosted
+        // runner) the sample was gone to the home screen right after, most likely closed by a key
+        // that arrived once the keyboard had gone. A session stopped without being ended (Appium
+        // killed) leaves the device on that input method; `adb shell ime reset` gives the keyboard back.
+        options.AddAdditionalAppiumOption("hideKeyboard", true);
+
         return Ready(new AndroidDriver(AppiumServer.Uri, options, TimeSpan.FromMinutes(5)));
     }
 

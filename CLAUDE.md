@@ -272,8 +272,9 @@ there, and the tests run on any operating system. Under a platform target they c
 Windows, constructing any `Element` reaches WinUI's `FocusManager` and throws outside a running
 application -- which is why the libraries build for plain `net10.0` as well.
 
-The UI tests are not part of CI. Building against the packed packages instead of the projects is
-the `consumer-build` skill.
+The UI tests are not in `ci.yml`: their own workflow, `ui-tests.yml`, runs them on GitHub's runners,
+by hand and on a pull request that touches what they drive (the `ui-tests` skill). Building against
+the packed packages instead of the projects is the `consumer-build` skill.
 
 **The build must stay at 0 warnings.** `.editorconfig` is enforced during build
 (`EnforceCodeStyleInBuild`), and missing XML docs on public API are warnings (`CS1591`).
@@ -302,7 +303,8 @@ The steps are taken a whole specification at a time rather than one test at a ti
 full build takes over three minutes. `dotnet test` on the unit test project builds the plain
 `net10.0` target alone and is the quick loop. What only a running platform can show -- a gesture,
 a layout on a screen, a dialog -- is specified as a UI test against a sample page instead (the
-`ui-tests` skill), red first all the same.
+`ui-tests` skill), red first all the same: on Android, and on another platform only where the test
+looks at it differently, as *Red first, on Android* in that skill says.
 
 A test written for code that already exists passes the first time it runs, which proves nothing.
 Break the line it is about -- delete it, swap a condition -- watch the test fail, and put the line

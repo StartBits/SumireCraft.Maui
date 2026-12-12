@@ -1,0 +1,668 @@
+name: UI tests
+
+# The Appium UI tests on all four platforms, on GitHub-hosted runners, so that a run no longer
+# takes the maintainer's mouse: iOS on a simulator and Mac Catalyst on the runner itself, each on a
+# Mac with the Xcode the sample's .NET 10 packs ask for; Windows on the runner's desktop; Android
+# on an emulator on Linux, through KVM. One job per platform, each on a runner of its own, so that
+# one failing leaves the others to finish. A whole run takes about half an hour.
+#
+# By hand at any time, and on a pull request into main or a release branch that touches what the
+# tests drive or are built from. Not while the pull request is a draft: a draft is for pushes that
+# need no UI tests, and marking it ready runs them. A newer push to the same pull request cancels
+# the run before it. Not a required check: a runner that is slow to come, or a test that wavers
+# there, does not hold up a merge.
+on:
+  workflow_dispatch:
+    inputs:
+      default-waits:
+        description: Run with the waits the maintainer's machines need, to see whether the runners still need them longer
+        type: boolean
+        default: false
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/**'
+      - 'samples/**'
+      - 'tests/**'
+      - 'build/**'
+      - 'global.json'
+      - 'Directory.*.props'
+      - 'nuget.config'
+      - '.editorconfig'
+      - '.globalconfig'
+      - 'tools/appium/**'
+      - '.appiumrc.json'
+      - '.github/workflows/ui-tests.yml'
+
+concurrency:
+  group: ui-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  # By name, and failing if it is gone: the runner image decides which Xcodes it carries, and the
+  # sample's iOS and Mac Catalyst packs ask for 27.2 (net10.0_27.2), which is not the image's default.
+  XCODE_APP: /Applications/Xcode_27.2.app
+  # The waits the tests lengthen for these runners (Waits in the UI tests), in milliseconds. Left
+  # empty, as the default-waits input leaves them, the tests take what the maintainer's machines
+  # need. Written `!x && a || b` because `x && '' || a` would give a for an empty string.
+  SUMIRE_UITESTS_TAP_INTERVAL_MS: ${{ !inputs.default-waits && '5000' || '' }}
+  SUMIRE_UITESTS_PAGE_SETTLE_MS: ${{ !inputs.default-waits && '2000' || '' }}
+  SUMIRE_UITESTS_KEYBOARD_SETTLE_MS: ${{ !inputs.default-waits && '1000' || '' }}
+
+permissions:
+  contents: read
+
+# Every action is named by its full commit SHA, with its version in a comment beside it.
+jobs:
+  ios:
+    name: iOS
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # A standard runner, free for a public repository; xcode-27-xlarge is billed. The only image
+    # with Xcode 27, and the driver's agent will not build for an iOS newer than Xcode's SDK, so
+    # the simulator is iOS 27.2 to go with Xcode 27.2.
+    runs-on: xcode-27
+    timeout-minutes: 75
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: &select-xcode |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "$XCODE_APP is not on this runner image. Installed:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      # Early, so that it has finished booting by the time the tests want it, and with its window:
+      # a device booted without one is shut down and booted again by the driver, which outlasted
+      # its two minutes on a runner and failed the first session. From Xcode 27 the window is
+      # Device Hub's (com.apple.dt.Devices) rather than Simulator's, which Xcode 27.2 no longer
+      # ships (runs 48920240166 to 48926258730). The driver looks for Device Hub where this step
+      # does, in the selected Xcode's Contents/Applications, and tells it is open by that path, so
+      # one from anywhere else would not count. Device Hub is not known to boot a device it is
+      # handed, so this step boots it and then opens the window; the wait below sees it through.
+      # The tests drive the first iPhone running, so every other simulator is shut down first. An
+      # iPhone 17 by name: iOS 27.2 on this image also has an iPhone Duo, which is not the phone
+      # the tests were written on.
+      - name: Boot an iPhone 17 on iOS 27.2
+        id: simulator
+        timeout-minutes: 5
+        run: |
+          device_hub_app=""
+          for app in "$XCODE_APP"/Contents/Applications/*.app; do
+            if [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2> /dev/null)" = com.apple.dt.Devices ]; then
+              device_hub_app="$app"
+              break
+            fi
+          done
+          if [ -z "$device_hub_app" ]; then
+            echo "No Device Hub (com.apple.dt.Devices) in $XCODE_APP/Contents/Applications. It holds:"
+            ls "$XCODE_APP/Contents/Applications" || true
+            echo "Device Hub as Spotlight knows it:"
+            mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Devices'" || true
+            exit 1
+          fi
+          echo "Device Hub: $device_hub_app"
+          echo "DEVICE_HUB_APP=$device_hub_app" >> "$GITHUB_ENV"
+          xcrun simctl shutdown all
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] // [] | .[]
+                     | select(.deviceTypeIdentifier | endswith(".iPhone-17"))]
+                     | .[0].udid // empty')
+          if [ -z "$udid" ]; then
+            echo "No iPhone 17 on iOS 27.2 on this runner image. Devices:"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl list devices available | grep "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid"
+          open -Fn "$device_hub_app"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # From inside the repository, so that global.json's workloadVersion picks the set.
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Show the environment
+        run: |
+          dotnet --info
+          dotnet workload list
+          node --version
+          printenv | grep '^SUMIRE_UITESTS_' || true
+
+      - name: Build for iOS
+        run: dotnet build samples/SumireCraft.Maui.Sample -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64 -bl:artifacts/logs/ios.binlog
+
+      # From the lockfile as it stands, with no install scripts run (the ui-tests skill).
+      - name: Install Appium
+        working-directory: tools/appium
+        run: npm ci --ignore-scripts
+
+      # On 127.0.0.1 alone, as on the maintainer's machines. Left running for the steps after it;
+      # the runner is thrown away with the job.
+      - name: Start Appium
+        run: &start-appium |
+          mkdir -p artifacts/logs
+          APPIUM_HOME="$PWD/tools/appium" nohup node tools/appium/node_modules/appium/index.js --address 127.0.0.1 > artifacts/logs/appium.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:4723/status > /dev/null; then
+              echo "Appium is up."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Appium did not come up in a minute."
+          cat artifacts/logs/appium.log
+          exit 1
+
+      # Bounded: a wait here once sat for 37 minutes without a word. -b boots the device if it is
+      # not booted yet. On macos-15, in three runs of six it said nothing for the whole ten minutes,
+      # with the window gone, so each try is given two minutes, after which the window is closed,
+      # the device shut down and both started afresh, three tries in all. The window may boot a
+      # device of its own as it opens, and the tests take the first iPhone running, so any other
+      # is shut down. The window must still be open, or the driver restarts the device.
+      - name: Wait for the simulator
+        timeout-minutes: 10
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          # 142 is the end alarm gives it (128 + SIGALRM); only that calls for a fresh start. A
+          # wait that ends otherwise at once is tried again as it stands. Device Hub is closed by
+          # asking it to quit, as the driver does: it ignores SIGTERM.
+          for try in 1 2 3; do
+            status=0
+            perl -e 'alarm 120; exec @ARGV' xcrun simctl bootstatus "$UDID" -b || status=$?
+            if [ "$status" = 0 ]; then
+              break
+            fi
+            if [ "$try" = 3 ]; then
+              echo "The simulator did not boot in three tries."
+              exit 1
+            fi
+            if [ "$status" = 142 ]; then
+              echo "Try $try said nothing for two minutes; starting the device and Device Hub afresh."
+              osascript -e 'tell application id "com.apple.dt.Devices" to quit' || true
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID" || true
+              open -Fn "$DEVICE_HUB_APP"
+            else
+              echo "Try $try ended with $status; trying again in ten seconds."
+            fi
+            sleep 10
+          done
+          for other in $(xcrun simctl list devices booted -j | jq -r '[.devices[][]] | map(.udid) | .[]'); do
+            if [ "$other" != "$UDID" ]; then
+              echo "Shutting down $other."
+              xcrun simctl shutdown "$other"
+            fi
+          done
+          xcrun simctl list devices booted
+          pgrep -lf "$DEVICE_HUB_APP/Contents/MacOS/" || {
+            echo "Device Hub is not open."
+            exit 1
+          }
+
+      - name: Show the simulators
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          xcrun simctl list devices
+          pgrep -lf "Contents/Applications/" || true
+
+      - name: Run the iOS UI tests
+        id: uitests
+        timeout-minutes: 45
+        env:
+          SUMIRE_SAMPLE_IOS: ${{ github.workspace }}/samples/SumireCraft.Maui.Sample/bin/Debug/net10.0-ios/iossimulator-arm64/SumireCraft.Maui.Sample.app
+        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Ios*" --report-xunit-trx --report-xunit-trx-filename ios.trx
+
+      # A test with no server or no sample skips rather than fails, so a green run of skips would
+      # prove nothing. Something must have passed, and nothing been skipped.
+      - name: Check that the tests ran
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        run: &check-report |
+          trx=$(find TestResults -name "$TRX" | head -n 1)
+          if [ -z "$trx" ]; then
+            echo "No test report."
+            exit 1
+          fi
+          grep -o '<Counters[^>]*>' "$trx"
+          if grep -q 'outcome="NotExecuted"' "$trx"; then
+            echo "Some tests were skipped."
+            exit 1
+          fi
+          if ! grep -q 'outcome="Passed"' "$trx"; then
+            echo "Nothing passed."
+            exit 1
+          fi
+        env:
+          TRX: ios.trx
+
+      # Which iOS pack a build loaded, and the Xcode it asked for, is read from the binlog; why a
+      # test failed, from its screenshot under TestResults and from Appium's log.
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios
+          path: |
+            artifacts/logs/
+            TestResults/
+          retention-days: 7
+
+  maccatalyst:
+    name: Mac Catalyst
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: xcode-27
+    timeout-minutes: 75
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: *select-xcode
+
+      # The Mac2 driver's agent drives other applications through XCTest, which asks for
+      # automation mode. On the maintainer's Mac that is switched on and off by hand around a run
+      # (the ui-tests skill); this Mac is thrown away with the job. The Accessibility permission
+      # the skill names as well is not given here, and the tests ran without it (macos-15,
+      # run 48273857783).
+      - name: Allow UI automation
+        run: sudo automationmodetool enable-automationmode-without-authentication
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # From inside the repository, so that global.json's workloadVersion picks the set.
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Show the environment
+        run: |
+          dotnet --info
+          dotnet workload list
+          node --version
+          sw_vers
+          printenv | grep '^SUMIRE_UITESTS_' || true
+
+      # The tests find the bundle themselves, by when its Info.plist was written: a fresh runner
+      # holds only this one.
+      - name: Build for Mac Catalyst
+        run: dotnet build samples/SumireCraft.Maui.Sample -f net10.0-maccatalyst -bl:artifacts/logs/maccatalyst.binlog
+
+      # From the lockfile as it stands, with no install scripts run (the ui-tests skill).
+      - name: Install Appium
+        working-directory: tools/appium
+        run: npm ci --ignore-scripts
+
+      # On 127.0.0.1 alone, as on the maintainer's machines. Left running for the steps after it;
+      # the runner is thrown away with the job.
+      - name: Start Appium
+        run: *start-appium
+
+      - name: Run the Mac Catalyst UI tests
+        id: uitests
+        timeout-minutes: 45
+        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.MacCatalyst*" --report-xunit-trx --report-xunit-trx-filename maccatalyst.trx
+
+      - name: Check that the tests ran
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        run: *check-report
+        env:
+          TRX: maccatalyst.trx
+
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maccatalyst
+          path: |
+            artifacts/logs/
+            TestResults/
+          retention-days: 7
+
+  windows:
+    name: Windows
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # The tests click with the real mouse on the runner's desktop, which a hosted Windows runner
+    # gives its agent.
+    runs-on: windows-latest
+    timeout-minutes: 75
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # On Windows the sample targets all four platforms, and restoring it needs every one's
+      # workload, as in ci.yml. From inside the repository, so that global.json's workloadVersion
+      # picks the set.
+      - name: Install MAUI workloads
+        run: dotnet workload install maui-windows android ios maccatalyst
+
+      # The runner's screen is 1024x768 (run 48293450020), and on it three tests that take a
+      # picture of an entry or measure where its text starts failed (run 48298742563). So the screen
+      # is raised to 1920x1080 if the display offers it, or else to the largest it offers. The
+      # modes it offers are listed either way, and a mode it refuses leaves the run going at the
+      # size it had.
+      - name: Raise the screen's resolution
+        run: |
+          Add-Type -TypeDefinition @'
+          using System.Runtime.InteropServices;
+          public static class Display
+          {
+              [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+              public struct DevMode
+              {
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+                  public short SpecVersion, DriverVersion, Size, DriverExtra;
+                  public int Fields, PositionX, PositionY, DisplayOrientation, DisplayFixedOutput;
+                  public short Color, Duplex, YResolution, TTOption, Collate;
+                  [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormName;
+                  public short LogPixels;
+                  public int BitsPerPel, PelsWidth, PelsHeight, DisplayFlags, DisplayFrequency;
+                  public int IcmMethod, IcmIntent, MediaType, DitherType, Reserved1, Reserved2, PanningWidth, PanningHeight;
+              }
+
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+              public static extern bool EnumDisplaySettings(string deviceName, int modeNumber, ref DevMode mode);
+
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+              public static extern int ChangeDisplaySettings(ref DevMode mode, int flags);
+          }
+          '@
+          # NullString for the primary display: PowerShell hands a string parameter "" for $null,
+          # and no display has that name.
+          $modes = @()
+          for ($i = 0; ; $i++) {
+            $mode = New-Object Display+DevMode
+            $mode.Size = [Runtime.InteropServices.Marshal]::SizeOf($mode)
+            if (-not [Display]::EnumDisplaySettings([NullString]::Value, $i, [ref]$mode)) { break }
+            $modes += $mode
+          }
+          'Modes offered: ' + (($modes | ForEach-Object { "$($_.PelsWidth)x$($_.PelsHeight)" } | Select-Object -Unique) -join ', ')
+          $wanted = $modes | Where-Object { $_.PelsWidth -eq 1920 -and $_.PelsHeight -eq 1080 } | Select-Object -First 1
+          if (-not $wanted) {
+            $wanted = $modes | Sort-Object { $_.PelsWidth * $_.PelsHeight } -Descending | Select-Object -First 1
+          }
+          # Cast back to the struct, out of whatever PowerShell wrapped it in on the way through the
+          # pipeline. 1 is CDS_UPDATEREGISTRY; 0 back is DISP_CHANGE_SUCCESSFUL.
+          try {
+            $target = [Display+DevMode]$wanted
+            $result = [Display]::ChangeDisplaySettings([ref]$target, 1)
+            "Asked for $($target.PelsWidth)x$($target.PelsHeight): ChangeDisplaySettings returned $result."
+          } catch {
+            "The screen was left as it was: $_"
+          }
+
+      # The tests read pixels from the screen and need the sample's window to fit it, so its size
+      # and scale are worth seeing.
+      - name: Show the environment
+        run: |
+          dotnet --info
+          dotnet workload list
+          node --version
+          Get-ChildItem env:SUMIRE_UITESTS_* | Format-Table -AutoSize
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::AllScreens | Format-List DeviceName, Bounds, WorkingArea, Primary
+
+      # Unpackaged (WindowsPackageType None in the sample), so the tests start the executable itself.
+      - name: Build for Windows
+        run: dotnet build samples/SumireCraft.Maui.Sample -f net10.0-windows10.0.19041.0 -bl:artifacts/logs/windows.binlog
+
+      # From the lockfile as it stands, with no install scripts run (the ui-tests skill).
+      - name: Install Appium
+        working-directory: tools/appium
+        run: npm ci --ignore-scripts
+
+      # Appium on 127.0.0.1 alone, as on the maintainer's machines: WinCore runs any PowerShell a
+      # session sends it, so the address is the only guard there is. In no window of its own that
+      # could come up over the sample. Started in the same step as the tests: started in a step of
+      # its own, it was gone by the next one (run 48293450020).
+      - name: Run the Windows UI tests
+        id: uitests
+        timeout-minutes: 45
+        run: |
+          New-Item -ItemType Directory -Force artifacts/logs | Out-Null
+          $env:APPIUM_HOME = "$PWD\tools\appium"
+          Start-Process node -NoNewWindow `
+            -ArgumentList 'tools/appium/node_modules/appium/index.js', '--address', '127.0.0.1' `
+            -RedirectStandardOutput artifacts/logs/appium.log -RedirectStandardError artifacts/logs/appium-errors.log
+          $up = $false
+          foreach ($i in 1..60) {
+            try {
+              Invoke-RestMethod http://127.0.0.1:4723/status | Out-Null
+              $up = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 1
+            }
+          }
+          if (-not $up) {
+            'Appium did not come up in a minute.'
+            Get-Content artifacts/logs/appium.log, artifacts/logs/appium-errors.log
+            exit 1
+          }
+          'Appium is up.'
+          dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Windows*" --report-xunit-trx --report-xunit-trx-filename windows.trx
+
+      - name: Check that the tests ran
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        shell: bash
+        run: *check-report
+        env:
+          TRX: windows.trx
+
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: |
+            artifacts/logs/
+            TestResults/
+          retention-days: 7
+
+  android:
+    name: Android
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # Linux, where the emulator uses the processor's virtualization through KVM; the hosted
+    # Windows runners and Macs on Apple silicon are not expected to offer an emulator any. On
+    # Linux the sample targets Android alone (the root Directory.Build.props).
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # Android 16 (API 36), as on the maintainer's emulator.
+      AVD_IMAGE: system-images;android-36;google_apis;x86_64
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The runner has /dev/kvm, but only root may open it.
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      # From Google's repository, through the SDK's own manager, into the SDK the runner image
+      # carries, at whatever version is newest that day. Its long progress output goes to a log
+      # that is uploaded with the rest.
+      - name: Install the emulator and its system image
+        timeout-minutes: 15
+        run: |
+          mkdir -p artifacts/logs
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > artifacts/logs/sdkmanager.log 2>&1
+          "$sdkmanager" --install platform-tools emulator "platforms;android-36" "$AVD_IMAGE" >> artifacts/logs/sdkmanager.log 2>&1 || {
+            tail -n 50 artifacts/logs/sdkmanager.log
+            exit 1
+          }
+          "$sdkmanager" --list_installed
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+
+      # Early and in the background, so that it boots while the sample builds, and before Appium
+      # starts (the ui-tests skill). With no window and no GPU on the runner, it draws in software.
+      # The device's folder is named outright: left to themselves, avdmanager made it where the
+      # emulator did not look, and the emulator stopped at once on an unknown device
+      # (ubuntu-26.04, emulator 37.3.10, run 48293450020).
+      #
+      # The build that follows takes the processor, and once the launcher stopped answering
+      # meanwhile: its "isn't responding" dialog stayed over the sample through every test, and
+      # nothing on the page could be found (run 48303513271). So no such dialog is to be shown,
+      # from as soon as the device has booted rather than once the build is over: by AOSP's source,
+      # Android then stops the process instead, as if the dialog's "Close app" had been chosen, the
+      # sample's own process as much as any other. A watcher in the background sets it, for ten
+      # minutes at most, and logs when.
+      - name: Start an emulator
+        run: |
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n uitests -k "$AVD_IMAGE" -d pixel_7
+          emulator -list-avds
+          nohup emulator -avd uitests -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none > artifacts/logs/emulator.log 2>&1 &
+          nohup sh -c '
+            for i in $(seq 1 300); do
+              if [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d "\r")" = "1" ]; then
+                adb shell settings put global hide_error_dialogs 1
+                echo "Booted; hide_error_dialogs set at $(date -u +%T)."
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Not booted in ten minutes; hide_error_dialogs left to the wait."
+          ' > artifacts/logs/early-settings.log 2>&1 &
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # From inside the repository, so that global.json's workloadVersion picks the set.
+      - name: Install MAUI workloads
+        run: dotnet workload install maui-android
+
+      - name: Show the environment
+        run: |
+          dotnet --info
+          dotnet workload list
+          node --version
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME JAVA_HOME=$JAVA_HOME"
+          printenv | grep '^SUMIRE_UITESTS_' || true
+
+      - name: Build for Android
+        run: dotnet build samples/SumireCraft.Maui.Sample -f net10.0-android -bl:artifacts/logs/android.binlog
+
+      # From the lockfile as it stands, with no install scripts run (the ui-tests skill).
+      - name: Install Appium
+        working-directory: tools/appium
+        run: npm ci --ignore-scripts
+
+      # On 127.0.0.1 alone, as on the maintainer's machines. The Android driver reads JAVA_HOME and
+      # ANDROID_HOME from here, which the runner image sets. Left running for the steps after it;
+      # the runner is thrown away with the job.
+      - name: Start Appium
+        run: *start-appium
+
+      # Bounded, as the wait for the iOS simulator is. The two input settings are the maintainer's
+      # emulator's: a click can arrive as a stylus, which brought up Gboard's handwriting bar
+      # instead of the keyboard, and the emulator reports a hardware keyboard, beside which Android
+      # may leave the on-screen one hidden. hide_error_dialogs is set again, in case the watcher
+      # did not; a dialog already up is expected to go with the process it is about, found by the
+      # title AOSP gives its window. Neither is yet seen on API 36, so a dialog still up
+      # afterwards is said in a warning, and what is on screen as the tests start is kept.
+      - name: Wait for the emulator
+        timeout-minutes: 10
+        # Polled rather than waited on with `adb wait-for-device`, which waits for ever on an
+        # emulator that has already stopped.
+        run: |
+          until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = "1" ]; do
+            if ! pgrep -f -- "-avd uitests" > /dev/null; then
+              echo "The emulator has stopped."
+              cat artifacts/logs/emulator.log
+              exit 1
+            fi
+            sleep 5
+          done
+          cat artifacts/logs/early-settings.log || true
+          adb shell settings put secure stylus_handwriting_enabled 0
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell settings put global hide_error_dialogs 1
+          echo "hide_error_dialogs=$(adb shell settings get global hide_error_dialogs | tr -d '\r')"
+          for proc in $(adb shell dumpsys window windows | tr -d '\r' | grep -o 'Application Not Responding: [A-Za-z0-9._:]*' | sed 's/.*: //' | sort -u); do
+            echo "$proc is not responding; stopping it."
+            adb shell am force-stop "${proc%%:*}"
+          done
+          sleep 2
+          if adb shell dumpsys window windows | tr -d '\r' | grep -i 'not responding'; then
+            echo "::warning::A dialog saying something is not responding is still up as the Android tests start."
+          fi
+          adb shell dumpsys window | tr -d '\r' | grep -E 'mCurrentFocus|mFocusedApp' || true
+          adb exec-out screencap -p > artifacts/logs/before-tests.png || true
+          adb devices
+          adb shell wm size
+          adb shell wm density
+
+      - name: Run the Android UI tests
+        id: uitests
+        timeout-minutes: 45
+        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.Android*" --report-xunit-trx --report-xunit-trx-filename android.trx
+
+      - name: Check that the tests ran
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        run: *check-report
+        env:
+          TRX: android.trx
+
+      # Why the sample stopped, when it did (the ui-tests skill). A process that stopped answering
+      # leaves no dialog now and nothing in the crash buffer, so what Android logged of it is kept
+      # as well.
+      - name: Save the crash log
+        if: failure()
+        timeout-minutes: 2
+        run: |
+          timeout 30 adb logcat -d -b crash > artifacts/logs/logcat-crash.txt || true
+          timeout 30 adb logcat -d -b events,main,system | grep -E 'am_anr|ANR in' > artifacts/logs/logcat-anr.txt || true
+
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: |
+            artifacts/logs/
+            TestResults/
+          retention-days: 7

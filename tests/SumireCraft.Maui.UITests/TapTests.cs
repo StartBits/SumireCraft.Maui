@@ -12,13 +12,16 @@ public abstract class TapTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// Far longer than the 300ms default, because a tap here is a round trip to the driver and
-    /// back and several of those do not fit inside 300ms. Sending a whole burst in one command
-    /// would avoid that, but nothing that does so reaches a .NET MAUI gesture recognizer: not the
-    /// Windows driver's own click command, and not a touch pointer action. What the interval is
-    /// worth in milliseconds is settled by TapSequenceTests against a fake clock. What these tests
-    /// are here for is that a burst of a given length means what it should.
+    /// back and several of those do not fit inside 300ms. Two seconds hold a burst together on the
+    /// maintainer's machines; on a GitHub-hosted Mac one round trip took up to four, splitting
+    /// bursts, so the UI tests workflow lengthens it (<see cref="Waits.TapInterval"/>). Sending a
+    /// whole burst in one command would avoid that, but nothing that does so reaches a .NET MAUI
+    /// gesture recognizer: not the Windows driver's own click command, and not a touch pointer
+    /// action. What the interval is worth in milliseconds is settled by TapSequenceTests against a
+    /// fake clock. What these tests are here for is that a burst of a given length means what it
+    /// should.
     /// </remarks>
-    public const int SampleInterval = 2000;
+    public static int SampleInterval => Waits.TapInterval;
 
     private const string PageTitle = "SmrTapBehavior";
     private const string BurstTarget = "BurstTarget";
