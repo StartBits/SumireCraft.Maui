@@ -87,42 +87,35 @@ jobs:
 
       # Early, so that it has finished booting by the time the tests want it, and with its window:
       # a device booted without one is shut down and booted again by the driver, which outlasted
-      # its two minutes on a runner and failed the first session. Simulator boots the device it
-      # is given by itself, so this step does not, or the two race and `simctl boot` fails on a
-      # device already booted; the wait below boots it if Simulator has not. The tests drive the
-      # first iPhone running, so every other simulator is shut down first. An iPhone 17 by name:
-      # iOS 27.2 on this image also has an iPhone Duo, which is not the phone the tests were
-      # written on.
+      # its two minutes on a runner and failed the first session. From Xcode 27 the window is
+      # Device Hub's (com.apple.dt.Devices) rather than Simulator's, which Xcode 27.2 no longer
+      # ships (runs 48920240166 to 48926258730). The driver looks for Device Hub where this step
+      # does, in the selected Xcode's Contents/Applications, and tells it is open by that path, so
+      # one from anywhere else would not count. Device Hub is not known to boot a device it is
+      # handed, so this step boots it and then opens the window; the wait below sees it through.
+      # The tests drive the first iPhone running, so every other simulator is shut down first. An
+      # iPhone 17 by name: iOS 27.2 on this image also has an iPhone Duo, which is not the phone
+      # the tests were written on.
       - name: Boot an iPhone 17 on iOS 27.2
         id: simulator
         timeout-minutes: 5
         run: |
-          # Looked for rather than named: Xcode 27.2 on this image has no Contents/Developer/Applications
-          # at all, where Xcode 26.0.1 on macos-15 kept Simulator.app, and no Simulator.app is to be
-          # found outside the Xcodes either (runs 48920240166 and 48924346340). So one from another
-          # Xcode is opened, the image's default first, with a warning: a device booted without
-          # Simulator's window is booted again by the driver, which outlasted the first session on
-          # macos-15. Whether that Simulator drives an iOS 27.2 device well is what the run shows.
-          simulator_app=$(find "$XCODE_APP/Contents" -maxdepth 6 -type d -name Simulator.app 2> /dev/null | head -n 1)
-          if [ -z "$simulator_app" ]; then
-            echo "$XCODE_APP has no Simulator.app. Its Contents/Developer holds:"
-            ls "$XCODE_APP/Contents/Developer" || true
-            echo "Simulator.app as Spotlight knows it:"
-            mdfind "kMDItemCFBundleIdentifier == 'com.apple.iphonesimulator'" || true
-            for xcode in /Applications/Xcode.app $(ls -d /Applications/Xcode_*.app | sort -r); do
-              if [ -d "$xcode/Contents/Developer/Applications/Simulator.app" ]; then
-                simulator_app="$xcode/Contents/Developer/Applications/Simulator.app"
-                echo "::warning::$XCODE_APP has no Simulator.app; using $simulator_app ($(readlink "$xcode" || echo "$xcode"))."
-                break
-              fi
-            done
-          fi
-          if [ -z "$simulator_app" ]; then
-            echo "No Simulator.app in any Xcode on this image."
+          device_hub_app=""
+          for app in "$XCODE_APP"/Contents/Applications/*.app; do
+            if [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2> /dev/null)" = com.apple.dt.Devices ]; then
+              device_hub_app="$app"
+              break
+            fi
+          done
+          if [ -z "$device_hub_app" ]; then
+            echo "No Device Hub (com.apple.dt.Devices) in $XCODE_APP/Contents/Applications. It holds:"
+            ls "$XCODE_APP/Contents/Applications" || true
+            echo "Device Hub as Spotlight knows it:"
+            mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Devices'" || true
             exit 1
           fi
-          echo "Simulator: $simulator_app"
-          echo "SIMULATOR_APP=$simulator_app" >> "$GITHUB_ENV"
+          echo "Device Hub: $device_hub_app"
+          echo "DEVICE_HUB_APP=$device_hub_app" >> "$GITHUB_ENV"
           xcrun simctl shutdown all
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[.devices["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] // [] | .[]
@@ -135,7 +128,8 @@ jobs:
           fi
           xcrun simctl list devices available | grep "$udid"
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          open -Fn "$simulator_app" --args -CurrentDeviceUDID "$udid"
+          xcrun simctl boot "$udid"
+          open -Fn "$device_hub_app"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -179,19 +173,19 @@ jobs:
           exit 1
 
       # Bounded: a wait here once sat for 37 minutes without a word. -b boots the device if it is
-      # not booted yet. In three runs of six it said nothing for the whole ten minutes, with
-      # Simulator gone, so each try is given two minutes, after which the device is shut down and
-      # Simulator opened on it afresh, three tries in all. Simulator may boot a device of its own
-      # as it opens, and the tests take the first iPhone running, so any other is shut down. The
-      # window must still be open, or the driver restarts the device.
+      # not booted yet. On macos-15, in three runs of six it said nothing for the whole ten minutes,
+      # with the window gone, so each try is given two minutes, after which the window is closed,
+      # the device shut down and both started afresh, three tries in all. The window may boot a
+      # device of its own as it opens, and the tests take the first iPhone running, so any other
+      # is shut down. The window must still be open, or the driver restarts the device.
       - name: Wait for the simulator
         timeout-minutes: 10
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
         run: |
-          # 142 is the end alarm gives it (128 + SIGALRM); only that calls for Simulator afresh. A
-          # wait that ends otherwise at once, as it may while Simulator is still booting the device
-          # itself, is tried again as it stands.
+          # 142 is the end alarm gives it (128 + SIGALRM); only that calls for a fresh start. A
+          # wait that ends otherwise at once is tried again as it stands. Device Hub is closed by
+          # asking it to quit, as the driver does: it ignores SIGTERM.
           for try in 1 2 3; do
             status=0
             perl -e 'alarm 120; exec @ARGV' xcrun simctl bootstatus "$UDID" -b || status=$?
@@ -203,10 +197,11 @@ jobs:
               exit 1
             fi
             if [ "$status" = 142 ]; then
-              echo "Try $try said nothing for two minutes; opening Simulator afresh."
-              pkill -x Simulator || true
+              echo "Try $try said nothing for two minutes; starting the device and Device Hub afresh."
+              osascript -e 'tell application id "com.apple.dt.Devices" to quit' || true
               xcrun simctl shutdown "$UDID" || true
-              open -Fn "$SIMULATOR_APP" --args -CurrentDeviceUDID "$UDID"
+              xcrun simctl boot "$UDID" || true
+              open -Fn "$DEVICE_HUB_APP"
             else
               echo "Try $try ended with $status; trying again in ten seconds."
             fi
@@ -219,8 +214,8 @@ jobs:
             fi
           done
           xcrun simctl list devices booted
-          pgrep -lf "Simulator.app/Contents/MacOS/Simulator" || {
-            echo "The Simulator window is not open."
+          pgrep -lf "$DEVICE_HUB_APP/Contents/MacOS/" || {
+            echo "Device Hub is not open."
             exit 1
           }
 
@@ -229,7 +224,7 @@ jobs:
         timeout-minutes: 2
         run: |
           xcrun simctl list devices
-          pgrep -lf Simulator || true
+          pgrep -lf "Contents/Applications/" || true
 
       - name: Run the iOS UI tests
         id: uitests

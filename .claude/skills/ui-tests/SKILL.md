@@ -112,9 +112,12 @@ still needs them longer.
 
 Each job uploads `artifacts/logs/` (Appium's log, the build's binlog, on Android the emulator's log
 and a picture of the screen as the tests start) and `TestResults/` (the report and the screenshots
-of failed tests), kept a week. The iOS simulator is booted by opening Simulator.app on it, and its
-boot is waited on two minutes at a time, three times in all: `simctl bootstatus` once said nothing
-for ten minutes with Simulator gone. On Android, error dialogs are switched off as soon as the
+of failed tests), kept a week. The iOS simulator is booted with `simctl` and shown in Device Hub,
+which from Xcode 27 takes Simulator.app's place (`com.apple.dt.Devices`, in the Xcode's
+`Contents/Applications`; Xcode 27.2 on the runner ships no Simulator.app at all). The driver
+restarts a device whose window it cannot find, and it looks for that one app by its path. The boot
+is waited on two minutes at a time, three times in all: `simctl bootstatus` once said nothing for
+ten minutes with the window gone. On Android, error dialogs are switched off as soon as the
 emulator has booted, while the sample is still building: the launcher once stopped answering during
 the build, and its "isn't responding" dialog covered every test. On a macOS runner Mac Catalyst
 needs `automationmodetool` alone, not the Accessibility permission (macos-15). The runner's screen
