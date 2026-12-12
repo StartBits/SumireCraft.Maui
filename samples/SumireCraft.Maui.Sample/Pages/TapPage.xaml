@@ -3,7 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
              xmlns:abc="clr-namespace:SumireCraft.Maui.Sample.Wrapping"
+             xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.TapPage"
+             x:DataType="pages:TapPageViewModel"
              Title="SmrTapBehavior">
 
   <ScrollView>
