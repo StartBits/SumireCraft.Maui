@@ -14,12 +14,12 @@ takes on never reaches a consumer. A derived widget is shown on the same page as
 derives from, not on a page of its own. How pages are laid out for the UI tests is the `ui-tests`
 skill.
 
-The sample's look stops at its icon and splash screen, in the violet `#8467E0` the package icon
-shares. `Resources/Styles/Colors.xaml` stays as .NET MAUI's template left it, but for its
-indentation, which is two spaces like every XAML file here. The styles the sample gives the widgets
-go in `Resources/Styles/SmrStyles.xaml`, and those for `Wrapping/`'s types in
-`Wrapping/AbcStyles.xaml`, both merged by `App.xaml`; not in `App.xaml` itself, and not in the
-template's `Styles.xaml`.
+The sample's look stops at its icon and splash screen, in the violet `#8467E0`, which is the
+sample's own and need not match the package icon. `Resources/Styles/Colors.xaml` stays as .NET
+MAUI's template left it, but for its indentation, which is two spaces like every XAML file here.
+The styles the sample gives the widgets go in `Resources/Styles/SmrStyles.xaml`, and those for
+`Wrapping/`'s types in `Wrapping/AbcStyles.xaml`, both merged by `App.xaml`; not in `App.xaml`
+itself, and not in the template's `Styles.xaml`.
 
 Its `try`/`catch` is written out, as the library ships no aspect or weaver for it (*Scope and
 non-goals* in `CLAUDE.md`).
