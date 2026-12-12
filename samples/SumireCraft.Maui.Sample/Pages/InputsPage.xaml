@@ -47,10 +47,10 @@
           AutomationId="BorderState"
           VerticalTextAlignment="Center">
           <Label.Triggers>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="Text" Value="Bordered" />
             </DataTrigger>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="False">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="False">
               <Setter Property="Text" Value="Not bordered" />
             </DataTrigger>
           </Label.Triggers>
@@ -62,10 +62,10 @@
           AutomationId="BackgroundState"
           VerticalTextAlignment="Center">
           <Label.Triggers>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="True">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="Text" Value="On a background" />
             </DataTrigger>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="False">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="False">
               <Setter Property="Text" Value="On the page" />
             </DataTrigger>
           </Label.Triggers>
@@ -83,10 +83,10 @@
           Placeholder="Outlined in red"
           BorderColor="Red">
           <smr:SmrEntry.Triggers>
-            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BorderThickness" Value="2" />
             </DataTrigger>
-            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="True">
+            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BackgroundColor" Value="#EADDFF" />
             </DataTrigger>
           </smr:SmrEntry.Triggers>
@@ -97,7 +97,7 @@
           Placeholder="On an indent, in red"
           BorderColor="Red">
           <inputs:IndentedEntry.Triggers>
-            <DataTrigger TargetType="inputs:IndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="inputs:IndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BorderThickness" Value="2" />
             </DataTrigger>
           </inputs:IndentedEntry.Triggers>
