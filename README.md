@@ -433,9 +433,27 @@ moment it appears.
 
 A `ControlTemplate` of your own replaces the title, the error and their styles together; it shows
 `Title` and `ErrorText` through `{Binding Title, Source={RelativeSource TemplatedParent}}`, and the
-content through a `ContentPresenter`. It shows the mark for itself too, from `IsRequired` and
-`RequiredMark`: `RequiredMarkDescription`, `RequiredMarkStyleKey`, `TitleStyleClass` and
-`ErrorStyleClass` are for the default template alone.
+content through a `ContentPresenter`. Give the template `x:DataType="smr:SmrField"`, or your own
+type derived from it. Without it, the template takes the `x:DataType` of what surrounds it, such as
+the page, and .NET MAUI 10.0.20 compiles those bindings against that type when the XAML is compiled
+by the source generator (`MauiXamlInflator` set to `SourceGen`) or with
+`MauiEnableXamlCBindingWithSourceCompilation` set to `true`: a view model with a `Title` of its own
+then leaves the title empty, without a warning. .NET MAUI 10.0.110 shows the title in every case;
+the releases between the two have not been tried.
+
+```xml
+<ControlTemplate x:DataType="smr:SmrField">
+    <VerticalStackLayout>
+        <Label Text="{Binding Title, Source={RelativeSource TemplatedParent}}" />
+        <ContentPresenter />
+        <Label Text="{Binding ErrorText, Source={RelativeSource TemplatedParent}}" />
+    </VerticalStackLayout>
+</ControlTemplate>
+```
+
+A template of your own shows the mark itself too, from `IsRequired` and `RequiredMark`:
+`RequiredMarkDescription`, `RequiredMarkStyleKey`, `TitleStyleClass` and `ErrorStyleClass` are for
+the default template alone.
 
 What a field holds sits three levels down -- the field, the root of its template and the
 `ContentPresenter` .NET MAUI's templating needs -- two more than a `VerticalStackLayout` holding a
