@@ -97,7 +97,7 @@ public class SmrFieldLayoutChildrenTests
     {
         var (field, before) = AField();
 
-        Assert.Throws<InvalidOperationException>(() => BindableLayout.SetItemsSource(field, new[] { "One", "Two" }));
+        Assert.Throws<InvalidOperationException>(() => BindableLayout.SetItemsSource(field, Items));
 
         Assert.Equal(before, field.Children);
     }
@@ -108,6 +108,8 @@ public class SmrFieldLayoutChildrenTests
     {
         Assert.Throws<InvalidOperationException>(() => new FieldAddingALabel());
     }
+
+    private static readonly string[] Items = ["One", "Two"];
 
     private static (ExposedFieldLayout Field, List<IView> Before) AField()
     {

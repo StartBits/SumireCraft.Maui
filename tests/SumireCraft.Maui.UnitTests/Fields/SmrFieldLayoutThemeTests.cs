@@ -1,5 +1,3 @@
-using SumireCraft.Maui.Controls;
-
 namespace SumireCraft.Maui.UnitTests.Fields;
 
 // The error's colour follows the application's theme. Choosing one takes an Application, which
