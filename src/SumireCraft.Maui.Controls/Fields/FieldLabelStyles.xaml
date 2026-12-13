@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The look a SmrFieldLayout's title and error start from. Each is given to its label as the label's
+  own Style rather than put in the field's resources, which would cost every field a dictionary of
+  its own. The keys are only how the field finds them here.
+
+  A class style an application writes for SmrFieldTitle or SmrFieldError still wins over these
+  wherever the two meet, and whatever it leaves unset keeps these; an implicit style for every Label
+  still reaches the labels too. The error's colour is one {AppThemeBinding}: a plain value or a
+  binding set by an application's class style ranks above a label's own Style, so nothing need be
+  swapped when the theme changes.
+-->
+<ResourceDictionary
+  xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  x:Class="SumireCraft.Maui.Controls.FieldLabelStyles"
+  x:ClassModifier="internal">
+
+  <Style x:Key="Title" TargetType="Label">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,0,0,4" />
+  </Style>
+
+  <!-- Material 3's error colour, in the light theme and in the dark. -->
+  <Style x:Key="Error" TargetType="Label">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+    <Setter Property="TextColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+  </Style>
+
+</ResourceDictionary>

@@ -15,6 +15,11 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 ### Added
 
 - *Planned for 2.0* in the README, which lists what 2.0.0 will break before it comes.
+- `SmrFieldLayout` in `SumireCraft.Maui.Controls`, which does what `SmrField` does, with the same
+  properties and the same style classes, as a layout of its own: no control template, and what it
+  holds one level down rather than three. Moving to it is a change of element name. A type derived
+  from it places the title, the content and the error otherwise by overriding
+  `CreateLayoutManager`.
 
 ### Changed
 

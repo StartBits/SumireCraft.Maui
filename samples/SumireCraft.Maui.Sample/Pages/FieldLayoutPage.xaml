@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
+             x:Class="SumireCraft.Maui.Sample.Pages.FieldLayoutPage"
+             x:DataType="pages:FieldPageViewModel"
+             Title="SmrFieldLayout">
+
+  <!-- The same fields as the SmrField page, written as SmrFieldLayout: moving from one to the other
+       is a change of element name, and the same tests run on both. The identifiers start with
+       Layout, so that a search on one page never finds the other's. What the tests look for is on a
+       phone's first screen without scrolling: Android leaves whatever is below the screen out of
+       the tree. -->
+  <ScrollView>
+    <VerticalStackLayout
+      Padding="24"
+      Spacing="16">
+
+      <Label
+        AutomationId="FieldLayoutPageTitle"
+        Text="SmrFieldLayout"
+        Style="{StaticResource Headline}"
+        HorizontalTextAlignment="Start" />
+
+      <Label
+        Text="The fields of the SmrField page, laid out by SmrFieldLayout itself, with no control template. The same style for the SmrFieldTitle class in SmrStyles.xaml indents their titles." />
+
+      <HorizontalStackLayout Spacing="8">
+        <Button
+          AutomationId="LayoutToggleErrors"
+          Text="Errors"
+          Command="{Binding ToggleErrorsCommand}" />
+        <Label
+          AutomationId="LayoutErrorsState"
+          Text="{Binding ErrorsState}"
+          VerticalTextAlignment="Center" />
+      </HorizontalStackLayout>
+
+      <!-- Keeps a line for its error, the default, so the marker under it stays where it is. -->
+      <VerticalStackLayout Spacing="0">
+        <smr:SmrFieldLayout
+          Title="Name"
+          ErrorText="{Binding NameError}"
+          IsRequired="True"
+          RequiredMarkDescription="required">
+          <Entry
+            AutomationId="LayoutNameEntry"
+            Text="{Binding Name}" />
+        </smr:SmrFieldLayout>
+        <Label
+          AutomationId="LayoutBelowReserved"
+          Text="Stays put when the error appears." />
+      </VerticalStackLayout>
+
+      <!-- Closes up with no error, so the marker under it moves down when one appears. -->
+      <VerticalStackLayout Spacing="0">
+        <smr:SmrFieldLayout
+          Title="Note"
+          ErrorText="{Binding NoteError}"
+          ReserveErrorSpace="False"
+          IsRequired="True"
+          RequiredMark=" (required)">
+          <Entry
+            AutomationId="LayoutNoteEntry"
+            Text="{Binding Note}" />
+        </smr:SmrFieldLayout>
+        <Label
+          AutomationId="LayoutBelowClosed"
+          Text="Moves down when the error appears." />
+      </VerticalStackLayout>
+
+      <!-- Side by side: the field without a title keeps a line for one, so the two entries line up. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <smr:SmrFieldLayout Title="City">
+          <Entry AutomationId="LayoutCityEntry" />
+        </smr:SmrFieldLayout>
+        <smr:SmrFieldLayout
+          Grid.Column="1"
+          ReserveTitleSpace="True">
+          <Entry AutomationId="LayoutDistrictEntry" />
+        </smr:SmrFieldLayout>
+      </Grid>
+
+    </VerticalStackLayout>
+  </ScrollView>
+
+</ContentPage>

@@ -13,7 +13,7 @@ Documentation and API reference: [sumirecraft.startbits.com](https://sumirecraft
 | | | What .NET MAUI leaves to you |
 | --- | --- | --- |
 | **UI** | [SmrBadgeView](#smrbadgeview) -- a count or a dot over the corner of any view | A badge that stays on the content's own corner, mirrors for right-to-left, and never pushes the layout around as the count grows. |
-| | [SmrField](#smrfield) -- a title above an input, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
+| | [SmrFieldLayout](#smrfieldlayout) and [SmrField](#smrfield) -- a title above an input, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
 | | [SmrDateTimeInput](#smrdatetimeinput) -- a date and a time that can each stay empty | One `DateTime` bound to a `DatePicker` and a `TimePicker` loses a part each time the other writes, and cannot say that only the date was entered. `DateTimeInput` holds the two apart, and each picker takes its own. |
 | | [SmrEntry and the other inputs](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker) -- an input whose box you draw | An `Entry` is a rounded box on iOS, a box with an accent on Windows and a line on Android. `BorderThickness`, `CornerRadius` and `BorderColor` draw it, and the four other inputs, alike on every platform: a line under the text, or a border all round. |
 | **Input** | [SmrTapBehavior](#smrtapbehavior) -- a different command for one tap, a double tap, or five | A single-tap recognizer fires on the way to a double tap. This reads the whole burst once, is safe in a `Style`, and its bindings resolve. |
@@ -326,6 +326,9 @@ view's item. A `BindingContext` set on the behavior itself is used for every vie
 
 Puts a title above whatever takes the input, and its error below.
 
+[SmrFieldLayout](#smrfieldlayout) does the same with less to build, and takes the same properties
+and styles; it is where fields go from here, and moving to it is a change of element name.
+
 ![Two required fields, Name and Email, each with a red mark after its title, and Email with its error below it](assets/fields.png)
 
 The red marks and the titles' size, colour and indent are the sample application's own: a style for
@@ -460,6 +463,102 @@ What a field holds sits three levels down -- the field, the root of its template
 title, an input and an error by hand. Each level is a native view to measure and arrange; on an
 Android emulator, a page of fifty fields took about a millisecond more per field than the same page
 written by hand.
+
+### SmrFieldLayout
+
+Wraps the one view that takes an input, and puts a title above it and its error below, laying the
+three out itself.
+
+```xml
+<smr:SmrFieldLayout Title="Name" ErrorText="{Binding NameError}"
+                    IsRequired="True" RequiredMarkDescription="required">
+    <Entry Text="{Binding Name}" />
+</smr:SmrFieldLayout>
+```
+
+It does what [SmrField](#smrfield) does, with the same properties under the same names and the same
+defaults, and the same styles reach it: the classes `SmrFieldTitle` and `SmrFieldError`, and the
+key `SmrFieldRequiredMark`. What is written above for `SmrField` -- the reserved lines, the required
+mark, restyling, the theme, the screen reader -- holds for it word for word, up to the control
+template.
+
+What differs is how it is built. `SmrFieldLayout` is a layout holding the title, the content and the
+error itself, with no control template and no `ContentPresenter`, so what it holds sits one level
+down rather than three. Its look is the labels' own styles, with nothing put in its resources; only
+a field whose class names change once it is on a page is given one style there, which lets .NET
+MAUI take the old class's style off. A title or an error that shows nothing and keeps no
+line is not in it at all.
+
+The views in it are its own. Adding a view to its `Children`, taking one away, or giving it a
+`BindableLayout.ItemsSource` leaves it as it was and throws an `InvalidOperationException`; the view
+that takes the input goes in `Content`, which is what XAML sets between the tags.
+
+**Moving from SmrField.** Change the element's name, `smr:SmrField` to `smr:SmrFieldLayout`, and the
+base class of a type of your own derived from `SmrField`. Your styles for the labels' classes and
+the mark's key stay as they are; wherever your XAML names the field's type itself -- a style's
+`TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new one. A `ControlTemplate`
+of your own does not come along, since a layout takes none.
+
+**Placing the lines otherwise.** The title goes above the content and the error below it. A type of
+your own derived from `SmrFieldLayout` places them otherwise by overriding `CreateLayoutManager`,
+reaching the labels through the protected `TitleLabel` and `ErrorLabel`. Each label is in `Children`
+only while it shows, so a layout manager places what is in `Children`. This one puts the title in a
+column 120 wide, and the content and the error under each other beside it, leaving out the field's
+`Padding` and views that are not visible for brevity:
+
+```csharp
+using Microsoft.Maui.Layouts;
+
+public class AbcSideField : SmrFieldLayout
+{
+    protected override ILayoutManager CreateLayoutManager() => new TitleBeside(this);
+
+    private sealed class TitleBeside(AbcSideField field) : LayoutManager(field)
+    {
+        private const double TitleWidth = 120;
+
+        public override Size Measure(double widthConstraint, double heightConstraint)
+        {
+            double title = 0, width = 0, height = 0;
+            foreach (var child in field)
+            {
+                if (child == field.TitleLabel)
+                {
+                    title = child.Measure(TitleWidth, double.PositiveInfinity).Height;
+                }
+                else
+                {
+                    var size = child.Measure(widthConstraint - TitleWidth, double.PositiveInfinity);
+                    width = Math.Max(width, size.Width);
+                    height += size.Height;
+                }
+            }
+
+            return new Size(TitleWidth + width, Math.Max(title, height));
+        }
+
+        public override Size ArrangeChildren(Rect bounds)
+        {
+            var y = bounds.Top;
+            foreach (var child in field)
+            {
+                var height = child.DesiredSize.Height;
+                if (child == field.TitleLabel)
+                {
+                    child.Arrange(new Rect(bounds.Left, bounds.Top, TitleWidth, height));
+                }
+                else
+                {
+                    child.Arrange(new Rect(bounds.Left + TitleWidth, y, bounds.Width - TitleWidth, height));
+                    y += height;
+                }
+            }
+
+            return bounds.Size;
+        }
+    }
+}
+```
 
 ### SmrDateTimeInput
 
@@ -622,7 +721,8 @@ states are one value, though, so a style that gives them replaces the groups you
 declares the three properties itself, so a style for `SmrEntry` sets an entry's, and `SmrPicker`
 takes a style of its own.
 
-To put a title above an input and an error below it, place it in a [`SmrField`](#smrfield).
+To put a title above an input and an error below it, place it in a
+[`SmrFieldLayout`](#smrfieldlayout).
 
 An `SmrEditor` has its border around the whole box, however many lines of text it holds. On Mac
 Catalyst, where .NET MAUI shows the system's date picker, a compact pill whose look is the system's
