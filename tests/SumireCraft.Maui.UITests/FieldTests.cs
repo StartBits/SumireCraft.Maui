@@ -3,24 +3,39 @@ namespace SumireCraft.Maui.UITests;
 /// <summary>
 /// What the sample application should show of a field's title and error on a real screen.
 /// </summary>
+/// <remarks>
+/// <c>SmrField</c> and <c>SmrFieldLayout</c> promise the same, each on a page of its own holding the
+/// same fields, so the same tests run on both. The identifiers on the second page start with
+/// <c>Layout</c>, so that a search on one page never finds the other's.
+/// </remarks>
 public abstract class FieldTests : SamplePageTests
 {
-    private const string PageTitle = "SmrField";
-    private const string NameEntry = "NameEntry";
-    private const string NoteEntry = "NoteEntry";
-    private const string CityEntry = "CityEntry";
-    private const string DistrictEntry = "DistrictEntry";
     private const string NameTitleDescription = "Name required";
     private const string NoteTitle = "Note (required)";
     private const string NameError = "Enter a name.";
     private const string NoteError = "Keep it short.";
-    private const string BelowReserved = "BelowReserved";
-    private const string BelowClosed = "BelowClosed";
 
-    private protected FieldTests(SampleAppFixture app)
+    private readonly string _pageTitle;
+    private readonly string _ids;
+
+    private protected FieldTests(SampleAppFixture app, string pageTitle, string ids)
         : base(app)
     {
+        _pageTitle = pageTitle;
+        _ids = ids;
     }
+
+    private string NameEntry => _ids + "NameEntry";
+
+    private string NoteEntry => _ids + "NoteEntry";
+
+    private string CityEntry => _ids + "CityEntry";
+
+    private string DistrictEntry => _ids + "DistrictEntry";
+
+    private string BelowReserved => _ids + "BelowReserved";
+
+    private string BelowClosed => _ids + "BelowClosed";
 
     /// <remarks>
     /// The unit tests show that the error label keeps a blank line; only a screen shows that a blank
@@ -142,7 +157,7 @@ public abstract class FieldTests : SamplePageTests
             return;
         }
 
-        Ui.OpenPage(PageTitle);
+        Ui.OpenPage(_pageTitle);
 
         Find(NameEntry);
     }
@@ -150,23 +165,35 @@ public abstract class FieldTests : SamplePageTests
     private void SetErrors(bool shown)
     {
         var wanted = shown ? "Errors shown" : "No errors";
-        if (Text("ErrorsState") != wanted)
+        if (Text(_ids + "ErrorsState") != wanted)
         {
-            Find("ToggleErrors").Click();
+            Find(_ids + "ToggleErrors").Click();
         }
 
-        Expect("ErrorsState", wanted);
+        Expect(_ids + "ErrorsState", wanted);
     }
 }
 
 [Collection(WindowsSampleApp.Collection)]
-public sealed class WindowsFieldTests(WindowsSampleApp app) : FieldTests(app);
+public sealed class WindowsFieldTests(WindowsSampleApp app) : FieldTests(app, "SmrField", "");
 
 [Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidFieldTests(AndroidSampleApp app) : FieldTests(app);
+public sealed class AndroidFieldTests(AndroidSampleApp app) : FieldTests(app, "SmrField", "");
 
 [Collection(IosSampleApp.Collection)]
-public sealed class IosFieldTests(IosSampleApp app) : FieldTests(app);
+public sealed class IosFieldTests(IosSampleApp app) : FieldTests(app, "SmrField", "");
 
 [Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystFieldTests(MacCatalystSampleApp app) : FieldTests(app);
+public sealed class MacCatalystFieldTests(MacCatalystSampleApp app) : FieldTests(app, "SmrField", "");
+
+[Collection(WindowsSampleApp.Collection)]
+public sealed class WindowsFieldLayoutTests(WindowsSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
+
+[Collection(AndroidSampleApp.Collection)]
+public sealed class AndroidFieldLayoutTests(AndroidSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
+
+[Collection(IosSampleApp.Collection)]
+public sealed class IosFieldLayoutTests(IosSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
+
+[Collection(MacCatalystSampleApp.Collection)]
+public sealed class MacCatalystFieldLayoutTests(MacCatalystSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
