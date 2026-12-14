@@ -18,13 +18,13 @@ public abstract class InputSideViewTests : SamplePageTests
     private const string PageTitle = "Inputs";
     private const string PageScroll = "InputsPageScroll";
     private const string FirstEntry = "ColouredEntry";
-    private const string IconEntry = "IconEntry";
+    private protected const string IconEntry = "IconEntry";
     private const string RightToLeftIconEntry = "RightToLeftIconEntry";
 
     // The least room, in pixels, between the border and a mark the application's view keeps six
     // points off it: Mac Catalyst on a runner's screen draws those six points across under five
     // pixels, and a pixel at each end may be blended with the border or the mark.
-    private const int LeastRoom = 2;
+    private protected const int LeastRoom = 2;
 
     // How far in from a side of a picture its border may begin, in pixels.
     private const int EdgeSlack = 4;
@@ -60,41 +60,10 @@ public abstract class InputSideViewTests : SamplePageTests
         }
     }
 
-    /// <remarks>
-    /// The green view is shown while the entry is being edited, as the application asked: not before
-    /// the entry has the focus, and with it, inside the border after the text.
-    /// </remarks>
-    [Fact]
-    public void AViewShownWhileEditing_ComesInsideTheBorderWithTheEditing()
-    {
-        var scroller = Open();
-
-        try
-        {
-            var entry = Ui.BringIntoView(Ui.ByAutomationId(IconEntry), scroller);
-            var before = Across(Png.Read(entry.GetScreenshot().AsByteArray), fromTheRight: true, IsGreen);
-            Assert.True(before.Border > 0, $"{IconEntry} has no red border at the side its text ends at.");
-            Assert.True(before.Mark == 0, $"{IconEntry} shows its green mark before it is being edited.");
-
-            entry.Click();
-
-            var after = Settled(
-                () => Across(Png.Read(Find(IconEntry).GetScreenshot().AsByteArray), fromTheRight: true, IsGreen),
-                until: seen => seen.Mark > 0);
-            Assert.True(after.Mark > 0, $"{IconEntry} shows no green mark while it is being edited.");
-            Assert.True(after.Room >= LeastRoom, $"{IconEntry}'s green mark is {after.Room} pixels inside its border, on it or against it.");
-        }
-        finally
-        {
-            Ui.DismissKeyboard();
-            Ui.ScrollToTop(scroller);
-        }
-    }
-
     // From one side of the middle row: how many pixels of the red border, then how many of neither
     // it nor the mark's colour up to the mark, then how many of the mark. Looks for the mark no
     // further than a third of the way in, where the text could be.
-    private static (int Border, int Room, int Mark) Across(Png picture, bool fromTheRight, Func<(byte, byte, byte), bool> isMark)
+    private protected static (int Border, int Room, int Mark) Across(Png picture, bool fromTheRight, Func<(byte, byte, byte), bool> isMark)
     {
         var y = picture.Height / 2;
         var step = fromTheRight ? -1 : 1;
@@ -138,11 +107,11 @@ public abstract class InputSideViewTests : SamplePageTests
 
     private static bool IsBlue((byte Red, byte Green, byte Blue) c) => c.Blue - c.Red > 60 && c.Blue - c.Green > 60;
 
-    private static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
+    private protected static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
 
     // Measures until it is what is wanted, or two seconds have passed: the platform draws a change on
     // its next frame, not at once.
-    private static T Settled<T>(Func<T> measure, Func<T, bool> until)
+    private protected static T Settled<T>(Func<T> measure, Func<T, bool> until)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
         var value = measure();
@@ -156,7 +125,7 @@ public abstract class InputSideViewTests : SamplePageTests
         return value;
     }
 
-    private OpenQA.Selenium.By Open()
+    private protected OpenQA.Selenium.By Open()
     {
         if (!IsShowing(Ui.ByAutomationId(FirstEntry)))
         {
@@ -171,5 +140,46 @@ public abstract class InputSideViewTests : SamplePageTests
 [Collection(IosSampleApp.Collection)]
 public sealed class IosInputSideViewTests(IosSampleApp app) : InputSideViewTests(app);
 
+/// <summary>
+/// The side view tests on Mac Catalyst, with the one that edits the entry.
+/// </summary>
+/// <remarks>
+/// The view shown while editing is seen on Mac Catalyst alone. On iOS the keyboard the focus brings up
+/// covers the entry, low on an iPhone's first screen, and the picture after the tap held the keyboard
+/// rather than the mark (a runner's iPhone 17, iOS 27.2); the tests there do not scroll. The code that
+/// shows it is the same for both.
+/// </remarks>
 [Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : InputSideViewTests(app);
+public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : InputSideViewTests(app)
+{
+    /// <remarks>
+    /// The green view is shown while the entry is being edited, as the application asked: not before
+    /// the entry has the focus, and with it, inside the border after the text.
+    /// </remarks>
+    [Fact]
+    public void AViewShownWhileEditing_ComesInsideTheBorderWithTheEditing()
+    {
+        var scroller = Open();
+
+        try
+        {
+            var entry = Ui.BringIntoView(Ui.ByAutomationId(IconEntry), scroller);
+            var before = Across(Png.Read(entry.GetScreenshot().AsByteArray), fromTheRight: true, IsGreen);
+            Assert.True(before.Border > 0, $"{IconEntry} has no red border at the side its text ends at.");
+            Assert.True(before.Mark == 0, $"{IconEntry} shows its green mark before it is being edited.");
+
+            entry.Click();
+
+            var after = Settled(
+                () => Across(Png.Read(Find(IconEntry).GetScreenshot().AsByteArray), fromTheRight: true, IsGreen),
+                until: seen => seen.Mark > 0);
+            Assert.True(after.Mark > 0, $"{IconEntry} shows no green mark while it is being edited.");
+            Assert.True(after.Room >= LeastRoom, $"{IconEntry}'s green mark is {after.Room} pixels inside its border, on it or against it.");
+        }
+        finally
+        {
+            Ui.DismissKeyboard();
+            Ui.ScrollToTop(scroller);
+        }
+    }
+}
