@@ -73,8 +73,8 @@
       </HorizontalStackLayout>
 
       <!-- Beside it, an entry whose text the application moves in through a mapper
-           (Inputs/IndentedEntry): turned off, it has that room back too. Side by side, to stay on a
-           phone's first screen. -->
+           (Inputs/IndentedEntry): its border keeps that room inside it, and turned off, it has the
+           room back too. Side by side, to stay on a phone's first screen. -->
       <Grid
         ColumnDefinitions="*,*"
         ColumnSpacing="12">
@@ -178,6 +178,21 @@
           AutomationId="PlainIndentedEntry"
           Placeholder="On an indent, no border" />
       </Grid>
+
+      <!-- Marks of the application's own beside the text, on iOS and Mac Catalyst (Inputs/IconEntry):
+           blue before the text, and green after it while the entry is being edited, both inside a
+           border thicker at the side the text starts from. Then the same laid out right to left. -->
+      <inputs:IconEntry
+        AutomationId="IconEntry"
+        Placeholder="Marks inside the border"
+        BorderThickness="8,2,2,2"
+        BorderColor="Red" />
+      <inputs:IconEntry
+        AutomationId="RightToLeftIconEntry"
+        FlowDirection="RightToLeft"
+        Placeholder="Right to left, marks inside"
+        BorderThickness="8,2,2,2"
+        BorderColor="Red" />
 
     </VerticalStackLayout>
   </ScrollView>

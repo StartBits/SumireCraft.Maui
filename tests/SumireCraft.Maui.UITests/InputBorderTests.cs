@@ -227,6 +227,37 @@ public abstract class InputBorderTests : SamplePageTests
         }
     }
 
+    /// <remarks>
+    /// The room the application made is kept under a border too, as an icon put there would be: the
+    /// bordered indented entry's text starts further in than that of the bordered entry beside it,
+    /// by at least half as much as the indented entry given no border starts further in than the
+    /// plain one. The border takes the place of the platform's box, whose room differs by platform,
+    /// so the two differences are not the same. On iOS and Mac Catalyst the room is a view the
+    /// application put at the text's start, which a border once replaced with one of its own.
+    /// </remarks>
+    [Fact]
+    public void ABorder_KeepsTheRoomTheApplicationMadeThroughAMapper()
+    {
+        Open();
+        var scroller = Ui.ByAutomationId(PageScroll);
+
+        try
+        {
+            SetBordered(true);
+            var toggled = TextStartOf(ToggledEntry, scroller);
+            var indented = TextStartOf(IndentedEntry, scroller);
+            var plain = TextStartOf(PlainEntry, scroller);
+            var plainIndented = TextStartOf(PlainIndentedEntry, scroller);
+
+            Assert.True(plainIndented > plain + 2, $"The mapping made no room: the indented entry's text starts {plainIndented} pixels in, and the plain entry's {plain}.");
+            Assert.True(indented - toggled >= (plainIndented - plain) / 2.0, $"Under a border, the indented entry's text starts {indented} pixels in, and the other entry's {toggled}; given none, {plainIndented} and {plain}.");
+        }
+        finally
+        {
+            Ui.ScrollToTop(scroller);
+        }
+    }
+
     private int TextStartOf(string input, By scroller) =>
         TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray));
 
