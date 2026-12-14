@@ -689,6 +689,17 @@ top left on the other platforms. Everything else is the input it derives from, a
 for every `Entry` -- the Styles.xaml of a new project has one for each of the five -- reaches
 `SmrEntry` too.
 
+Room you make inside an input through its handler's mapper, for an icon say, stays inside the
+border: the padding you give it on Android and Windows, and on iOS and Mac Catalyst the view you put
+at a side of the text field, its `LeftView` or `RightView`, shown when its `LeftViewMode` or
+`RightViewMode` says. Give that view a frame, as `new UIView(new CGRect(0, 0, 24, 16))` does: one
+sized by Auto Layout constraints is not handled under a border, and may not show, or show out of
+place. While a border runs down that side, the text field's `LeftView` or `RightView` is a view of
+the library's holding yours, so keep a reference to yours rather than reading it back, and to change
+the view or when it shows, set the view and its mode again together. A view set there afterwards is
+not taken in at once: until the border changes, the input changes size, or editing begins or ends,
+it sits at the field's edge, under the border.
+
 A style says it once for every page, and a visual state changes it while the input has the focus:
 
 ```xml
