@@ -77,6 +77,20 @@ tested should be a combination Microsoft supports. `-p:ValidateXcodeVersion=fals
 check, but it switches a check off, so it is the maintainer's call alone, and a report of what ran
 says it was used.
 
+After the Xcode, the .NET SDK or the workload set changes, delete the Debug output for
+`net10.0-ios` and `net10.0-maccatalyst` -- `bin/Debug/<tfm>` and `obj/Debug/<tfm>` in the sample,
+Controls and Core -- and uninstall the sample from the simulator
+(`xcrun simctl uninstall booted com.companyname.sumirecraft.maui.sample`) before building it
+again. On iOS, an incremental build on top of the old output built at 0 warnings, and the sample
+then stopped at launch, every session failing with "Cannot launch com.companyname.sumirecraft.maui.sample";
+`xcrun simctl launch --console-pty booted com.companyname.sumirecraft.maui.sample` showed an
+`ArgumentNullException` from `ObjCRuntime.Class.ResolveTokenReference` under
+`UIWindow.set_RootViewController` (SDK, workload set and Xcode moved together, from 10.0.403 and
+27.1 to 10.0.404 and 27.2). Built afresh, it started. Mac Catalyst was not run on the old output;
+its output is deleted too because doing so costs a rebuild and nothing more. When the sample stops
+at launch on the iOS simulator, run that `xcrun simctl launch --console-pty` line before anything
+else: it prints the managed exception that Appium's "Cannot launch" leaves out.
+
 .NET for Mac Catalyst 27.0 refuses to build an application whose `SupportedOSPlatformVersion` is
 below 17.0. The libraries keep 15.0 (`Directory.Build.props`), which they still build at, because
 what the packages promise is the maintainer's decision and not the SDK's; the sample asks for 17.0
