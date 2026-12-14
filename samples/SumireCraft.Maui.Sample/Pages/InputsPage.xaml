@@ -181,18 +181,25 @@
 
       <!-- Marks of the application's own beside the text, on iOS and Mac Catalyst (Inputs/IconEntry):
            blue before the text, and green after it while the entry is being edited, both inside a
-           border thicker at the side the text starts from. Then the same laid out right to left. -->
-      <inputs:IconEntry
-        AutomationId="IconEntry"
-        Placeholder="Marks inside the border"
-        BorderThickness="8,2,2,2"
-        BorderColor="Red" />
-      <inputs:IconEntry
-        AutomationId="RightToLeftIconEntry"
-        FlowDirection="RightToLeft"
-        Placeholder="Right to left, marks inside"
-        BorderThickness="8,2,2,2"
-        BorderColor="Red" />
+           border thicker at the side the text starts from; beside it, the same laid out right to left.
+           Side by side, to stay on the first screen of an iPhone and of a Mac's window, where the
+           tests do not scroll. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <inputs:IconEntry
+          AutomationId="IconEntry"
+          Placeholder="Marks inside"
+          BorderThickness="8,2,2,2"
+          BorderColor="Red" />
+        <inputs:IconEntry
+          Grid.Column="1"
+          AutomationId="RightToLeftIconEntry"
+          FlowDirection="RightToLeft"
+          Placeholder="Right to left"
+          BorderThickness="8,2,2,2"
+          BorderColor="Red" />
+      </Grid>
 
     </VerticalStackLayout>
   </ScrollView>
