@@ -165,17 +165,17 @@ public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : In
         try
         {
             var entry = Ui.BringIntoView(Ui.ByAutomationId(IconEntry), scroller);
-            var before = Across(Png.Read(entry.GetScreenshot().AsByteArray), fromTheRight: true, IsGreen);
-            Assert.True(before.Border > 0, $"{IconEntry} has no red border at the side its text ends at.");
-            Assert.True(before.Mark == 0, $"{IconEntry} shows its green mark before it is being edited.");
+            var (border, _, markBefore) = Across(Png.Read(entry.GetScreenshot().AsByteArray), fromTheRight: true, IsGreen);
+            Assert.True(border > 0, $"{IconEntry} has no red border at the side its text ends at.");
+            Assert.True(markBefore == 0, $"{IconEntry} shows its green mark before it is being edited.");
 
             entry.Click();
 
-            var after = Settled(
+            var (_, room, mark) = Settled(
                 () => Across(Png.Read(Find(IconEntry).GetScreenshot().AsByteArray), fromTheRight: true, IsGreen),
                 until: seen => seen.Mark > 0);
-            Assert.True(after.Mark > 0, $"{IconEntry} shows no green mark while it is being edited.");
-            Assert.True(after.Room >= LeastRoom, $"{IconEntry}'s green mark is {after.Room} pixels inside its border, on it or against it.");
+            Assert.True(mark > 0, $"{IconEntry} shows no green mark while it is being edited.");
+            Assert.True(room >= LeastRoom, $"{IconEntry}'s green mark is {room} pixels inside its border, on it or against it.");
         }
         finally
         {
