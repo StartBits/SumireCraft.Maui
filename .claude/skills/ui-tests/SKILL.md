@@ -282,6 +282,12 @@ then written from what Android showed and from how the platforms differ, and CI 
   `Ui.BringIntoView` also scrolls a target into the upper two thirds of its scroll view on Windows
   (`WindowsUi` overrides it); a test that reads an element's pixels calls it first, as
   `InputBorderTests` does.
+- On iOS an element below the fold is in the tree with its place on the page, past the bottom of
+  the screen, and a picture of it comes out black (iPhone 17, iOS 27.2). `IosUi.BringIntoView`
+  drags the page up with a touch -- W3C actions, not a driver extension, which do reach a scroll
+  view -- when the target is not wholly inside the scroll view, and `ScrollToTop` drags it back
+  as many times and once more. The finger is held still before it is lifted, so the page does not
+  glide on. Mac Catalyst does not scroll: what its tests read stays on the window's first screen.
 - On Windows a page can be found and read while it is still sliding in, or while the page closed
   over it is still sliding away, and a click on it then reaches nothing. Open a page with
   `Ui.OpenPage`, which waits a second once the menu has picked it, and taps the entry again while

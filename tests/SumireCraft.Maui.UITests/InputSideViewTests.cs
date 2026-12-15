@@ -145,9 +145,10 @@ public sealed class IosInputSideViewTests(IosSampleApp app) : InputSideViewTests
 /// </summary>
 /// <remarks>
 /// The view shown while editing is seen on Mac Catalyst alone. On iOS the keyboard the focus brings up
-/// covers the entry, low on an iPhone's first screen, and the picture after the tap held the keyboard
-/// rather than the mark (a runner's iPhone 17, iOS 27.2); the tests there do not scroll. The code that
-/// shows it is the same for both.
+/// covered the entry, and the picture after the tap held the keyboard rather than the mark (a
+/// runner's iPhone 17, iOS 27.2). That was seen before the iOS tests scrolled, with the entry low
+/// on the first screen; whether it still covers the entry dragged into view has not been tried.
+/// The code that shows it is the same for both.
 /// </remarks>
 [Collection(MacCatalystSampleApp.Collection)]
 public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : InputSideViewTests(app)
