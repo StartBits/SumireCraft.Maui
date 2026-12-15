@@ -77,24 +77,7 @@ public abstract class SamplePageTests : IDisposable
     /// Finds something that is there now, or answers <see langword="null"/> at once rather than
     /// wait for it to turn up.
     /// </summary>
-    protected AppiumElement? FindNow(By locator)
-    {
-        var timeouts = Ui.Driver.Manage().Timeouts();
-
-        // Asking whether something is absent is the one question the implicit wait makes slow.
-        // The old value is put back from the constant rather than read: the driver before WinCore
-        // had no answer for a request to read it, and the constant is what was set.
-        timeouts.ImplicitWait = TimeSpan.Zero;
-
-        try
-        {
-            return Ui.Driver.FindElements(locator).FirstOrDefault();
-        }
-        finally
-        {
-            timeouts.ImplicitWait = SampleAppFixture.Patience;
-        }
-    }
+    protected AppiumElement? FindNow(By locator) => Ui.FindNow(locator);
 
     /// <summary>
     /// Waits for a label to say what it should, then fails with what it said instead.

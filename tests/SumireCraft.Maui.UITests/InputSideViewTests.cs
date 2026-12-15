@@ -1,17 +1,19 @@
 namespace SumireCraft.Maui.UITests;
 
 /// <summary>
-/// Where the views an application put at the sides of an input's text are drawn under the library's
-/// border, on the platforms that hold an input's icon in such a view: iOS and Mac Catalyst.
+/// Where the icons an application put at the sides of an input's text are drawn under the library's
+/// border: in a view of their own on iOS and Mac Catalyst, and as a compound drawable on Android.
 /// </summary>
 /// <remarks>
-/// The sample's IconEntry puts a blue mark before its text, always shown, and a green one after it,
-/// shown while it is being edited, each six points inside a view of its own, under a red border
-/// eight points thick at the side the text starts from and two elsewhere. Each test reads a row of
-/// pixels through the middle of the entry, from one of its sides: the border, then the six points
-/// the view keeps the mark off it, then the mark. A view put at the border instead of past it puts
-/// its mark onto the border or against it, with no room between. Android and Windows put an icon in
-/// an input otherwise, and the sample shows none there.
+/// The sample's IconEntry puts a blue mark before its text, always shown, under a red border eight
+/// points thick at the side the text starts from and two elsewhere. On iOS and Mac Catalyst the mark
+/// sits six points inside a view of its own, and a green one after the text is shown while the entry
+/// is being edited, for which Android has no setting of its own. On Android the mark has no room of
+/// its own before it: the platform keeps it in by the room it keeps the text in by, a few units,
+/// less than the border is thick. Each test reads a row of pixels through the middle of the entry,
+/// from one of its sides: the border, then the room between it and the mark, then the mark. An icon
+/// put at the border instead of past it puts its mark onto the border or against it, with no room
+/// between. Windows has no place for an icon in an input, and the sample shows none there.
 /// </remarks>
 public abstract class InputSideViewTests : SamplePageTests
 {
@@ -136,6 +138,9 @@ public abstract class InputSideViewTests : SamplePageTests
         return Ui.ByAutomationId(PageScroll);
     }
 }
+
+[Collection(AndroidSampleApp.Collection)]
+public sealed class AndroidInputSideViewTests(AndroidSampleApp app) : InputSideViewTests(app);
 
 [Collection(IosSampleApp.Collection)]
 public sealed class IosInputSideViewTests(IosSampleApp app) : InputSideViewTests(app);

@@ -34,7 +34,8 @@ public static class MauiProgram
         // The Inputs page's indented entries, whose room the application makes through a mapper.
         IndentedEntry.AddMapping();
 
-        // Its entries with marks of the application's own beside their text, on iOS and Mac Catalyst.
+        // Its entries with marks of the application's own beside their text, on Android, iOS and
+        // Mac Catalyst.
         IconEntry.AddMapping();
 
         // Handlers run in the order they are registered. The log goes first, so that a failure is

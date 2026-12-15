@@ -288,6 +288,11 @@ then written from what Android showed and from how the platforms differ, and CI 
   view -- when the target is not wholly inside the scroll view, and `ScrollToTop` drags it back
   as many times and once more. The finger is held still before it is lifted, so the page does not
   glide on. Mac Catalyst does not scroll: what its tests read stays on the window's first screen.
+- On Android an element below the fold is not in the tree at all, and one partly on screen is
+  reported cut to the part that shows (API 36). `AndroidUi.BringIntoView` drags the page up the
+  same way as iOS, until the target is in the tree and in the upper two thirds of the scroll view.
+  The last drag back to the top stretches the page past it, and a switch at the top tapped while it
+  sprang back did not turn, so `ScrollToTop` waits half a second after it.
 - On Windows a page can be found and read while it is still sliding in, or while the page closed
   over it is still sliding away, and a click on it then reaches nothing. Open a page with
   `Ui.OpenPage`, which waits a second once the menu has picked it, and taps the entry again while
