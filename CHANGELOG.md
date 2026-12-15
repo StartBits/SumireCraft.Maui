@@ -35,6 +35,13 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
   `https://sumirecraft.startbits.com`. It is the only one through every 1.x release, so nothing
   changes until then.
 
+### Fixed
+
+- On iOS and Mac Catalyst, a view an application put at a side of an input's text field through a
+  handler -- an icon, say -- no longer disappears while a border runs down that side: the border
+  keeps it inside, shown as the application asked, as Android and Windows keep the application's
+  padding.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added

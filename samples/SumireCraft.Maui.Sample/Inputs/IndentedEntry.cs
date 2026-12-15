@@ -8,8 +8,8 @@ namespace SumireCraft.Maui.Sample.Inputs;
 
 /// <summary>
 /// An entry whose text the application moves in from its start through the entry handler's mapper,
-/// as it would to make room for an icon there. The room a border takes is the library's; taken away,
-/// the border gives back the room the application made.
+/// as it would to make room for an icon there. A border keeps that room inside it, and taken away,
+/// gives it back.
 /// </summary>
 public class IndentedEntry : SmrEntry
 {

@@ -1,6 +1,7 @@
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.iOS;
+using OpenQA.Selenium.Interactions;
 
 namespace SumireCraft.Maui.UITests;
 
@@ -148,6 +149,10 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// Scrolls a scroll view back to its top, for the tests that expect to find the page as it
     /// opened.
     /// </summary>
+    /// <remarks>
+    /// It undoes what <see cref="BringIntoView"/> scrolled. On iOS that is all it undoes: a scroll
+    /// the platform makes by itself, to show a focused input, stays.
+    /// </remarks>
     public virtual void ScrollToTop(By scroller)
     {
     }
@@ -359,6 +364,80 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         // second after the keyboard left the tree -- the wait plus finding and clicking the button --
         // still went nowhere, so the UI tests workflow lengthens it (Waits.KeyboardSettle).
         Thread.Sleep(Waits.KeyboardSettle);
+    }
+
+    // How many times BringIntoView has dragged the page up since it was last at its top.
+    private int _drags;
+
+    // The tree holds what is below the fold with its place on the page, past the bottom of the
+    // screen, and a picture of it comes out black. So a target not wholly inside the scroll view is
+    // dragged up until it sits in the upper two thirds, as Windows does, or until it moves no
+    // further. A target already inside is left where it is. Whether a keyboard brought up after
+    // this leaves the target in view has not been tried.
+    public override AppiumElement BringIntoView(By target, By scroller)
+    {
+        var element = Find(target);
+        var view = Find(scroller);
+
+        if (element.Location.Y >= view.Location.Y
+            && element.Location.Y + element.Size.Height <= view.Location.Y + view.Size.Height)
+        {
+            return element;
+        }
+
+        for (var drag = 0; drag < 10; drag++)
+        {
+            if (element.Location.Y + element.Size.Height <= view.Location.Y + (view.Size.Height * 2 / 3))
+            {
+                break;
+            }
+
+            var before = element.Location.Y;
+            Drag(view, from: 0.7, to: 0.3);
+            _drags++;
+            element = Find(target);
+
+            if (element.Location.Y == before)
+            {
+                break;
+            }
+        }
+
+        return element;
+    }
+
+    // Drags back down as many times as BringIntoView dragged up, and once more: a drag that finds
+    // the page at its top only bounces.
+    public override void ScrollToTop(By scroller)
+    {
+        if (_drags == 0)
+        {
+            return;
+        }
+
+        var view = Find(scroller);
+        for (var drag = 0; drag <= _drags; drag++)
+        {
+            Drag(view, from: 0.3, to: 0.7);
+        }
+
+        _drags = 0;
+    }
+
+    // A finger put down near the scroll view's left edge, in the page's margin rather than on an
+    // input, moved between two fractions of its height, and held still before it is lifted, so that
+    // the page stops where the finger did rather than gliding on.
+    private void Drag(AppiumElement view, double from, double to)
+    {
+        var x = view.Location.X + 8;
+        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
+        var drag = new ActionSequence(finger);
+        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * from), TimeSpan.Zero));
+        drag.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * to), TimeSpan.FromMilliseconds(600)));
+        drag.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(300)));
+        drag.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        Driver.PerformActions([drag]);
     }
 
     private bool KeyboardIsUp() => Driver.FindElements(Keyboard).Count > 0;
