@@ -144,7 +144,7 @@ internal sealed partial class BorderAttachment
 
         if (thickness.Left > 0)
         {
-            _leftRoom ??= new UIView();
+            _leftRoom ??= [];
             Fit(_leftRoom, _applicationSides.Left, Shows(_applicationSides.LeftMode, editing), thickness.Left, borderAtTheLeft: !rightToLeft);
             field.LeftView = _leftRoom;
             field.LeftViewMode = UITextFieldViewMode.Always;
@@ -156,7 +156,7 @@ internal sealed partial class BorderAttachment
 
         if (thickness.Right > 0)
         {
-            _rightRoom ??= new UIView();
+            _rightRoom ??= [];
             Fit(_rightRoom, _applicationSides.Right, Shows(_applicationSides.RightMode, editing), thickness.Right, borderAtTheLeft: rightToLeft);
             field.RightView = _rightRoom;
             field.RightViewMode = UITextFieldViewMode.Always;
