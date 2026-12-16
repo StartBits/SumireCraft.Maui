@@ -29,8 +29,9 @@ The build stays at 0 warnings, and the editor shows no suggestions either: in `s
 ## The full sweep
 
 1. **Make sure VS Code is analysing.** `.vscode/settings.json` sets
-   `dotnet.backgroundAnalysis.analyzerDiagnosticsScope` to `fullSolution`, so every file is analysed,
-   not only the open ones. Call `getDiagnostics` on a file known to have a diagnostic, or on any file
+   `dotnet.backgroundAnalysis.analyzerDiagnosticsScope` to `fullSolution`, which is meant to have
+   every file analysed, not only the open ones; it has not always done so (*When VS Code shows
+   nothing*). Call `getDiagnostics` on a file known to have a diagnostic, or on any file
    in `src/`. If nothing at all comes back, or a file not open in the editor reports nothing it
    should, see *When VS Code shows nothing* below.
 2. **Read every diagnostic.** Call `getDiagnostics` without a `uri`. The result is too large to read
@@ -80,23 +81,30 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
   again.
 - **A hint is not in the Problems panel.** Suggestions arrive in VS Code as hints, which the editor
   draws as faint dots and the Problems panel leaves out. `getDiagnostics` returns them.
-- **Files that are not open are not analysed, `fullSolution` or not.** On 2026-12-12 and again on
-  2026-12-16 (C# extension 11.10.7, SDKs 10.0.404 and 10.0.405), `getDiagnostics` without a `uri`
-  returned nothing after Reload Window and a restart, and a rule broken on purpose in a closed file
-  was not reported in three minutes, while the same in an open file was. When one Reload Window
-  has not brought them back, do not ask for another: sweep with the SDK, which needs no editor,
-  in place of steps 1 and 2.
+- **Files that were not open went unanalysed, `fullSolution` notwithstanding**, on 2026-12-12 and
+  again on 2026-12-16 (C# extension 11.10.7, SDKs 10.0.404 and 10.0.405): `getDiagnostics` without
+  a `uri` returned nothing after Reload Window and a restart, and a rule broken on purpose in a
+  closed file was not reported in three minutes, while the same in an open file was. A newer
+  extension may behave otherwise; try steps 1 and 2 first. When one Reload Window has not brought
+  the diagnostics back, do not ask for another: sweep with the SDK, which needs no editor, in place
+  of steps 1 and 2.
 
   ```powershell
   dotnet format style SumireCraft.Maui.slnx --verify-no-changes --severity info --no-restore
   dotnet format analyzers SumireCraft.Maui.slnx --verify-no-changes --severity info --no-restore
+  dotnet format style SumireCraft.Maui.slnx --verify-no-changes --severity hidden --diagnostics IDE0005 --no-restore
   ```
 
-  First prove that it sees: break a few rules on purpose in files nobody has open -- a braceless
-  `if` (`IDE0011`, a warning here), an explicit type where `var` is preferred (`IDE0007`, a
-  suggestion), an `internal` method that could be `static` (`CA1822`) -- see each one reported,
-  and put them back. `IDE0005`, an unnecessary `using`, is hidden by default and does not show at
-  `--severity info`, so it proves nothing either way. Then go on from step 3.
+  The third line is for `IDE0005`, an unnecessary `using`, which is hidden by default and does not
+  show at `--severity info`; asked for alone, it reported one put there on purpose and nothing
+  else (2026-12-16, SDK 10.0.405, under a minute). `--include` with the changed files' paths
+  narrows any of them to what changed.
+
+  First prove that the first two see: break a few rules on purpose in files nobody has open -- a
+  braceless `if` (`IDE0011`, a warning here), an explicit type where `var` is preferred (`IDE0007`,
+  a suggestion), an `internal` method that could be `static` (`CA1822`) -- and see each one
+  reported. Put them back and see `git status` clean: a suggestion left behind does not stop a
+  commit. Then go on from step 3.
 
 ## Visual Studio
 
