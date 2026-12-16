@@ -700,6 +700,14 @@ the view or when it shows, set the view and its mode again together. A view set 
 not taken in at once: until the border changes, the input changes size, or editing begins or ends,
 it sits at the field's edge, under the border.
 
+On iOS and Mac Catalyst the clear button that `ClearButtonVisibility` asks for sits at the side the
+text ends at, where UIKit shows it only while no view of yours is shown there. While it shows, that
+side is the text field's own again: its `RightView` is yours, or nothing, and the clear button keeps
+the text off the border. UIKit places the clear button itself, a few points in from the edge, so a
+border thicker than about five points at that side runs under it. Text your code sets while the
+input is being edited is seen at the next letter typed: until then the clear button may not show,
+or the text may run onto the border.
+
 A style says it once for every page, and a visual state changes it while the input has the focus:
 
 ```xml

@@ -38,6 +38,9 @@ internal sealed partial class BorderAttachment
     private UIView? _leftRoom;
     private UIView? _rightRoom;
 
+    // Whether the side after the text is left to UIKit's clear button now, rather than kept as a room.
+    private bool _clearButtonsTurn;
+
     // Watches the bounds of the view's layer, to keep the border in place.
     private IDisposable? _bounds;
 
@@ -56,6 +59,7 @@ internal sealed partial class BorderAttachment
                 field.BorderStyle = UITextBorderStyle.None;
                 field.EditingDidBegin += OnEditingChanged;
                 field.EditingDidEnd += OnEditingChanged;
+                field.EditingChanged += OnTextChanged;
             }
 
             KeepTextOffTheSides(field, look.Thickness);
@@ -106,6 +110,7 @@ internal sealed partial class BorderAttachment
         {
             field.EditingDidBegin -= OnEditingChanged;
             field.EditingDidEnd -= OnEditingChanged;
+            field.EditingChanged -= OnTextChanged;
             field.BorderStyle = border;
             TakeTheApplicationsSides(field);
             (field.LeftView, field.LeftViewMode, field.RightView, field.RightViewMode) = _applicationSides;
@@ -115,6 +120,7 @@ internal sealed partial class BorderAttachment
         _applicationSides = default;
         _leftRoom = null;
         _rightRoom = null;
+        _clearButtonsTurn = false;
     }
 
     // An application view shown only while the field is being edited, or only while it is not, comes
@@ -122,6 +128,18 @@ internal sealed partial class BorderAttachment
     private void OnEditingChanged(object? sender, EventArgs e)
     {
         if (sender is UITextField field && ReferenceEquals(field, _platformView) && _originalBorder is not null)
+        {
+            KeepTextOffTheSides(field, Look.Thickness);
+        }
+    }
+
+    // The clear button comes when the first letter is typed and goes with the last, or when it is
+    // pressed, and the side after the text is handed over with it. Text the application sets while
+    // the field is being edited is seen at the next letter typed: UIKit says nothing of it.
+    private void OnTextChanged(object? sender, EventArgs e)
+    {
+        if (sender is UITextField field && ReferenceEquals(field, _platformView) && _originalBorder is not null
+            && ClearButtonsTurn(field, field.IsEditing) != _clearButtonsTurn)
         {
             KeepTextOffTheSides(field, Look.Thickness);
         }
@@ -136,11 +154,16 @@ internal sealed partial class BorderAttachment
     // application's padding. UIKit shows the left view at the side the text starts from, which is
     // the right of a field laid out right to left, and the thickness given for the left is that
     // side's too (BorderLook.LaidOut).
+    //
+    // UIKit shows no clear button while a right view is shown, and the clear button sits at the same
+    // side. So while the clear button would be shown, that side is the application's again, as it
+    // would be with no border there, and the clear button keeps the text off the border instead.
     private void KeepTextOffTheSides(UITextField field, Thickness thickness)
     {
         TakeTheApplicationsSides(field);
         var rightToLeft = (((IVisualElementController)_view).EffectiveFlowDirection & EffectiveFlowDirection.RightToLeft) != 0;
         var editing = field.IsEditing;
+        _clearButtonsTurn = ClearButtonsTurn(field, editing);
 
         if (thickness.Left > 0)
         {
@@ -154,7 +177,7 @@ internal sealed partial class BorderAttachment
             (field.LeftView, field.LeftViewMode) = (_applicationSides.Left, _applicationSides.LeftMode);
         }
 
-        if (thickness.Right > 0)
+        if (thickness.Right > 0 && !_clearButtonsTurn)
         {
             _rightRoom ??= [];
             Fit(_rightRoom, _applicationSides.Right, Shows(_applicationSides.RightMode, editing), thickness.Right, borderAtTheLeft: rightToLeft);
@@ -241,6 +264,13 @@ internal sealed partial class BorderAttachment
         UITextFieldViewMode.UnlessEditing => !editing,
         _ => false,
     };
+
+    // Whether UIKit would show the clear button, as the field is now: it shows one only over text,
+    // and never while the application's view at that side is shown.
+    private bool ClearButtonsTurn(UITextField field, bool editing) =>
+        !string.IsNullOrEmpty(field.Text)
+        && Shows(field.ClearButtonMode, editing)
+        && !(_applicationSides.Right is not null && Shows(_applicationSides.RightMode, editing));
 
     private static UIColor? TextColor(UIView view) => view switch
     {

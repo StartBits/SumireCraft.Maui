@@ -23,12 +23,16 @@
       <Label
         Text="SmrEntry and the other four draw their box as told: a line under the text, a border all round, corners rounded or square, in the text's colour unless given one." />
 
+      <!-- This entry, BoxedEntry and RightToLeftBoxedEntry show the platform's clear button while
+           they are being edited and hold text: this one has no border at its side, the other two
+           do. -->
       <smr:SmrEntry
         AutomationId="ColouredEntry"
         Placeholder="Teal text on a purple line"
         TextColor="Teal"
         BorderThickness="0,0,0,1"
-        BorderColor="Purple" />
+        BorderColor="Purple"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- An entry of the application's own, underlined by its style in Wrapping/AbcStyles.xaml,
            whose visual state for the focus thickens the line. -->
@@ -112,7 +116,8 @@
         BorderThickness="2"
         CornerRadius="8"
         BorderColor="Magenta"
-        BackgroundColor="#F3EDF7" />
+        BackgroundColor="#F3EDF7"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- Each of the other inputs on a line of a colour of its own, for a test to tell them apart. -->
       <smr:SmrEditor
@@ -163,7 +168,8 @@
         BorderThickness="8,2,2,2"
         CornerRadius="8"
         BorderColor="Magenta"
-        BackgroundColor="#F3EDF7" />
+        BackgroundColor="#F3EDF7"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- Never given a border: the platform's box, and where ToggledEntry and IndentedEntry, beside
            the switch, put their text back when it is off. -->
@@ -182,8 +188,11 @@
       <!-- Marks of the application's own beside the text (Inputs/IconEntry): blue before the text,
            on Android, iOS and Mac Catalyst, and on iOS and Mac Catalyst green after it while the
            entry is being edited, all inside a border thicker at the side the text starts from;
-           beside it, the same laid out right to left. Windows shows none. Side by side, to stay on
-           the first screen of a Mac's window, where the tests do not scroll. On a phone they are
+           beside it, the same laid out right to left. The first asks for a clear button as well,
+           which UIKit leaves out while the green mark shows, and is as thick at the side its text
+           ends at: thicker than the six points the mark keeps off the edge of its view, so that a
+           view put at the border rather than past it shows. Windows shows none. Side by side, to stay
+           on the first screen of a Mac's window, where the tests do not scroll. On a phone they are
            below the fold, and the tests drag them into view. -->
       <Grid
         ColumnDefinitions="*,*"
@@ -191,8 +200,9 @@
         <inputs:IconEntry
           AutomationId="IconEntry"
           Placeholder="Marks inside"
-          BorderThickness="8,2,2,2"
-          BorderColor="Red" />
+          BorderThickness="8,2,8,2"
+          BorderColor="Red"
+          ClearButtonVisibility="WhileEditing" />
         <inputs:IconEntry
           Grid.Column="1"
           AutomationId="RightToLeftIconEntry"
