@@ -91,14 +91,24 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// <summary>
     /// Whether something is there now, without waiting for it to turn up.
     /// </summary>
-    private bool IsShowingNow(By locator)
+    private bool IsShowingNow(By locator) => FindNow(locator) is not null;
+
+    /// <summary>
+    /// Finds something that is there now, or answers <see langword="null"/> at once rather than
+    /// wait for it to turn up.
+    /// </summary>
+    public AppiumElement? FindNow(By locator)
     {
         var timeouts = Driver.Manage().Timeouts();
+
+        // Asking whether something is absent is the one question the implicit wait makes slow.
+        // The old value is put back from the constant rather than read: the driver before WinCore
+        // had no answer for a request to read it, and the constant is what was set.
         timeouts.ImplicitWait = TimeSpan.Zero;
 
         try
         {
-            return Driver.FindElements(locator).Count > 0;
+            return Driver.FindElements(locator).FirstOrDefault();
         }
         finally
         {
@@ -162,6 +172,63 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// </summary>
     public virtual void DismissKeyboard()
     {
+    }
+
+    // How many times DragUp has dragged the page up since it was last at its top.
+    private int _drags;
+
+    /// <summary>
+    /// Drags the page up by a finger on a touch screen, for <see cref="BringIntoView"/> on Android
+    /// and iOS, and keeps count for <see cref="DragBackToTop"/>.
+    /// </summary>
+    protected void DragUp(AppiumElement view)
+    {
+        Drag(view, from: 0.7, to: 0.3);
+        _drags++;
+    }
+
+    /// <summary>
+    /// Drags back down as many times as <see cref="DragUp"/> dragged up, and once more: a drag that
+    /// finds the page at its top only bounces.
+    /// </summary>
+    /// <remarks>
+    /// On Android that bounce stretches the page past its top, and it springs back after the finger
+    /// is lifted. A switch at the top of the page, found and tapped straight after, did not turn
+    /// (an emulator, API 36): the tap went where the switch was while the page was stretched. So the
+    /// page is given a moment to come to rest.
+    /// </remarks>
+    protected void DragBackToTop(By scroller)
+    {
+        if (_drags == 0)
+        {
+            return;
+        }
+
+        var view = Find(scroller);
+        for (var drag = 0; drag <= _drags; drag++)
+        {
+            Drag(view, from: 0.3, to: 0.7);
+        }
+
+        _drags = 0;
+        Thread.Sleep(500);
+    }
+
+    // A finger put down near the scroll view's left edge, in the page's margin rather than on an
+    // input, moved between two fractions of its height, and held still before it is lifted, so that
+    // the page stops where the finger did rather than gliding on. W3C actions, which reach a scroll
+    // view on both, rather than a driver extension.
+    private void Drag(AppiumElement view, double from, double to)
+    {
+        var x = view.Location.X + 8;
+        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
+        var drag = new ActionSequence(finger);
+        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * from), TimeSpan.Zero));
+        drag.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * to), TimeSpan.FromMilliseconds(600)));
+        drag.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(300)));
+        drag.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        Driver.PerformActions([drag]);
     }
 }
 
@@ -251,6 +318,36 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
             "//android.widget.Button[translate(@text, 'abcdefghijklmnopqrstuvwxyz', " +
             $"'ABCDEFGHIJKLMNOPQRSTUVWXYZ')='{text.ToUpperInvariant()}']");
 
+    // An element below the fold is not in the tree at all, and one partly on screen is reported cut
+    // to the part that shows, so where it is cannot tell whether it is whole (an emulator, API 36).
+    // So the page is dragged up until the target is in the tree and sits in the upper two thirds of
+    // the scroll view, as on Windows and iOS, or until a drag no longer moves it.
+    public override AppiumElement BringIntoView(By target, By scroller)
+    {
+        var view = Find(scroller);
+        int? before = null;
+
+        for (var drag = 0; drag < 10; drag++)
+        {
+            if (FindNow(target) is { } element)
+            {
+                if (element.Location.Y + element.Size.Height <= view.Location.Y + (view.Size.Height * 2 / 3)
+                    || element.Location.Y == before)
+                {
+                    return element;
+                }
+
+                before = element.Location.Y;
+            }
+
+            DragUp(view);
+        }
+
+        return Find(target);
+    }
+
+    public override void ScrollToTop(By scroller) => DragBackToTop(scroller);
+
     // No keyboard comes up on Android: the session runs with an input method that shows nothing
     // (AndroidSampleApp). So nothing is put away here, and above all no key is pressed: the driver's
     // own way of hiding a keyboard presses Escape and then perhaps Back, and the sample was seen
@@ -267,20 +364,7 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
     }
 
     // An input method's package names itself one: Gboard's is com.google.android.inputmethod.latin.
-    private bool InputMethodIsInTree()
-    {
-        var timeouts = Driver.Manage().Timeouts();
-        timeouts.ImplicitWait = TimeSpan.Zero;
-
-        try
-        {
-            return Driver.FindElements(By.XPath("//*[contains(@package, 'inputmethod')]")).Count > 0;
-        }
-        finally
-        {
-            timeouts.ImplicitWait = SampleAppFixture.Patience;
-        }
-    }
+    private bool InputMethodIsInTree() => FindNow(By.XPath("//*[contains(@package, 'inputmethod')]")) is not null;
 }
 
 /// <summary>
@@ -366,9 +450,6 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         Thread.Sleep(Waits.KeyboardSettle);
     }
 
-    // How many times BringIntoView has dragged the page up since it was last at its top.
-    private int _drags;
-
     // The tree holds what is below the fold with its place on the page, past the bottom of the
     // screen, and a picture of it comes out black. So a target not wholly inside the scroll view is
     // dragged up until it sits in the upper two thirds, as Windows does, or until it moves no
@@ -393,8 +474,7 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
             }
 
             var before = element.Location.Y;
-            Drag(view, from: 0.7, to: 0.3);
-            _drags++;
+            DragUp(view);
             element = Find(target);
 
             if (element.Location.Y == before)
@@ -406,39 +486,7 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         return element;
     }
 
-    // Drags back down as many times as BringIntoView dragged up, and once more: a drag that finds
-    // the page at its top only bounces.
-    public override void ScrollToTop(By scroller)
-    {
-        if (_drags == 0)
-        {
-            return;
-        }
-
-        var view = Find(scroller);
-        for (var drag = 0; drag <= _drags; drag++)
-        {
-            Drag(view, from: 0.3, to: 0.7);
-        }
-
-        _drags = 0;
-    }
-
-    // A finger put down near the scroll view's left edge, in the page's margin rather than on an
-    // input, moved between two fractions of its height, and held still before it is lifted, so that
-    // the page stops where the finger did rather than gliding on.
-    private void Drag(AppiumElement view, double from, double to)
-    {
-        var x = view.Location.X + 8;
-        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
-        var drag = new ActionSequence(finger);
-        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * from), TimeSpan.Zero));
-        drag.AddAction(finger.CreatePointerDown(MouseButton.Touch));
-        drag.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, view.Location.Y + (int)(view.Size.Height * to), TimeSpan.FromMilliseconds(600)));
-        drag.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(300)));
-        drag.AddAction(finger.CreatePointerUp(MouseButton.Touch));
-        Driver.PerformActions([drag]);
-    }
+    public override void ScrollToTop(By scroller) => DragBackToTop(scroller);
 
     private bool KeyboardIsUp() => Driver.FindElements(Keyboard).Count > 0;
 

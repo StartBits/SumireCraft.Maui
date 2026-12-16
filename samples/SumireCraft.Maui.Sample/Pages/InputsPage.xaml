@@ -179,11 +179,12 @@
           Placeholder="On an indent, no border" />
       </Grid>
 
-      <!-- Marks of the application's own beside the text, on iOS and Mac Catalyst (Inputs/IconEntry):
-           blue before the text, and green after it while the entry is being edited, both inside a
-           border thicker at the side the text starts from; beside it, the same laid out right to left.
-           Side by side, to stay on the first screen of a Mac's window, where the tests do not
-           scroll. On an iPhone they are below the fold, and the tests drag them into view. -->
+      <!-- Marks of the application's own beside the text (Inputs/IconEntry): blue before the text,
+           on Android, iOS and Mac Catalyst, and on iOS and Mac Catalyst green after it while the
+           entry is being edited, all inside a border thicker at the side the text starts from;
+           beside it, the same laid out right to left. Windows shows none. Side by side, to stay on
+           the first screen of a Mac's window, where the tests do not scroll. On a phone they are
+           below the fold, and the tests drag them into view. -->
       <Grid
         ColumnDefinitions="*,*"
         ColumnSpacing="12">
