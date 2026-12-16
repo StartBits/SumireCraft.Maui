@@ -189,12 +189,22 @@ perl -e 'alarm 900; exec @ARGV' dotnet test --project tests/SumireCraft.Maui.UIT
 - When the line is cut off all the same, or the maintainer interrupts it, run the `pkill`s on
   their own straight away.
 
-Start the emulator before Appium. When the sample will not install on the emulator, look at the
+Start the emulator before Appium, when `adb devices` lists none. It does not end, so start it in
+the background, in a command of its own (stopping a command stops what it started):
+`& "$env:ANDROID_HOME\emulator\emulator.exe" -avd <name>`, with a name `-list-avds` gives. It has
+booted when `adb shell getprop sys.boot_completed` prints `1`. `adb` is in
+`$env:ANDROID_HOME\platform-tools`, which need not be on `PATH`; the commands here mean that one.
+When the sample will not install on the emulator, look at the
 space left on `/data` (`adb shell df /data`): installs that failed leave their temporary files
 there until it fills, and `adb reboot` clears them (355 MB free before, 1.1 GB after, on API 36).
 Install again only once the emulator is back at its home screen (`adb wait-for-device` waits for
 the connection alone).
 Close the sample before building, or its running executable fails the build.
+
+To look at the sample by hand on Windows, build it, then start
+`samples/SumireCraft.Maui.Sample/bin/Debug/net10.0-windows10.0.19041.0/win-x64/SumireCraft.Maui.Sample.exe`.
+`dotnet build -t:Run` for Windows did not build, and started what an earlier build had left
+(2026-12-16). For Android, the `readme-images` skill builds and starts it with `-t:Run`.
 
 ## The sample
 
@@ -422,7 +432,9 @@ old one from that list and warns that it cannot. `npm ci` starts `node_modules` 
 with it.
 
 On a Mac, Xcode installed. The first session of the XCUITest and Mac2 drivers builds each one's
-agent with Xcode, which takes minutes.
+agent with Xcode, which takes minutes. `xcode-select -p` should print that Xcode's
+`Contents/Developer`: installing Homebrew once switched it to the Command Line Tools (putting it
+back is below).
 
 What follows needs `sudo` or changes the whole machine. The maintainer does it by hand; Claude
 names the command and does not run it.
@@ -437,6 +449,8 @@ names the command and does not run it.
   While they are on, Claude drives the sample alone: no `osascript` or System Events, and no
   `macos: click` outside the sample's window. When the run is over, Claude reminds the maintainer
   to switch them off.
+- When `xcode-select -p` names anything but the Xcode, put it back:
+  `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`, from inside the
   repository so that it installs the workload set `global.json` names: without `TMPDIR`, NuGet
   fails with "'NuGet-Migrations' ... lstat("")". It also leaves `~/.local/share/NuGet` owned by
