@@ -188,12 +188,13 @@
       <!-- Marks of the application's own beside the text (Inputs/IconEntry): blue before the text,
            on Android, iOS and Mac Catalyst, and on iOS and Mac Catalyst green after it while the
            entry is being edited, all inside a border thicker at the side the text starts from;
-           beside it, the same laid out right to left. The first asks for a clear button as well,
-           which UIKit leaves out while the green mark shows, and is as thick at the side its text
-           ends at: thicker than the six points the mark keeps off the edge of its view, so that a
-           view put at the border rather than past it shows. Windows shows none. Side by side, to stay
-           on the first screen of a Mac's window, where the tests do not scroll. On a phone they are
-           below the fold, and the tests drag them into view. -->
+           beside it, the same laid out right to left. The first asks for a clear button as well, on
+           iOS and Mac Catalyst alone, which UIKit leaves out while the green mark shows; on Android
+           .NET MAUI would take the blue mark away to show it (Inputs/IconEntry). It is as thick at
+           the side its text ends at: thicker than the six points the mark keeps off the edge of its
+           view, so that a view put at the border rather than past it shows. Windows shows none. Side
+           by side, to stay on the first screen of a Mac's window, where the tests do not scroll. On a
+           phone they are below the fold, and the tests drag them into view. -->
       <Grid
         ColumnDefinitions="*,*"
         ColumnSpacing="12">
@@ -202,7 +203,7 @@
           Placeholder="Marks inside"
           BorderThickness="8,2,8,2"
           BorderColor="Red"
-          ClearButtonVisibility="WhileEditing" />
+          ClearButtonVisibility="{OnPlatform iOS=WhileEditing, MacCatalyst=WhileEditing, Default=Never}" />
         <inputs:IconEntry
           Grid.Column="1"
           AutomationId="RightToLeftIconEntry"

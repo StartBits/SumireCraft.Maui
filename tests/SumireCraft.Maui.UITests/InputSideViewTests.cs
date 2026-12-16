@@ -35,6 +35,9 @@ public abstract class InputSideViewTests : SamplePageTests
     // How far in from a side of a picture its border may begin, in pixels.
     private protected const int EdgeSlack = 4;
 
+    // What the tests that edit an entry type: letters alone, which every keyboard has.
+    private protected const string Typed = "Sumire";
+
     private protected InputSideViewTests(SampleAppFixture app)
         : base(app)
     {
@@ -111,7 +114,7 @@ public abstract class InputSideViewTests : SamplePageTests
     // one blended of two of them -- red and blue make purple -- counts as neither.
     private static bool IsRed((byte Red, byte Green, byte Blue) c) => c.Red - c.Green > 60 && c.Red - c.Blue > 60;
 
-    private static bool IsBlue((byte Red, byte Green, byte Blue) c) => c.Blue - c.Red > 60 && c.Blue - c.Green > 60;
+    private protected static bool IsBlue((byte Red, byte Green, byte Blue) c) => c.Blue - c.Red > 60 && c.Blue - c.Green > 60;
 
     private protected static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
 
@@ -143,8 +146,47 @@ public abstract class InputSideViewTests : SamplePageTests
     }
 }
 
+/// <summary>
+/// The side view tests on Android, with the one that edits the entry.
+/// </summary>
 [Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidInputSideViewTests(AndroidSampleApp app) : InputSideViewTests(app);
+public sealed class AndroidInputSideViewTests(AndroidSampleApp app) : InputSideViewTests(app)
+{
+    /// <remarks>
+    /// The mark is a compound drawable, where .NET MAUI puts an entry's clear button too. An entry
+    /// that asks for a clear button loses the mark as it takes the focus, and does not get it back
+    /// (.NET MAUI 10.0.20, an Android 16 emulator). The sample asks for one on iOS and Mac Catalyst
+    /// alone. The text is read first, to know the typing arrived, and the mark is
+    /// looked at once, not waited for: one that went would not come back. The cursor after the text is
+    /// blue enough to pass for the mark, so the mark is looked for where it was before the editing.
+    /// </remarks>
+    [Fact]
+    public void AViewBeforeTheText_StaysInsideTheBorderWhileEditingText()
+    {
+        var scroller = Open();
+
+        try
+        {
+            var entry = Ui.BringIntoView(Ui.ByAutomationId(IconEntry), scroller);
+            var (_, roomBefore, markBefore) = Across(Png.Read(entry.GetScreenshot().AsByteArray), fromTheRight: false, IsBlue);
+            Assert.True(markBefore > 0, $"{IconEntry} shows no blue mark inside its border before it is being edited.");
+
+            entry.Click();
+            entry.SendKeys(Typed);
+            Assert.True(Find(IconEntry).Text.Contains(Typed, StringComparison.Ordinal), $"{IconEntry} did not take the text typed into it.");
+
+            // A pixel either way: the pixel between the room and the mark may be blended with both.
+            var (_, room, mark) = Across(Png.Read(Find(IconEntry).GetScreenshot().AsByteArray), fromTheRight: false, IsBlue);
+            Assert.True(mark > 0 && Math.Abs(room - roomBefore) <= 1, $"{IconEntry}'s blue mark, {roomBefore} pixels inside its border before the editing, is not there while it is being edited and holds text: {(mark > 0 ? $"the first blue is {room} pixels in" : "no blue is near that side")}.");
+        }
+        finally
+        {
+            Find(IconEntry).Clear();
+            Ui.DismissKeyboard();
+            Ui.ScrollToTop(scroller);
+        }
+    }
+}
 
 /// <summary>
 /// The side view tests on iOS and Mac Catalyst, with those about the clear button UIKit puts at the
@@ -155,9 +197,6 @@ public abstract class UIKitInputSideViewTests : InputSideViewTests
     private const string BoxedEntry = "BoxedEntry";
     private const string RightToLeftBoxedEntry = "RightToLeftBoxedEntry";
     private const string ToggledEntry = "ToggledEntry";
-
-    // What the clear button tests type: letters alone, which every keyboard has.
-    private protected const string Typed = "Sumire";
 
     // Text longer than any of the entries is wide, a Mac's window included, which runs on to the side
     // the text ends at.

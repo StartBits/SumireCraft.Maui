@@ -13,8 +13,16 @@ namespace SumireCraft.Maui.Sample.Inputs;
 /// one after it, shown while the entry is being edited, for which Android has no setting of its own.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Windows has no place for an icon in its text box: an application there puts the icon beside the
 /// entry, outside it, rather than in it.
+/// </para>
+/// <para>
+/// On Android the mark is a compound drawable, where .NET MAUI puts an entry's clear button too. An
+/// entry that asks for a clear button loses the mark as it takes the focus, and does not get it back;
+/// one that asks for none keeps it (.NET MAUI 10.0.20, an Android 16 emulator). So an entry of this
+/// kind asks for a clear button on iOS and Mac Catalyst alone, as the sample's does.
+/// </para>
 /// </remarks>
 public class IconEntry : SmrEntry
 {
