@@ -189,12 +189,20 @@ perl -e 'alarm 900; exec @ARGV' dotnet test --project tests/SumireCraft.Maui.UIT
 - When the line is cut off all the same, or the maintainer interrupts it, run the `pkill`s on
   their own straight away.
 
-Start the emulator before Appium. When the sample will not install on the emulator, look at the
+Start the emulator before Appium, when `adb devices` lists none:
+`& "$env:ANDROID_HOME\emulator\emulator.exe" -avd <name>`, with a name that `emulator.exe -list-avds`
+gives. `adb` is
+in `$env:ANDROID_HOME\platform-tools`, which need not be on `PATH`; the commands below mean that
+one. When the sample will not install on the emulator, look at the
 space left on `/data` (`adb shell df /data`): installs that failed leave their temporary files
 there until it fills, and `adb reboot` clears them (355 MB free before, 1.1 GB after, on API 36).
 Install again only once the emulator is back at its home screen (`adb wait-for-device` waits for
 the connection alone).
 Close the sample before building, or its running executable fails the build.
+
+To look at the sample by hand, build it and then start it, as two commands: `dotnet build -t:Run`
+does not build, and starts whatever was built last (on Windows, 2026-12-16, it showed the sample as
+the day before had left it).
 
 ## The sample
 
@@ -422,7 +430,10 @@ old one from that list and warns that it cannot. `npm ci` starts `node_modules` 
 with it.
 
 On a Mac, Xcode installed. The first session of the XCUITest and Mac2 drivers builds each one's
-agent with Xcode, which takes minutes.
+agent with Xcode, which takes minutes. `xcode-select -p` should print that Xcode's
+`Contents/Developer`: installing Homebrew once switched it to the Command Line Tools. Putting it
+back, `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`, is the maintainer's, as
+below.
 
 What follows needs `sudo` or changes the whole machine. The maintainer does it by hand; Claude
 names the command and does not run it.

@@ -125,9 +125,5 @@ change outside the packages.
   editing tools, so no permission prompt sees it: it goes through review, `security-review`
   included, like any other change. The UI tests are run against it before the pull request, on
   Windows and Android here, and on the Mac when Appium itself, the XCUITest driver or the Mac2
-  driver changed. Until the Mac runs Appium from `tools/appium/` (the `ui-tests` skill), the
-  maintainer first raises the Mac's global Appium and drivers to the versions in `package.json`
-  (`npm i -g appium@<version> --before=<a date a week ago>`, then, for each driver,
-  `appium driver install --source=npm appium-xcuitest-driver@<version>` and the like, after
-  `appium driver uninstall` of the old one), and what runs there is only as close to the lockfile as those versions make it: Appium's own
-  dependencies can differ. How Appium is installed from the lockfile and started is the `ui-tests` skill's.
+  driver changed; `ui-tests.yml` then runs all four on the pull request, which touches
+  `tools/appium/`. How Appium is installed from the lockfile and started is the `ui-tests` skill's.

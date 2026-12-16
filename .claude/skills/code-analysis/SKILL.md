@@ -19,7 +19,8 @@ The build stays at 0 warnings, and the editor shows no suggestions either: in `s
   Only warnings reach a build; a hint never does. So the hints of an edit are seen only when Claude
   Code runs inside VS Code. Working from a terminal, nothing reports them: tell the maintainer, and
   before the work is called done, open VS Code and run the sweep below over what changed (steps 1
-  to 4; step 2 can be narrowed to the changed files by passing their `uri`).
+  to 4; step 2 can be narrowed to the changed files by passing their `uri`), or sweep with
+  `dotnet format` as *When VS Code shows nothing* says.
 - **A new SDK.** A file nobody edits stays as clean as it was, until a new SDK brings analyzers
   that see it differently. The SessionStart hook (`.claude/hooks/analysis-sdk.mjs`) compares
   `dotnet --version` with the SDK of the last sweep, and says so when they differ. Visual Studio
@@ -30,7 +31,8 @@ The build stays at 0 warnings, and the editor shows no suggestions either: in `s
 1. **Make sure VS Code is analysing.** `.vscode/settings.json` sets
    `dotnet.backgroundAnalysis.analyzerDiagnosticsScope` to `fullSolution`, so every file is analysed,
    not only the open ones. Call `getDiagnostics` on a file known to have a diagnostic, or on any file
-   in `src/`. If nothing at all comes back, see *When VS Code shows nothing* below.
+   in `src/`. If nothing at all comes back, or a file not open in the editor reports nothing it
+   should, see *When VS Code shows nothing* below.
 2. **Read every diagnostic.** Call `getDiagnostics` without a `uri`. The result is too large to read
    in place and is saved to a file; summarize it:
 
@@ -78,6 +80,23 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
   again.
 - **A hint is not in the Problems panel.** Suggestions arrive in VS Code as hints, which the editor
   draws as faint dots and the Problems panel leaves out. `getDiagnostics` returns them.
+- **Files that are not open are not analysed, `fullSolution` or not.** On 2026-12-12 and again on
+  2026-12-16 (C# extension 11.10.7, SDKs 10.0.404 and 10.0.405), `getDiagnostics` without a `uri`
+  returned nothing after Reload Window and a restart, and a rule broken on purpose in a closed file
+  was not reported in three minutes, while the same in an open file was. When one Reload Window
+  has not brought them back, do not ask for another: sweep with the SDK, which needs no editor,
+  in place of steps 1 and 2.
+
+  ```powershell
+  dotnet format style SumireCraft.Maui.slnx --verify-no-changes --severity info --no-restore
+  dotnet format analyzers SumireCraft.Maui.slnx --verify-no-changes --severity info --no-restore
+  ```
+
+  First prove that it sees: break a few rules on purpose in files nobody has open -- a braceless
+  `if` (`IDE0011`, a warning here), an explicit type where `var` is preferred (`IDE0007`, a
+  suggestion), an `internal` method that could be `static` (`CA1822`) -- see each one reported,
+  and put them back. `IDE0005`, an unnecessary `using`, is hidden by default and does not show at
+  `--severity info`, so it proves nothing either way. Then go on from step 3.
 
 ## Visual Studio
 
