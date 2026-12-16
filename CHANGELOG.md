@@ -41,6 +41,8 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
   handler -- an icon, say -- no longer disappears while a border runs down that side: the border
   keeps it inside, shown as the application asked, as Android and Windows keep the application's
   padding.
+- On iOS and Mac Catalyst, an input's clear button (`ClearButtonVisibility`) now shows while a
+  border runs down the side the text ends at.
 
 ## [1.1.0] - 2026-11-22
 
