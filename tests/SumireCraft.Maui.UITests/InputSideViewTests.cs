@@ -4,52 +4,36 @@ using OpenQA.Selenium.Appium;
 namespace SumireCraft.Maui.UITests;
 
 /// <summary>
-/// Where the views an application put at the sides of an input's text are drawn under the library's
-/// border, on the platforms that hold an input's icon in such a view: iOS and Mac Catalyst. And
-/// whether the clear button UIKit puts at the end of the text is still shown there.
+/// Where the icons an application put at the sides of an input's text are drawn under the library's
+/// border: in a view of their own on iOS and Mac Catalyst, and as a compound drawable on Android.
 /// </summary>
 /// <remarks>
-/// The sample's IconEntry puts a blue mark before its text, always shown, and a green one after it,
-/// shown while it is being edited, each six points inside a view of its own, under a red border
-/// eight points thick at the sides the text starts and ends at and two elsewhere; the one laid out
-/// right to left is two at the side its text ends at. Each test reads a row of
-/// pixels through the middle of the entry, from one of its sides: the border, then the six points
-/// the view keeps the mark off it, then the mark. A view put at the border instead of past it puts
-/// its mark onto the border or against it, with no room between. Android and Windows put an icon in
-/// an input otherwise, and the sample shows none there.
+/// The sample's IconEntry puts a blue mark before its text, always shown, under a red border eight
+/// points thick at the sides the text starts and ends at and two elsewhere; the one laid out right
+/// to left is two at the side its text ends at. On iOS and Mac Catalyst the mark sits six points
+/// inside a view of its own, and a green one after the text is shown while the entry is being
+/// edited, for which Android has no setting of its own. On Android the mark has no room of its own
+/// before it: the platform keeps it in by the room it keeps the text in by, a few units, less than
+/// the border is thick. Each test reads a row of pixels through the middle of the entry, from one of
+/// its sides: the border, then the room between it and the mark, then the mark. An icon put at the
+/// border instead of past it puts its mark onto the border or against it, with no room between.
+/// Windows has no place for an icon in an input, and the sample shows none there.
 /// </remarks>
 public abstract class InputSideViewTests : SamplePageTests
 {
     private const string PageTitle = "Inputs";
     private const string PageScroll = "InputsPageScroll";
-    private const string FirstEntry = "ColouredEntry";
+    private protected const string FirstEntry = "ColouredEntry";
     private protected const string IconEntry = "IconEntry";
     private const string RightToLeftIconEntry = "RightToLeftIconEntry";
-    private const string BoxedEntry = "BoxedEntry";
-    private const string RightToLeftBoxedEntry = "RightToLeftBoxedEntry";
-    private const string ToggledEntry = "ToggledEntry";
-
-    // What the clear button tests type: letters alone, which every keyboard has.
-    private protected const string Typed = "Sumire";
-
-    // Text longer than any of the entries is wide, a Mac's window included, which runs on to the side
-    // the text ends at.
-    private static readonly string LongText = string.Join(' ', Enumerable.Repeat(Typed, 24));
-
-    // A text field's clear button is the one button inside it.
-    private static readonly By ClearButton = By.XPath("./XCUIElementTypeButton");
 
     // The least room, in pixels, between the border and a mark the application's view keeps six
     // points off it: Mac Catalyst on a runner's screen draws those six points across under five
     // pixels, and a pixel at each end may be blended with the border or the mark.
     private protected const int LeastRoom = 2;
 
-    // The least room, in points, between the border and text that runs on to it. The library keeps
-    // eight; with none kept, UIKit truncates the text about two points from the field's edge.
-    private const double LeastTextRoom = 5;
-
     // How far in from a side of a picture its border may begin, in pixels.
-    private const int EdgeSlack = 4;
+    private protected const int EdgeSlack = 4;
 
     private protected InputSideViewTests(SampleAppFixture app)
         : base(app)
@@ -80,6 +64,115 @@ public abstract class InputSideViewTests : SamplePageTests
         {
             Ui.ScrollToTop(scroller);
         }
+    }
+
+    // From one side of the middle row: how many pixels of the red border, then how many of neither
+    // it nor the mark's colour up to the mark, then how many of the mark. Looks for the mark no
+    // further than a third of the way in, where the text could be.
+    private protected static (int Border, int Room, int Mark) Across(Png picture, bool fromTheRight, Func<(byte, byte, byte), bool> isMark)
+    {
+        var y = picture.Height / 2;
+        var step = fromTheRight ? -1 : 1;
+        var x = fromTheRight ? picture.Width - 1 : 0;
+        var end = fromTheRight ? picture.Width - (picture.Width / 3) : picture.Width / 3;
+        bool Inside(int at) => fromTheRight ? at >= end : at < end;
+
+        // The border may begin a pixel or two in from the edge of the picture.
+        for (var skipped = 0; skipped < EdgeSlack && Inside(x) && !IsRed(picture.ColourAt(x, y)); skipped++)
+        {
+            x += step;
+        }
+
+        var border = 0;
+        while (Inside(x) && IsRed(picture.ColourAt(x, y)))
+        {
+            border++;
+            x += step;
+        }
+
+        var room = 0;
+        while (Inside(x) && !isMark(picture.ColourAt(x, y)))
+        {
+            room++;
+            x += step;
+        }
+
+        var mark = 0;
+        while (Inside(x) && isMark(picture.ColourAt(x, y)))
+        {
+            mark++;
+            x += step;
+        }
+
+        return (border, mark > 0 ? room : 0, mark);
+    }
+
+    // Each colour as much as blended with the white around it, so that a pixel at an edge counts;
+    // one blended of two of them -- red and blue make purple -- counts as neither.
+    private static bool IsRed((byte Red, byte Green, byte Blue) c) => c.Red - c.Green > 60 && c.Red - c.Blue > 60;
+
+    private static bool IsBlue((byte Red, byte Green, byte Blue) c) => c.Blue - c.Red > 60 && c.Blue - c.Green > 60;
+
+    private protected static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
+
+    // Measures until it is what is wanted, or two seconds have passed: the platform draws a change on
+    // its next frame, not at once.
+    private protected static T Settled<T>(Func<T> measure, Func<T, bool> until)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        var value = measure();
+
+        while (!until(value) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+            value = measure();
+        }
+
+        return value;
+    }
+
+    private protected By Open()
+    {
+        if (!IsShowing(Ui.ByAutomationId(FirstEntry)))
+        {
+            Ui.OpenPage(PageTitle);
+            Find(FirstEntry);
+        }
+
+        return Ui.ByAutomationId(PageScroll);
+    }
+}
+
+[Collection(AndroidSampleApp.Collection)]
+public sealed class AndroidInputSideViewTests(AndroidSampleApp app) : InputSideViewTests(app);
+
+/// <summary>
+/// The side view tests on iOS and Mac Catalyst, with those about the clear button UIKit puts at the
+/// side the text ends at, where the library keeps a room for a border down that side.
+/// </summary>
+public abstract class UIKitInputSideViewTests : InputSideViewTests
+{
+    private const string BoxedEntry = "BoxedEntry";
+    private const string RightToLeftBoxedEntry = "RightToLeftBoxedEntry";
+    private const string ToggledEntry = "ToggledEntry";
+
+    // What the clear button tests type: letters alone, which every keyboard has.
+    private protected const string Typed = "Sumire";
+
+    // Text longer than any of the entries is wide, a Mac's window included, which runs on to the side
+    // the text ends at.
+    private static readonly string LongText = string.Join(' ', Enumerable.Repeat(Typed, 24));
+
+    // A text field's clear button is the one button inside it.
+    private static readonly By ClearButton = By.XPath("./XCUIElementTypeButton");
+
+    // The least room, in points, between the border and text that runs on to it. The library keeps
+    // eight; with none kept, UIKit truncates the text about two points from the field's edge.
+    private const double LeastTextRoom = 5;
+
+    private protected UIKitInputSideViewTests(SampleAppFixture app)
+        : base(app)
+    {
     }
 
     /// <remarks>
@@ -216,91 +309,15 @@ public abstract class InputSideViewTests : SamplePageTests
         return Settled(() => Find(entry).FindElements(ClearButton).FirstOrDefault(), until: button => button is not null);
     }
 
-    // From one side of the middle row: how many pixels of the red border, then how many of neither
-    // it nor the mark's colour up to the mark, then how many of the mark. Looks for the mark no
-    // further than a third of the way in, where the text could be.
-    private protected static (int Border, int Room, int Mark) Across(Png picture, bool fromTheRight, Func<(byte, byte, byte), bool> isMark)
-    {
-        var y = picture.Height / 2;
-        var step = fromTheRight ? -1 : 1;
-        var x = fromTheRight ? picture.Width - 1 : 0;
-        var end = fromTheRight ? picture.Width - (picture.Width / 3) : picture.Width / 3;
-        bool Inside(int at) => fromTheRight ? at >= end : at < end;
-
-        // The border may begin a pixel or two in from the edge of the picture.
-        for (var skipped = 0; skipped < EdgeSlack && Inside(x) && !IsRed(picture.ColourAt(x, y)); skipped++)
-        {
-            x += step;
-        }
-
-        var border = 0;
-        while (Inside(x) && IsRed(picture.ColourAt(x, y)))
-        {
-            border++;
-            x += step;
-        }
-
-        var room = 0;
-        while (Inside(x) && !isMark(picture.ColourAt(x, y)))
-        {
-            room++;
-            x += step;
-        }
-
-        var mark = 0;
-        while (Inside(x) && isMark(picture.ColourAt(x, y)))
-        {
-            mark++;
-            x += step;
-        }
-
-        return (border, mark > 0 ? room : 0, mark);
-    }
-
-    // Each colour as much as blended with the white around it, so that a pixel at an edge counts;
-    // one blended of two of them -- red and blue make purple -- counts as neither.
-    private static bool IsRed((byte Red, byte Green, byte Blue) c) => c.Red - c.Green > 60 && c.Red - c.Blue > 60;
-
-    private static bool IsBlue((byte Red, byte Green, byte Blue) c) => c.Blue - c.Red > 60 && c.Blue - c.Green > 60;
-
     // Red and magenta, the borders of the entries the text tests type into.
     private static bool IsBorder((byte Red, byte Green, byte Blue) c) => c.Red > 180 && c.Green < 100;
 
     // The text, black, as much as blended with what is around it.
     private static bool IsText((byte Red, byte Green, byte Blue) c) => c.Red < 120 && c.Green < 120 && c.Blue < 120;
-
-    private protected static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
-
-    // Measures until it is what is wanted, or two seconds have passed: the platform draws a change on
-    // its next frame, not at once.
-    private protected static T Settled<T>(Func<T> measure, Func<T, bool> until)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-        var value = measure();
-
-        while (!until(value) && DateTime.UtcNow < deadline)
-        {
-            Thread.Sleep(100);
-            value = measure();
-        }
-
-        return value;
-    }
-
-    private protected By Open()
-    {
-        if (!IsShowing(Ui.ByAutomationId(FirstEntry)))
-        {
-            Ui.OpenPage(PageTitle);
-            Find(FirstEntry);
-        }
-
-        return Ui.ByAutomationId(PageScroll);
-    }
 }
 
 [Collection(IosSampleApp.Collection)]
-public sealed class IosInputSideViewTests(IosSampleApp app) : InputSideViewTests(app);
+public sealed class IosInputSideViewTests(IosSampleApp app) : UIKitInputSideViewTests(app);
 
 /// <summary>
 /// The side view tests on Mac Catalyst, with the one that edits the entry.
@@ -313,7 +330,7 @@ public sealed class IosInputSideViewTests(IosSampleApp app) : InputSideViewTests
 /// The code that shows it is the same for both.
 /// </remarks>
 [Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : InputSideViewTests(app)
+public sealed class MacCatalystInputSideViewTests(MacCatalystSampleApp app) : UIKitInputSideViewTests(app)
 {
     /// <remarks>
     /// The green view is shown while the entry is being edited, as the application asked: not before
