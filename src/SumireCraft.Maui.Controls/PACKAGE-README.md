@@ -9,9 +9,8 @@ Fills the gaps .NET MAUI leaves to every application -- without taking a decisio
   for a `Button`.
 - **SmrFieldLayout** -- a title above an input or beside it, and its error below. The error's line
   is held so nothing below jumps, and both labels are restyled from App.xaml through two style
-  classes.
-  **SmrField** does the same through a control template; moving from it to SmrFieldLayout is a
-  change of element name.
+  classes. It takes the place of **SmrField**, obsolete and to be removed in 2.0; moving from one to
+  the other is a change of element name.
 - **SmrEntry**, **SmrEditor**, **SmrPicker**, **SmrDatePicker** and **SmrTimePicker** -- .NET
   MAUI's inputs with a box you draw, alike on every platform: a line under the text, or a border all
   round with rounded corners, in the text's colour unless given one.

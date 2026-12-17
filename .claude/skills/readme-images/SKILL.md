@@ -15,7 +15,7 @@ run.
 | `assets/hero.gif` | under the title | a badge counting up to `99+`, then one tap and a burst of five |
 | `assets/badges.png` | the start of *SmrBadgeView* | a number, `99+` and a dot, then the same row right to left |
 | `assets/taps.gif` | the start of *SmrTapBehavior* | one tap opening the inbox, five taps opening the debug room |
-| `assets/fields.png` | the start of *SmrField* | two required fields, the second with its error |
+| `assets/fields.png` | the start of *SmrFieldLayout* | two required fields, the second with its error |
 | `assets/inputs.png` | the start of *SmrEntry, SmrEditor, ...* | an `Entry` as the platform draws it, one on a line, one in a rounded box, and a boxed picker |
 
 The page has a section per picture, and every section and control carries an `AutomationId`

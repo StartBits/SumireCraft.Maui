@@ -36,6 +36,10 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 - The XAML namespace `https://github.com/startbits/SumireCraft.Maui`, which 2.0.0 replaces with
   `https://sumirecraft.startbits.com`. It is the only one through every 1.x release, so nothing
   changes until then.
+- `SmrField`, which `SmrFieldLayout` takes the place of and 2.0.0 removes. It works as before, but
+  writing it now gives the warning `CS0618` in C#, and in XAML compiled by .NET MAUI's source
+  generator, which stops the build of an application that treats warnings as errors until it
+  moves. XAML compiled by XamlC, or inflated at run time, gives no warning.
 
 ### Fixed
 

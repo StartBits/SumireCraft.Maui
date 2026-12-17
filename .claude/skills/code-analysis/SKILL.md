@@ -6,7 +6,8 @@ description: Keeping src, tests and samples free of warnings and of the suggesti
 # Code analysis
 
 The build stays at 0 warnings, and the editor shows no suggestions either: in `src/`, `tests/` and
-`samples/` alike. Two things keep it there.
+`samples/` alike, save the sample's warnings that something of SumireCraft's own is obsolete
+(*Commands* in `CLAUDE.md`). Two things keep it there.
 
 - **Each edit.** After every Write or Edit of a C# file, the VS Code extension hands Claude what
   VS Code now reports for that file, inside `<ide_diagnostics>`, hints included. Fix them before
@@ -44,7 +45,9 @@ The build stays at 0 warnings, and the editor shows no suggestions either: in `s
 3. **Fix them**, in all three folders. Before removing a `using` or simplifying a name in a file
    under `Platforms/` or with a platform suffix, remember VS Code analyses one target framework per
    project; the full build in step 4 is what proves the other platforms still compile.
-4. **Build every target framework** at 0 warnings, and run the unit tests:
+4. **Build every target framework** at 0 warnings, save the sample's `CS0618` for SumireCraft's own
+   obsolete types (what `ownObsolete` in `check-commit.mjs` lets through): count the rest, and it
+   is 0. Then run the unit tests:
 
    ```powershell
    dotnet build SumireCraft.Maui.slnx -c Release

@@ -238,8 +238,8 @@ garbled: keep a `.ps1` to ASCII, in the repository or thrown away after, or writ
 Before a `git commit`, `.claude/hooks/check-commit.mjs` checks every changed file against this
 policy, checks C# whitespace, runs the unit tests when code changed, and builds the UI tests and
 the sample (for Windows) when they or what they use changed. A build that prints a warning counts
-as a failure, and a failure blocks the commit. `node .claude/hooks/check-commit.mjs --all` checks
-the policy across every tracked file.
+as a failure, save the one exception *Commands* gives, and a failure blocks the commit.
+`node .claude/hooks/check-commit.mjs --all` checks the policy across every tracked file.
 The lists of extensions live in `.claude/hooks/policy.mjs`; keep them in step with `.editorconfig`.
 
 ## Commands
@@ -281,6 +281,13 @@ the packed packages instead of the projects is the `consumer-build` skill.
 Do not silence a rule to make a warning go away; fix the code. The commit check blocks a build
 that prints one.
 
+The one exception is the sample's warning that something of SumireCraft's own is obsolete
+(`CS0618`): it keeps using that until 2.0 removes it, as an application would until it moves, and
+sees what an application sees. The commit check lets those through and nothing else, .NET MAUI's
+`CS0618` included. The library marks what it retires with a plain `[Obsolete]`, as .NET MAUI does,
+so that an application's settings for `CS0618` reach it. A unit test that tests something obsolete
+disables `CS0618` for its file, saying why, and uses nothing else obsolete there.
+
 The suggestions an editor shows stay at zero too, in `src/`, `tests/` and `samples/`. After each
 edit of a C# file, VS Code's diagnostics for it arrive in `<ide_diagnostics>`, hints included; fix
 them then. They arrive only when Claude Code runs inside VS Code, and no build reports a hint, so
@@ -297,7 +304,8 @@ any other way.
 2. Put in a skeleton whose members throw `NotImplementedException`, **run the tests and watch them
    fail**. A compile error is not a failing test.
 3. Implement until they pass.
-4. Build every target framework (`dotnet build SumireCraft.Maui.slnx -c Release`) at 0 warnings.
+4. Build every target framework (`dotnet build SumireCraft.Maui.slnx -c Release`) at 0 warnings,
+   save the sample's own `CS0618` (*Commands*): count what else it printed, and that is 0.
 
 The steps are taken a whole specification at a time rather than one test at a time, because the
 full build takes over three minutes. `dotnet test` on the unit test project builds the plain

@@ -2,16 +2,18 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:abc="clr-namespace:SumireCraft.Maui.Sample.Wrapping"
              xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.FieldLayoutPage"
              x:DataType="pages:FieldPageViewModel"
              Title="SmrFieldLayout">
 
-  <!-- The same fields as the SmrField page, written as SmrFieldLayout: moving from one to the other
-       is a change of element name, and the same tests run on both. The identifiers start with
-       Layout, so that a search on one page never finds the other's. What the tests look for is on a
-       phone's first screen without scrolling: Android leaves whatever is below the screen out of
-       the tree. -->
+  <!-- The SmrField page's fields, written as SmrFieldLayout, with one more at the bottom: moving
+       from one to the other is a change of element name, and the same tests run on both. The
+       identifiers start with Layout, so that a search on one page never finds the other's. What
+       the tests look for is on a phone's first screen without scrolling: Android leaves whatever
+       is below the screen out of the tree. The wrapped field at the bottom is for reading by
+       hand. -->
   <ScrollView>
     <VerticalStackLayout
       Padding="24"
@@ -24,7 +26,7 @@
         HorizontalTextAlignment="Start" />
 
       <Label
-        Text="The fields of the SmrField page, laid out by SmrFieldLayout itself, with no control template. The same style for the SmrFieldTitle class in SmrStyles.xaml indents their titles." />
+        Text="A title above the entry and an error below it, laid out by SmrFieldLayout itself. The titles here are indented by a style for the SmrFieldTitle class in SmrStyles.xaml, which reaches every field that keeps that class. Name and Note are required, Note with a mark of its own. Email is a field wrapped in a type of the application's own, which names classes of its own: its bold, indented title comes from a style for AbcEntryFieldTitle instead." />
 
       <HorizontalStackLayout Spacing="8">
         <Button
@@ -83,6 +85,17 @@
           <Entry AutomationId="LayoutDistrictEntry" />
         </smr:SmrFieldLayout>
       </Grid>
+
+      <!-- The field wrapped in a type the application owns, Wrapping/AbcEntryField: the page names
+           neither SmrFieldLayout nor the entry, and the bold title comes from a style for the class
+           AbcEntryFieldTitle in Wrapping/AbcStyles.xaml. Last on the page, below the markers the
+           tests look for. -->
+      <abc:AbcEntryField
+        Title="Email"
+        Text="{Binding Email}"
+        ErrorText="{Binding EmailError}"
+        IsRequired="True"
+        RequiredMarkDescription="required" />
 
     </VerticalStackLayout>
   </ScrollView>

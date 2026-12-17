@@ -29,9 +29,11 @@
     Route="badge"
     ContentTemplate="{DataTemplate pages:BadgePage}" />
 
+  <!-- SmrField is obsolete. Its page stays, for the UI tests, which reach a page through this menu,
+       until 2.0 removes it. -->
   <ShellContent
     AutomationId="FieldMenuItem"
-    Title="SmrField"
+    Title="SmrField (obsolete)"
     Route="field"
     ContentTemplate="{DataTemplate pages:FieldPage}" />
 
