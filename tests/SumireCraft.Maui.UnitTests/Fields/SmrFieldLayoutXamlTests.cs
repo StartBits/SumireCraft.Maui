@@ -28,6 +28,31 @@ public class SmrFieldLayoutXamlTests
         Assert.Same(entry, field.Children[1]);
     }
 
+    // The way an application lines up the titles of a form: one implicit style for the field.
+    [Fact]
+    public void AStyleForTheFieldWrittenInXaml_PutsTheTitleBesideTheContent()
+    {
+        const string Xaml = """
+            <VerticalStackLayout xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                                 xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+              <VerticalStackLayout.Resources>
+                <Style TargetType="smr:SmrFieldLayout">
+                  <Setter Property="TitlePlacement" Value="Start" />
+                  <Setter Property="TitleWidth" Value="120" />
+                </Style>
+              </VerticalStackLayout.Resources>
+              <smr:SmrFieldLayout Title="Name">
+                <Entry />
+              </smr:SmrFieldLayout>
+            </VerticalStackLayout>
+            """;
+        var page = new VerticalStackLayout().LoadFromXaml(Xaml);
+        var field = Assert.IsType<SmrFieldLayout>(Assert.Single(page.Children));
+
+        Assert.Equal(FieldTitlePlacement.Start, field.TitlePlacement);
+        Assert.Equal(120d, field.TitleWidth);
+    }
+
     // The implicit style for every label in the Styles.xaml that `dotnet new maui` writes.
     [Fact]
     public void TheTemplatesStyleForEveryLabel_LeavesTheErrorRed()

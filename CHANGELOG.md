@@ -17,8 +17,10 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 - *Planned for 2.0* in the README, which lists what 2.0.0 will break before it comes.
 - `SmrFieldLayout` in `SumireCraft.Maui.Controls`, which does what `SmrField` does, with the same
   properties and the same style classes, as a layout of its own: no control template, and what it
-  holds one level down rather than three. Moving to it is a change of element name. A type derived
-  from it places the title, the content and the error otherwise by overriding
+  holds one level down rather than three. Moving to it is a change of element name. Its
+  `TitlePlacement` puts the title beside the content rather than above it, in a column as wide as
+  `TitleWidth`, which one style can set for every field on a page so that the inputs line up. A
+  type derived from it places the title, the content and the error in some other way by overriding
   `CreateLayoutManager`.
 
 ### Changed

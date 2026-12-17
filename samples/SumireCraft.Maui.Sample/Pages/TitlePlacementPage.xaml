@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             x:Class="SumireCraft.Maui.Sample.Pages.TitlePlacementPage"
+             Title="TitlePlacement">
+
+  <!-- SmrFieldLayout with its titles beside the inputs. What the tests look for is on a phone's
+       first screen without scrolling: Android leaves whatever is below the screen out of the
+       tree. -->
+  <ScrollView>
+    <VerticalStackLayout
+      Padding="24"
+      Spacing="16">
+
+      <Label
+        AutomationId="TitlePlacementPageTitle"
+        Text="TitlePlacement"
+        Style="{StaticResource Headline}"
+        HorizontalTextAlignment="Start" />
+
+      <Label
+        Text="One style for the fields puts every title beside its input, in a column of the same width, so that the inputs line up." />
+
+      <!-- One implicit style for the fields in this stack, the way a form lines up its titles. The
+           titles take a class of their own, BesideFieldTitle in SmrStyles.xaml, since the
+           application's style for SmrFieldTitle is written for titles above their entries. -->
+      <VerticalStackLayout Spacing="8">
+        <VerticalStackLayout.Resources>
+          <Style TargetType="smr:SmrFieldLayout">
+            <Setter Property="TitlePlacement" Value="Start" />
+            <Setter Property="TitleWidth" Value="120" />
+            <Setter Property="TitleStyleClass" Value="BesideFieldTitle" />
+          </Style>
+        </VerticalStackLayout.Resources>
+
+        <smr:SmrFieldLayout
+          Title="Family name"
+          ErrorText="Enter a family name.">
+          <Entry AutomationId="BesideFamilyNameEntry" />
+        </smr:SmrFieldLayout>
+
+        <smr:SmrFieldLayout
+          Title="Postal code"
+          IsRequired="True">
+          <Entry AutomationId="BesidePostalCodeEntry" />
+        </smr:SmrFieldLayout>
+
+        <!-- No title, but its column kept, so that its entry lines up with the others. -->
+        <smr:SmrFieldLayout ReserveTitleSpace="True">
+          <Entry AutomationId="BesideUntitledEntry" />
+        </smr:SmrFieldLayout>
+      </VerticalStackLayout>
+
+      <!-- Laid out right to left, the title goes to the right of its input, the space at its end
+           between the two. With no TitleWidth, its column is as wide as the title. -->
+      <smr:SmrFieldLayout
+        FlowDirection="RightToLeft"
+        Title="Mirrored"
+        TitlePlacement="Start"
+        TitleStyleClass="BesideFieldTitle"
+        ReserveErrorSpace="False">
+        <Entry AutomationId="BesideMirroredEntry" />
+      </smr:SmrFieldLayout>
+
+    </VerticalStackLayout>
+  </ScrollView>
+
+</ContentPage>
