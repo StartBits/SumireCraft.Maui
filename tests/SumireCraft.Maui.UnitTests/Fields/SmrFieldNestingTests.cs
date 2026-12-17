@@ -1,5 +1,9 @@
 using SumireCraft.Maui.Controls;
 
+// SmrField is SumireCraft's own, obsolete for applications but tested until 2.0 removes it. Nothing
+// else this file uses is obsolete, so the pragma hides no one else's warning.
+#pragma warning disable CS0618
+
 namespace SumireCraft.Maui.UnitTests.Fields;
 
 // How deep a field puts what it holds. Every level is a native view on each platform, measured and

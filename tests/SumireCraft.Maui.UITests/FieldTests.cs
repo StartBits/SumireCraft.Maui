@@ -5,8 +5,9 @@ namespace SumireCraft.Maui.UITests;
 /// </summary>
 /// <remarks>
 /// <c>SmrField</c> and <c>SmrFieldLayout</c> promise the same, each on a page of its own holding the
-/// same fields, so the same tests run on both. The identifiers on the second page start with
-/// <c>Layout</c>, so that a search on one page never finds the other's.
+/// same fields (the second page has one more, below what the tests look at), so the same tests run
+/// on both. The identifiers on the second page start with <c>Layout</c>, so that a search on one page
+/// never finds the other's.
 /// </remarks>
 public abstract class FieldTests : SamplePageTests
 {
@@ -15,13 +16,13 @@ public abstract class FieldTests : SamplePageTests
     private const string NameError = "Enter a name.";
     private const string NoteError = "Keep it short.";
 
-    private readonly string _pageTitle;
+    private readonly string _menuTitle;
     private readonly string _ids;
 
-    private protected FieldTests(SampleAppFixture app, string pageTitle, string ids)
+    private protected FieldTests(SampleAppFixture app, string menuTitle, string ids)
         : base(app)
     {
-        _pageTitle = pageTitle;
+        _menuTitle = menuTitle;
         _ids = ids;
     }
 
@@ -157,7 +158,7 @@ public abstract class FieldTests : SamplePageTests
             return;
         }
 
-        Ui.OpenPage(_pageTitle);
+        Ui.OpenPage(_menuTitle);
 
         Find(NameEntry);
     }
@@ -174,17 +175,18 @@ public abstract class FieldTests : SamplePageTests
     }
 }
 
+// SmrField is obsolete, and its entry in the menu says so; its tests stay until 2.0 removes it.
 [Collection(WindowsSampleApp.Collection)]
-public sealed class WindowsFieldTests(WindowsSampleApp app) : FieldTests(app, "SmrField", "");
+public sealed class WindowsFieldTests(WindowsSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
 
 [Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidFieldTests(AndroidSampleApp app) : FieldTests(app, "SmrField", "");
+public sealed class AndroidFieldTests(AndroidSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
 
 [Collection(IosSampleApp.Collection)]
-public sealed class IosFieldTests(IosSampleApp app) : FieldTests(app, "SmrField", "");
+public sealed class IosFieldTests(IosSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
 
 [Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystFieldTests(MacCatalystSampleApp app) : FieldTests(app, "SmrField", "");
+public sealed class MacCatalystFieldTests(MacCatalystSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
 
 [Collection(WindowsSampleApp.Collection)]
 public sealed class WindowsFieldLayoutTests(WindowsSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");

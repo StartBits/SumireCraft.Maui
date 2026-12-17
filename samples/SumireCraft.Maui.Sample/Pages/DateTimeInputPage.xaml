@@ -23,17 +23,17 @@
       <Label
         Text="A date picker and a time picker bound to one DateTimeInput: one takes its date, the other its time, and either can stay empty." />
 
-      <smr:SmrField Title="Date" ReserveErrorSpace="False">
+      <smr:SmrFieldLayout Title="Date" ReserveErrorSpace="False">
         <smr:SmrDatePicker
           AutomationId="StartDate"
           DateTimeInput="{Binding Start}" />
-      </smr:SmrField>
+      </smr:SmrFieldLayout>
 
-      <smr:SmrField Title="Time" ReserveErrorSpace="False">
+      <smr:SmrFieldLayout Title="Time" ReserveErrorSpace="False">
         <smr:SmrTimePicker
           AutomationId="StartTime"
           DateTimeInput="{Binding Start}" />
-      </smr:SmrField>
+      </smr:SmrFieldLayout>
 
       <!-- An input says nothing when it changes, so the page reads it when asked. -->
       <HorizontalStackLayout Spacing="8">

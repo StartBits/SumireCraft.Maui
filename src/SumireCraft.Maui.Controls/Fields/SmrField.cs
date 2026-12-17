@@ -1,7 +1,9 @@
 namespace SumireCraft.Maui.Controls;
 
 /// <summary>
-/// One field of a form: a title above whatever takes the input, and an error below it.
+/// One field of a form: a title above whatever takes the input, and an error below it. Obsolete:
+/// <see cref="SmrFieldLayout"/> takes its place, with the same properties and style classes, and 2.0
+/// removes it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -58,6 +60,7 @@ namespace SumireCraft.Maui.Controls;
 /// </Style>
 /// ]]></code>
 /// </example>
+[Obsolete("SmrField is replaced by SmrFieldLayout, which takes the same properties and style classes: change the element's name, or the base class of a type derived from it. SmrField will be removed in 2.0.")]
 public class SmrField : SmrTemplatedView
 {
     /// <summary>

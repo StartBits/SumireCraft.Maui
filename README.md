@@ -13,7 +13,7 @@ Documentation and API reference: [sumirecraft.startbits.com](https://sumirecraft
 | | | What .NET MAUI leaves to you |
 | --- | --- | --- |
 | **UI** | [SmrBadgeView](#smrbadgeview) -- a count or a dot over the corner of any view | A badge that stays on the content's own corner, mirrors for right-to-left, and never pushes the layout around as the count grows. |
-| | [SmrFieldLayout](#smrfieldlayout) and [SmrField](#smrfield) -- a title above an input or beside it, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
+| | [SmrFieldLayout](#smrfieldlayout) -- a title above an input or beside it, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
 | | [SmrDateTimeInput](#smrdatetimeinput) -- a date and a time that can each stay empty | One `DateTime` bound to a `DatePicker` and a `TimePicker` loses a part each time the other writes, and cannot say that only the date was entered. `DateTimeInput` holds the two apart, and each picker takes its own. |
 | | [SmrEntry and the other inputs](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker) -- an input whose box you draw | An `Entry` is a rounded box on iOS, a box with an accent on Windows and a line on Android. `BorderThickness`, `CornerRadius` and `BorderColor` draw it, and the four other inputs, alike on every platform: a line under the text, or a border all round. |
 | **Input** | [SmrTapBehavior](#smrtapbehavior) -- a different command for one tap, a double tap, or five | A single-tap recognizer fires on the way to a double tap. This reads the whole burst once, is safe in a `Style`, and its bindings resolve. |
@@ -322,12 +322,11 @@ same instance to every view the style is applied to. Each view counts its own ta
 resolve against the view that was tapped, so `CommandParameter="{Binding .}"` hands over that
 view's item. A `BindingContext` set on the behavior itself is used for every view instead.
 
-### SmrField
+### SmrFieldLayout
 
-Puts a title above whatever takes the input, and its error below.
-
-[SmrFieldLayout](#smrfieldlayout) does the same with less to build, and takes the same properties
-and styles; it is where fields go from here, and moving to it is a change of element name.
+Wraps the one view that takes an input, and puts a title above it or beside it and its error below,
+laying the three out itself. It takes the place of [SmrField](#smrfield-obsolete), which is
+obsolete.
 
 ![Two required fields, Name and Email, each with a red mark after its title, and Email with its error below it](assets/fields.png)
 
@@ -338,9 +337,9 @@ looks like the title, and the title, 14 in the text's own colour, starts at the 
 ```xml
 xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
 
-<smr:SmrField Title="Name" ErrorText="{Binding NameError}">
+<smr:SmrFieldLayout Title="Name" ErrorText="{Binding NameError}">
     <Entry Text="{Binding Name}" />
-</smr:SmrField>
+</smr:SmrFieldLayout>
 ```
 
 The field reads no validation of its own. The error is whatever text `ErrorText` is given -- by your
@@ -348,7 +347,7 @@ view model, a validation library, or anything else -- and `HasError` says whethe
 a trigger on the content to follow.
 
 The title and the error take the height of their text, and the content whatever is left, so a field
-given a height of its own grows its content, an `Editor` say. A missing title leaves no row behind,
+given a height of its own grows its content, an `Editor` say. A missing title leaves no line behind,
 unless `ReserveTitleSpace="True"` keeps a line for it, so that a field without a title lines up
 with a titled one beside it. A missing error keeps its line by default, so that an error coming and
 going does not push what lies below the field up and down; `ReserveErrorSpace="False"` lets the
@@ -362,13 +361,13 @@ margin, so a space is how the two are set apart. The mark only shows: whether so
 entered is still yours to check, and to report through `ErrorText`.
 
 ```xml
-<smr:SmrField Title="Name" IsRequired="True" RequiredMarkDescription="required">
+<smr:SmrFieldLayout Title="Name" IsRequired="True" RequiredMarkDescription="required">
     <Entry Text="{Binding Name}" />
-</smr:SmrField>
+</smr:SmrFieldLayout>
 
-<smr:SmrField Title="Email" IsRequired="True" RequiredMark=" (required)">
+<smr:SmrFieldLayout Title="Email" IsRequired="True" RequiredMark=" (required)">
     <Entry Text="{Binding Email}" />
-</smr:SmrField>
+</smr:SmrFieldLayout>
 ```
 
 The mark looks like the title by default. It is a `Span` after the title's text, so that it stays
@@ -423,82 +422,27 @@ it: set `UserAppTheme = AppTheme.Light` in your `App`. Or write the colour plain
 `SmrFieldError` style, which then holds in either theme.
 
 The names are the field's to change: `TitleStyleClass`, `ErrorStyleClass` and
-`RequiredMarkStyleKey` hold them, and a type of your own derived from `SmrField` can set them in its
-constructor, so that your styles name your own classes (see
-[Wrapping a widget](#wrapping-a-widget-in-a-type-of-your-own)). An implicit style for `SmrField`
-that sets them reaches fields of that type alone, not those of a type derived from it, unless it
-says `ApplyToDerivedTypes="True"`.
+`RequiredMarkStyleKey` hold them, and a type of your own derived from `SmrFieldLayout` can set them
+in its constructor, so that your styles name your own classes (see
+[Wrapping a widget](#wrapping-a-widget-in-a-type-of-your-own)). An implicit style for
+`SmrFieldLayout` that sets them reaches fields of that type alone, not those of a type derived from
+it, unless it says `ApplyToDerivedTypes="True"`.
 
 A screen reader reads the title, the content and the error in the order they are drawn, and does
 not stop on the blank line kept for an error. The field writes nothing on the content, so a name or
 a hint you give it stays yours. An error that appears is read when it is reached, not announced the
 moment it appears.
 
-A `ControlTemplate` of your own replaces the title, the error and their styles together; it shows
-`Title` and `ErrorText` through `{Binding Title, Source={RelativeSource TemplatedParent}}`, and the
-content through a `ContentPresenter`. Give the template `x:DataType="smr:SmrField"`, or your own
-type derived from it. Without it, the template takes the `x:DataType` of what surrounds it, such as
-the page, and .NET MAUI 10.0.20 compiles those bindings against that type when the XAML is compiled
-by the source generator (`MauiXamlInflator` set to `SourceGen`) or with
-`MauiEnableXamlCBindingWithSourceCompilation` set to `true`: a view model with a `Title` of its own
-then leaves the title empty, without a warning. .NET MAUI 10.0.110 shows the title in every case;
-the releases between the two have not been tried.
-
-```xml
-<ControlTemplate x:DataType="smr:SmrField">
-    <VerticalStackLayout>
-        <Label Text="{Binding Title, Source={RelativeSource TemplatedParent}}" />
-        <ContentPresenter />
-        <Label Text="{Binding ErrorText, Source={RelativeSource TemplatedParent}}" />
-    </VerticalStackLayout>
-</ControlTemplate>
-```
-
-A template of your own shows the mark itself too, from `IsRequired` and `RequiredMark`:
-`RequiredMarkDescription`, `RequiredMarkStyleKey`, `TitleStyleClass` and `ErrorStyleClass` are for
-the default template alone.
-
-What a field holds sits three levels down -- the field, the root of its template and the
-`ContentPresenter` .NET MAUI's templating needs -- two more than a `VerticalStackLayout` holding a
-title, an input and an error by hand. Each level is a native view to measure and arrange; on an
-Android emulator, a page of fifty fields took about a millisecond more per field than the same page
-written by hand.
-
-### SmrFieldLayout
-
-Wraps the one view that takes an input, and puts a title above it or beside it and its error below,
-laying the three out itself.
-
-```xml
-<smr:SmrFieldLayout Title="Name" ErrorText="{Binding NameError}"
-                    IsRequired="True" RequiredMarkDescription="required">
-    <Entry Text="{Binding Name}" />
-</smr:SmrFieldLayout>
-```
-
-It does what [SmrField](#smrfield) does, with the same properties under the same names and the same
-defaults, and the same styles reach it: the classes `SmrFieldTitle` and `SmrFieldError`, and the
-key `SmrFieldRequiredMark`. What is written above for `SmrField` -- the reserved lines, the required
-mark, restyling, the theme, the screen reader -- holds for it word for word, up to the control
-template.
-
-What differs is how it is built. `SmrFieldLayout` is a layout holding the title, the content and the
-error itself, with no control template and no `ContentPresenter`, so what it holds sits one level
-down rather than three. Its look is the labels' own styles, with nothing put in its resources; only
-a field whose class names change once it is on a page is given one style there, which lets .NET
-MAUI take the old class's style off. A title or an error that shows nothing and keeps no
-line is not in it at all.
+`SmrFieldLayout` is a layout holding the title, the content and the error itself, with no control
+template, so what it holds sits one level down, as in a `VerticalStackLayout` holding a title, an
+input and an error by hand. Its look is the labels' own styles, with nothing put in its resources;
+only a field whose class names change once it is on a page is given one style there, which lets
+.NET MAUI take the old class's style off. A title or an error that shows nothing and keeps no line
+is not in it at all.
 
 The views in it are its own. Adding a view to its `Children`, taking one away, or giving it a
 `BindableLayout.ItemsSource` leaves it as it was and throws an `InvalidOperationException`; the view
 that takes the input goes in `Content`, which is what XAML sets between the tags.
-
-**Moving from SmrField.** Change the element's name, `smr:SmrField` to `smr:SmrFieldLayout`, and the
-base class of a type of your own derived from `SmrField`. Your styles for the labels' classes and
-the mark's key stay as they are; wherever your XAML names the field's type itself -- a style's
-`TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new one. A `ControlTemplate`
-of your own does not come along, since a layout takes none; one that put the title beside the input
-becomes `TitlePlacement`, below.
 
 **The title beside the input.** `TitlePlacement="Start"` puts the title beside the content, at its
 start edge -- on the right in a right-to-left layout -- and the error under the content alone. The
@@ -600,6 +544,55 @@ public class AbcSideField : SmrFieldLayout
     }
 }
 ```
+
+### SmrField (obsolete)
+
+`SmrField` does what [SmrFieldLayout](#smrfieldlayout) does, through a control template, with the
+same properties, defaults and styles, but places its title above alone. It is obsolete from 1.2.0
+and goes in 2.0.0 ([Planned for 2.0](#planned-for-20)). Until then it works as before, and writing
+it gives the warning `CS0618` in C#, and in XAML compiled by .NET MAUI's source generator
+(`<MauiXamlInflator>SourceGen</MauiXamlInflator>`). An application that treats warnings as errors
+stops building on it there until it moves. XAML compiled by XamlC, or inflated at run time, says
+nothing (measured with .NET MAUI 10.0.20), so search your XAML for `SmrField` rather than wait
+for a warning.
+
+**Moving from SmrField.** Change the element's name, `smr:SmrField` to `smr:SmrFieldLayout`, and the
+base class of a type of your own derived from `SmrField`. Your styles for the labels' classes and
+the mark's key stay as they are; wherever your XAML names the field's type itself -- a style's
+`TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new one. A `ControlTemplate`
+of your own does not come along, since a layout takes none: one that put the title beside the input
+becomes `TitlePlacement`, and one that placed the lines in some other way becomes a type of your own
+that overrides `CreateLayoutManager`, both in [SmrFieldLayout](#smrfieldlayout).
+
+A `ControlTemplate` of your own replaces the title, the error and their styles together; it shows
+`Title` and `ErrorText` through `{Binding Title, Source={RelativeSource TemplatedParent}}`, and the
+content through a `ContentPresenter`. Give the template `x:DataType="smr:SmrField"`, or your own
+type derived from it. Without it, the template takes the `x:DataType` of what surrounds it, such as
+the page, and .NET MAUI 10.0.20 compiles those bindings against that type when the XAML is compiled
+by the source generator (`MauiXamlInflator` set to `SourceGen`) or with
+`MauiEnableXamlCBindingWithSourceCompilation` set to `true`: a view model with a `Title` of its own
+then leaves the title empty, without a warning. .NET MAUI 10.0.110 shows the title in every case;
+the releases between the two have not been tried.
+
+```xml
+<ControlTemplate x:DataType="smr:SmrField">
+    <VerticalStackLayout>
+        <Label Text="{Binding Title, Source={RelativeSource TemplatedParent}}" />
+        <ContentPresenter />
+        <Label Text="{Binding ErrorText, Source={RelativeSource TemplatedParent}}" />
+    </VerticalStackLayout>
+</ControlTemplate>
+```
+
+A template of your own shows the mark itself too, from `IsRequired` and `RequiredMark`:
+`RequiredMarkDescription`, `RequiredMarkStyleKey`, `TitleStyleClass` and `ErrorStyleClass` are for
+the default template alone.
+
+What a `SmrField` holds sits three levels down -- the field, the root of its template and the
+`ContentPresenter` .NET MAUI's templating needs -- two more than a `SmrFieldLayout`, or a
+`VerticalStackLayout` holding a title, an input and an error by hand. Each level is a native view to
+measure and arrange; on an Android emulator, a page of fifty fields took about a millisecond more
+per field than the same page written by hand.
 
 ### SmrDateTimeInput
 
@@ -796,9 +789,9 @@ every state the control has.
 
 ### A templated widget of your own
 
-`SmrField` is built on `SmrTemplatedView`, a `ContentView` that brings a control template of its
-own, which your styles replace like any other: an implicit style for its type, an explicit one, or a
-style for every templated view at once (`TargetType="smr:SmrTemplatedView"` with
+`SmrTemplatedView`, which `SmrField` is built on, is a `ContentView` that brings a control template
+of its own, which your styles replace like any other: an implicit style for its type, an explicit
+one, or a style for every templated view at once (`TargetType="smr:SmrTemplatedView"` with
 `ApplyToDerivedTypes="True"`). A style that leaves the template alone, one that only sets a margin
 say, keeps it. Derive from it to give a widget of your own the same behaviour:
 
@@ -826,10 +819,11 @@ No public widget is sealed. Derive `AbcTapBehavior` from `SmrTapBehavior` and `A
 per type rather than one per page. The sample's
 [`Wrapping/`](samples/SumireCraft.Maui.Sample/Wrapping) folder shows how.
 
-A field can bring its input along, so that a page names neither `SmrField` nor the entry inside:
+A field can bring its input along, so that a page names neither `SmrFieldLayout` nor the entry
+inside:
 
 ```csharp
-public class AbcEntryField : SmrField
+public class AbcEntryField : SmrFieldLayout
 {
     public static readonly BindableProperty TextProperty = BindableProperty.Create(
         nameof(Text), typeof(string), typeof(AbcEntryField), defaultBindingMode: BindingMode.TwoWay);
@@ -863,14 +857,14 @@ public class AbcEntryField : SmrField
 </Style>
 ```
 
-The field's default template and look come along with it; only the class names and the mark's key
-your styles reach are yours. So a style for the class `SmrFieldTitle` does not reach it, its title
-having another class. Nor does an implicit style for `SmrField`, since it reaches a derived type
-only with `ApplyToDerivedTypes="True"`, as [SmrField](#smrfield) says.
+The field's layout and look come along with it; only the class names and the mark's key your styles
+reach are yours. So a style for the class `SmrFieldTitle` does not reach it, its title having
+another class. Nor does an implicit style for `SmrFieldLayout`, since it reaches a derived type only
+with `ApplyToDerivedTypes="True"`, as [SmrFieldLayout](#smrfieldlayout) says.
 
-Everything public on `SmrField` -- `Title`, `IsRequired`, `Content` and the rest -- is public on
-`AbcEntryField` too, so a page can still write it, and replacing the library one day means writing
-again whatever of it your pages use. The entry is the field's, not the page's: what a page is to set
+Everything public on `SmrFieldLayout` -- `Title`, `IsRequired`, `Content` and the rest -- is public
+on `AbcEntryField` too, so a page can still write it, and replacing the library one day means
+writing again whatever of it your pages use. The entry is the field's, not the page's: what a page is to set
 on it, `Placeholder` or `Keyboard` say, is one more property on the field, passed on the way `Text`
 is. `AutomationId` is no exception; written on the field, it names the field, not the entry.
 
@@ -1205,6 +1199,9 @@ release that needs a newer .NET.
   place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
   only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
   2.0.0; nothing else on the page changes.
+- **`SmrField` goes**, obsolete from 1.2.0: [SmrFieldLayout](#smrfieldlayout) takes its place, with
+  the same properties and styles, and moving is a change of element name
+  ([SmrField](#smrfield-obsolete)).
 - **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
   no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
   .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
