@@ -21,6 +21,15 @@
     <Setter Property="Margin" Value="0,0,0,4" />
   </Style>
 
+  <!-- Beside the content the title is given the content's height, and its text sits in the middle of
+       it, level with the text of a one-line entry. The space is at its end, which a right-to-left
+       layout mirrors. -->
+  <Style x:Key="TitleAtStart" TargetType="Label">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="VerticalTextAlignment" Value="Center" />
+  </Style>
+
   <!-- Material 3's error colour, in the light theme and in the dark. -->
   <Style x:Key="Error" TargetType="Label">
     <Setter Property="FontSize" Value="12" />

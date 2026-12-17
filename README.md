@@ -13,7 +13,7 @@ Documentation and API reference: [sumirecraft.startbits.com](https://sumirecraft
 | | | What .NET MAUI leaves to you |
 | --- | --- | --- |
 | **UI** | [SmrBadgeView](#smrbadgeview) -- a count or a dot over the corner of any view | A badge that stays on the content's own corner, mirrors for right-to-left, and never pushes the layout around as the count grows. |
-| | [SmrFieldLayout](#smrfieldlayout) and [SmrField](#smrfield) -- a title above an input, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
+| | [SmrFieldLayout](#smrfieldlayout) and [SmrField](#smrfield) -- a title above an input or beside it, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
 | | [SmrDateTimeInput](#smrdatetimeinput) -- a date and a time that can each stay empty | One `DateTime` bound to a `DatePicker` and a `TimePicker` loses a part each time the other writes, and cannot say that only the date was entered. `DateTimeInput` holds the two apart, and each picker takes its own. |
 | | [SmrEntry and the other inputs](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker) -- an input whose box you draw | An `Entry` is a rounded box on iOS, a box with an accent on Windows and a line on Android. `BorderThickness`, `CornerRadius` and `BorderColor` draw it, and the four other inputs, alike on every platform: a line under the text, or a border all round. |
 | **Input** | [SmrTapBehavior](#smrtapbehavior) -- a different command for one tap, a double tap, or five | A single-tap recognizer fires on the way to a double tap. This reads the whole burst once, is safe in a `Style`, and its bindings resolve. |
@@ -466,8 +466,8 @@ written by hand.
 
 ### SmrFieldLayout
 
-Wraps the one view that takes an input, and puts a title above it and its error below, laying the
-three out itself.
+Wraps the one view that takes an input, and puts a title above it or beside it and its error below,
+laying the three out itself.
 
 ```xml
 <smr:SmrFieldLayout Title="Name" ErrorText="{Binding NameError}"
@@ -497,14 +497,55 @@ that takes the input goes in `Content`, which is what XAML sets between the tags
 base class of a type of your own derived from `SmrField`. Your styles for the labels' classes and
 the mark's key stay as they are; wherever your XAML names the field's type itself -- a style's
 `TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new one. A `ControlTemplate`
-of your own does not come along, since a layout takes none.
+of your own does not come along, since a layout takes none; one that put the title beside the input
+becomes `TitlePlacement`, below.
 
-**Placing the lines otherwise.** The title goes above the content and the error below it. A type of
-your own derived from `SmrFieldLayout` places them otherwise by overriding `CreateLayoutManager`,
-reaching the labels through the protected `TitleLabel` and `ErrorLabel`. Each label is in `Children`
-only while it shows, so a layout manager places what is in `Children`. This one puts the title in a
-column 120 wide, and the content and the error under each other beside it, leaving out the field's
-`Padding` and views that are not visible for brevity:
+**The title beside the input.** `TitlePlacement="Start"` puts the title beside the content, at its
+start edge -- on the right in a right-to-left layout -- and the error under the content alone. The
+title's column is as wide as the title unless `TitleWidth` says how wide; fields whose titles differ
+in length line up only with one width for all of them, which one style for the field gives every
+field on a page:
+
+```xml
+<ContentPage.Resources>
+    <Style TargetType="smr:SmrFieldLayout">
+        <Setter Property="TitlePlacement" Value="Start" />
+        <Setter Property="TitleWidth" Value="120" />
+    </Style>
+</ContentPage.Resources>
+```
+
+A title too long for its column wraps; without a `TitleWidth`, it takes whatever width it needs, and
+the input gets what is left. Beside the content, the title's text sits level with a one-line input,
+and the space between the two is the end of the title's `Margin`, 8 by default. A field without a
+title that sets `ReserveTitleSpace` keeps the column, so that its input lines up with the others.
+
+A style for the `SmrFieldTitle` class reaches a title beside the content too, and wins over its look
+there as it does above: a `Margin` written for a title above -- room below it -- puts that room
+below a title beside the content as well, and takes the space at its end away. Fields whose titles
+go beside give them a class of their own, in the same style that places them, and style that class:
+
+```xml
+<Style TargetType="smr:SmrFieldLayout">
+    <Setter Property="TitlePlacement" Value="Start" />
+    <Setter Property="TitleWidth" Value="120" />
+    <Setter Property="TitleStyleClass" Value="AppFieldTitleBeside" />
+</Style>
+
+<!-- At the top of the input's line rather than level with its text, as beside an Editor -->
+<Style TargetType="Label" Class="AppFieldTitleBeside">
+    <Setter Property="Margin" Value="0,0,12,0" />
+    <Setter Property="VerticalTextAlignment" Value="Start" />
+</Style>
+```
+
+**Placing the lines in some other way.** A type of your own derived from `SmrFieldLayout` places the
+title, the content and the error as you like by overriding `CreateLayoutManager`, reaching the
+labels through the protected `TitleLabel` and `ErrorLabel`. Each label is in `Children` only while
+it shows, so a layout manager places what is in `Children`. This one puts the title in a column 120
+wide, and the content and the error under each other beside it -- what `TitlePlacement` does
+already, written out here only to show the mechanism -- leaving out the field's `Padding` and views
+that are not visible for brevity:
 
 ```csharp
 using Microsoft.Maui.Layouts;

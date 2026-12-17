@@ -3,8 +3,8 @@ using Microsoft.Maui.Layouts;
 namespace SumireCraft.Maui.Controls;
 
 /// <summary>
-/// One field of a form, around the one view that takes its input: a title above that view, and an
-/// error below it, laid out by the field itself.
+/// One field of a form, around the one view that takes its input: a title above that view or beside
+/// it, and an error below it, laid out by the field itself.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,6 +21,14 @@ namespace SumireCraft.Maui.Controls;
 /// does not push what lies below the field up and down; <see cref="ReserveErrorSpace"/> set to
 /// <see langword="false"/> lets the field close up instead. A label that shows nothing and keeps no
 /// line is not in the field at all.
+/// </para>
+/// <para>
+/// <see cref="TitlePlacement"/> set to <see cref="FieldTitlePlacement.Start"/> puts the title beside
+/// the content instead, at its start edge, and the error under the content alone. The title's column
+/// is as wide as the title unless <see cref="TitleWidth"/> says how wide, which one style for the
+/// field can say for every field on a page, so that the inputs line up. Beside the content the title
+/// starts from a look of its own: its text sits level with a one-line input, and the space between
+/// them is at its end.
 /// </para>
 /// <para>
 /// A field marked <see cref="IsRequired"/> puts <see cref="RequiredMark"/> after its title. The mark
@@ -49,7 +57,7 @@ namespace SumireCraft.Maui.Controls;
 /// that order. Adding a view to <c>Children</c>, taking one away, or giving the field a
 /// <c>BindableLayout.ItemsSource</c>, leaves the field as it was and throws
 /// <see cref="InvalidOperationException"/>; the view goes in <see cref="Content"/>. A type of the
-/// application's own derived from the field places the three differently by overriding
+/// application's own derived from the field places the three in some other way by overriding
 /// <see cref="CreateLayoutManager"/>, reaching the labels through <see cref="TitleLabel"/> and
 /// <see cref="ErrorLabel"/>.
 /// </para>
@@ -64,6 +72,12 @@ namespace SumireCraft.Maui.Controls;
 /// <!-- In App.xaml or a page's resources -->
 /// <Style TargetType="Label" Class="SmrFieldError">
 ///     <Setter Property="TextColor" Value="DarkOrange" />
+/// </Style>
+///
+/// <!-- In a page's resources: every title on the page beside its input, in a column 120 wide -->
+/// <Style TargetType="smr:SmrFieldLayout">
+///     <Setter Property="TitlePlacement" Value="Start" />
+///     <Setter Property="TitleWidth" Value="120" />
 /// </Style>
 /// ]]></code>
 /// </example>
@@ -187,6 +201,26 @@ public class SmrFieldLayout : Layout
         "SmrFieldError",
         propertyChanged: (bindable, _, _) => ((SmrFieldLayout)bindable).Refresh());
 
+    /// <summary>
+    /// Backs the <see cref="TitlePlacement"/> property.
+    /// </summary>
+    public static readonly BindableProperty TitlePlacementProperty = BindableProperty.Create(
+        nameof(TitlePlacement),
+        typeof(FieldTitlePlacement),
+        typeof(SmrFieldLayout),
+        FieldTitlePlacement.Top,
+        propertyChanged: (bindable, _, _) => ((SmrFieldLayout)bindable).OnTitlePlacementChanged());
+
+    /// <summary>
+    /// Backs the <see cref="TitleWidth"/> property.
+    /// </summary>
+    public static readonly BindableProperty TitleWidthProperty = BindableProperty.Create(
+        nameof(TitleWidth),
+        typeof(double),
+        typeof(SmrFieldLayout),
+        -1d,
+        propertyChanged: (bindable, _, _) => ((SmrFieldLayout)bindable).InvalidateMeasure());
+
     // A class whose style sets nothing, which a label takes for a moment when its classes change, so
     // that .NET MAUI takes the old class's style off (see ForgetClassStyle).
     private static readonly Style ClassReset = new(typeof(Label)) { Class = "SmrFieldLayoutClassReset" };
@@ -225,8 +259,9 @@ public class SmrFieldLayout : Layout
     }
 
     /// <summary>
-    /// Gets or sets the title shown above the content. Null or empty shows no title, and leaves no line
-    /// for it unless <see cref="ReserveTitleSpace"/> keeps a blank one.
+    /// Gets or sets the title shown above the content, or beside it as <see cref="TitlePlacement"/>
+    /// says. Null or empty shows no title, and leaves no room for it unless
+    /// <see cref="ReserveTitleSpace"/> keeps some.
     /// </summary>
     public string? Title
     {
@@ -259,8 +294,9 @@ public class SmrFieldLayout : Layout
     }
 
     /// <summary>
-    /// Gets or sets whether the title keeps a line's height when there is none, so that a field
-    /// without one lines up with a titled field beside it. <see langword="false"/> by default.
+    /// Gets or sets whether the title keeps its room when there is none, so that a field without one
+    /// lines up with titled fields: a line's height above the content, or beside it the column
+    /// <see cref="TitleWidth"/> sets. <see langword="false"/> by default.
     /// </summary>
     public bool ReserveTitleSpace
     {
@@ -359,10 +395,49 @@ public class SmrFieldLayout : Layout
     }
 
     /// <summary>
+    /// Gets or sets where the title goes: <see cref="FieldTitlePlacement.Top"/>, above the content, by
+    /// default, or <see cref="FieldTitlePlacement.Start"/>, beside it.
+    /// </summary>
+    /// <remarks>
+    /// Beside the content, the title is as high as the content's line and its text sits in the middle
+    /// of it, level with the text of a one-line input; a style for the title's class that sets
+    /// <c>VerticalTextAlignment</c> to <c>Start</c> puts it at the top instead, as beside an editor.
+    /// The space between the title and the content is the end of the title's <c>Margin</c>, 8 by
+    /// default. A right-to-left layout puts the title on the right.
+    /// <para>
+    /// A style for the title's class wins over that look where the two meet, beside the content as
+    /// above it, so a <c>Margin</c> written for a title above takes the space at the end away. Fields
+    /// whose titles go beside can name a class of their own through <see cref="TitleStyleClass"/>, in
+    /// the same style that places them.
+    /// </para>
+    /// </remarks>
+    public FieldTitlePlacement TitlePlacement
+    {
+        get => (FieldTitlePlacement)GetValue(TitlePlacementProperty);
+        set => SetValue(TitlePlacementProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the width of the title's column when the title is beside the content, its margin
+    /// included, and a title too long for it wraps. Less than zero, the default, makes the column as
+    /// wide as the title, which then takes from the content whatever width it needs. It does nothing
+    /// while the title is above the content.
+    /// </summary>
+    /// <remarks>
+    /// Fields whose titles differ in length line up only with one width for all of them, which one
+    /// implicit style for <see cref="SmrFieldLayout"/> gives every field on a page.
+    /// </remarks>
+    public double TitleWidth
+    {
+        get => (double)GetValue(TitleWidthProperty);
+        set => SetValue(TitleWidthProperty, value);
+    }
+
+    /// <summary>
     /// Gets the label that shows the title, for a layout manager of a derived type to place.
     /// </summary>
     /// <remarks>
-    /// It is in <c>Children</c> only while it shows a title or keeps a line for one. Its text, its
+    /// It is in <c>Children</c> only while it shows a title or keeps room for one. Its text, its
     /// style classes and what a screen reader reads of it are the field's to set.
     /// </remarks>
     protected Label TitleLabel { get; }
@@ -377,8 +452,8 @@ public class SmrFieldLayout : Layout
     protected Label ErrorLabel { get; }
 
     /// <summary>
-    /// Creates what places the title, the content and the error: one under another, the content taking
-    /// whatever height is left.
+    /// Creates what places the title, the content and the error as <see cref="TitlePlacement"/> says,
+    /// the content taking whatever room is left.
     /// </summary>
     /// <returns>The layout manager for this field.</returns>
     /// <remarks>
@@ -473,6 +548,12 @@ public class SmrFieldLayout : Layout
     {
         base.OnUpdate(index, view, oldView);
         Refuse(() => this[index] = oldView);
+    }
+
+    private void OnTitlePlacementChanged()
+    {
+        TitleLabel.Style = TitlePlacement == FieldTitlePlacement.Start ? FieldLabelStyles.Instance.TitleAtStart : FieldLabelStyles.Instance.Title;
+        InvalidateMeasure();
     }
 
     private static void OnErrorTextChanged(BindableObject bindable, object oldValue, object newValue)
@@ -657,9 +738,14 @@ public class SmrFieldLayout : Layout
             $"Give it the view that takes the input as its {nameof(Content)} instead.");
     }
 
-    // The title, the content and the error one under another, as they are in the children: each
-    // line takes the height it asks for, and the content whatever is left of a height the field is
-    // given, or what it asks for when the field is given none.
+    // With the title on top, the title, the content and the error one under another, as they are in
+    // the children: each line takes the height it asks for, and the content whatever is left of a
+    // height the field is given, or what it asks for when the field is given none.
+    //
+    // With the title at the start, the title in a column of its own beside the content, and the error
+    // under the content alone. The column is TitleWidth wide, or as wide as the title asks without
+    // one, and as high as the content's line, which is whatever height the error leaves. The platform
+    // mirrors the whole for a right-to-left layout, as it does .NET MAUI's own layouts.
     private sealed class FieldStack(SmrFieldLayout field) : LayoutManager(field)
     {
         public override Size Measure(double widthConstraint, double heightConstraint)
@@ -668,6 +754,87 @@ public class SmrFieldLayout : Layout
             var width = widthConstraint - padding.HorizontalThickness;
             var height = heightConstraint - padding.VerticalThickness;
 
+            var measured = field.TitlePlacement == FieldTitlePlacement.Start
+                ? MeasureBeside(width, height)
+                : MeasureAbove(width, height);
+
+            var layout = (IView)field;
+            return new Size(
+                ResolveConstraints(widthConstraint, layout.Width, measured.Width + padding.HorizontalThickness, layout.MinimumWidth, layout.MaximumWidth),
+                ResolveConstraints(heightConstraint, layout.Height, measured.Height + padding.VerticalThickness, layout.MinimumHeight, layout.MaximumHeight));
+        }
+
+        public override Size ArrangeChildren(Rect bounds)
+        {
+            var padding = field.Padding;
+            var inside = new Rect(
+                bounds.Left + padding.Left,
+                bounds.Top + padding.Top,
+                bounds.Width - padding.HorizontalThickness,
+                bounds.Height - padding.VerticalThickness);
+
+            if (field.TitlePlacement == FieldTitlePlacement.Start)
+            {
+                ArrangeBeside(inside);
+            }
+            else
+            {
+                ArrangeAbove(inside);
+            }
+
+            return bounds.Size;
+        }
+
+        private Size MeasureBeside(double width, double height)
+        {
+            var title = Shown(field.TitleLabel);
+            var error = Shown(field.ErrorLabel);
+            var content = Shown(field.Content);
+
+            double column = 0;
+            double titleHeight = 0;
+            if (title is not null)
+            {
+                var size = title.Measure(TitleWidth() ?? width, double.PositiveInfinity);
+                column = TitleWidth() ?? size.Width;
+                titleHeight = size.Height;
+            }
+
+            var rest = Math.Max(0, width - column);
+            var errorSize = error?.Measure(rest, double.PositiveInfinity) ?? Size.Zero;
+            var contentSize = content?.Measure(rest, Math.Max(0, height - errorSize.Height)) ?? Size.Zero;
+
+            return new Size(
+                column + Math.Max(contentSize.Width, errorSize.Width),
+                Math.Max(titleHeight, contentSize.Height) + errorSize.Height);
+        }
+
+        private void ArrangeBeside(Rect inside)
+        {
+            var title = Shown(field.TitleLabel);
+            var error = Shown(field.ErrorLabel);
+            var content = Shown(field.Content);
+
+            var column = title is null ? 0 : TitleWidth() ?? title.DesiredSize.Width;
+            var errorHeight = error?.DesiredSize.Height ?? 0;
+            var line = Math.Max(0, inside.Height - errorHeight);
+            var rest = Math.Max(0, inside.Width - column);
+
+            title?.Arrange(new Rect(inside.Left, inside.Top, column, line));
+            content?.Arrange(new Rect(inside.Left + column, inside.Top, rest, line));
+            error?.Arrange(new Rect(inside.Left + column, inside.Top + line, rest, errorHeight));
+        }
+
+        // The width the application set for the title's column, or null for as wide as the title asks.
+        // An infinite width is read as unset too, as a column that wide could not be laid out.
+        private double? TitleWidth() => double.IsFinite(field.TitleWidth) && field.TitleWidth >= 0 ? field.TitleWidth : null;
+
+        // The view if it is in the field and takes room there, otherwise null.
+        private IView? Shown(IView? view) =>
+            view is not null && view.Visibility != Visibility.Collapsed && field.Contains(view) ? view : null;
+
+        private Size MeasureAbove(double width, double height)
+        {
             double measuredWidth = 0;
             double lines = 0;
             IView? content = null;
@@ -698,19 +865,12 @@ public class SmrFieldLayout : Layout
                 measuredHeight += size.Height;
             }
 
-            var layout = (IView)field;
-            return new Size(
-                ResolveConstraints(widthConstraint, layout.Width, measuredWidth + padding.HorizontalThickness, layout.MinimumWidth, layout.MaximumWidth),
-                ResolveConstraints(heightConstraint, layout.Height, measuredHeight + padding.VerticalThickness, layout.MinimumHeight, layout.MaximumHeight));
+            return new Size(measuredWidth, measuredHeight);
         }
 
-        public override Size ArrangeChildren(Rect bounds)
+        private void ArrangeAbove(Rect inside)
         {
-            var padding = field.Padding;
-            var x = bounds.Left + padding.Left;
-            var y = bounds.Top + padding.Top;
-            var width = bounds.Width - padding.HorizontalThickness;
-            var height = bounds.Height - padding.VerticalThickness;
+            var y = inside.Top;
 
             double lines = 0;
             foreach (var child in field)
@@ -728,12 +888,10 @@ public class SmrFieldLayout : Layout
                     continue;
                 }
 
-                var line = child == field.Content ? Math.Max(0, height - lines) : child.DesiredSize.Height;
-                child.Arrange(new Rect(x, y, width, line));
+                var line = child == field.Content ? Math.Max(0, inside.Height - lines) : child.DesiredSize.Height;
+                child.Arrange(new Rect(inside.Left, y, inside.Width, line));
                 y += line;
             }
-
-            return bounds.Size;
         }
     }
 }

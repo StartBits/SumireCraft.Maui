@@ -42,6 +42,12 @@
     ContentTemplate="{DataTemplate pages:FieldLayoutPage}" />
 
   <ShellContent
+    AutomationId="TitlePlacementMenuItem"
+    Title="TitlePlacement"
+    Route="titleplacement"
+    ContentTemplate="{DataTemplate pages:TitlePlacementPage}" />
+
+  <ShellContent
     AutomationId="DateTimeInputMenuItem"
     Title="DateTimeInput"
     Route="datetimeinput"
