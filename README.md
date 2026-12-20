@@ -697,7 +697,9 @@ as both `DateTarget` and `TimeTarget` holds the date alone, and the input's time
 ### SmrEntry, SmrEditor, SmrPicker, SmrDatePicker and SmrTimePicker
 
 .NET MAUI's `Entry`, `Editor`, `Picker`, `DatePicker` and `TimePicker`, each with three properties
-more that draw its box, alike on every platform.
+more that draw its box, alike on every platform. In 2.0.0 they are rebuilt under the same names and
+no longer derive from those controls, so a style or a handler's mapper written for those controls
+stops reaching them ([Planned for 2.0](#planned-for-20)).
 
 ![An Entry as Android draws it, an SmrEntry on a violet line, one in a rounded box, and an SmrPicker in the same box](assets/inputs.png)
 
@@ -1202,6 +1204,13 @@ release that needs a newer .NET.
 - **`SmrField` goes**, obsolete from 1.2.0: [SmrFieldLayout](#smrfieldlayout) takes its place, with
   the same properties and styles, and moving is a change of element name
   ([SmrField](#smrfield-obsolete)).
+- **`SmrEntry`, `SmrEditor`, `SmrPicker`, `SmrDatePicker` and `SmrTimePicker` are rebuilt**, under
+  the same names, as widgets of the library's own: they stop deriving from .NET MAUI's `Entry`,
+  `Editor`, `Picker`, `DatePicker` and `TimePicker`. So what reaches each of them today through
+  the control it derives from no longer does: a style written for every `Entry`, `Picker` and the
+  rest, what you change through that control's handler's mapper -- such as a view at a side of the
+  text field -- and code that takes one for an `Entry` or a `Picker`. Which of those controls'
+  properties and events they keep is settled in 2.0.0 itself and listed in its changelog.
 - **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
   no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
   .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
