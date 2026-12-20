@@ -178,7 +178,13 @@ Widgets built on handlers go in `Controls` with the rest. An application picks a
 does, not for how it is built, and a second package would need a second entry point. A widget gets
 a package of its own only when it brings a native dependency -- an AndroidX or Play Services
 package, an iOS binding -- that applications not using it should not carry, the way
-CommunityToolkit.Maui ships MediaElement and Maps apart.
+CommunityToolkit.Maui ships MediaElement and Maps apart. What .NET MAUI already references is not
+such a dependency: every application carries it already, as on Android it carries
+`Xamarin.Google.Android.Material`, so platform code built on that and on the platform's own SDK
+alone stays in `Controls`. The packages ask for a minimum .NET MAUI, and what counts is what that
+version references: code that needs a newer version of one of those packages raises the
+dependency, and that is bringing one in. When the minimum is raised, look again. Code relying on a
+package the new minimum no longer references brings that package in.
 
 Each package carries its own short `PACKAGE-README.md`, packed as `README.md` by
 `build/Package.props`: what it is, how to start, and a link to the README on GitHub. The
