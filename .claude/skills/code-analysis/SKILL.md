@@ -84,10 +84,10 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
   again.
 - **A hint is not in the Problems panel.** Suggestions arrive in VS Code as hints, which the editor
   draws as faint dots and the Problems panel leaves out. `getDiagnostics` returns them.
-- **Files that were not open went unanalysed, `fullSolution` notwithstanding**, on 2026-12-12 and
-  again on 2026-12-16 (C# extension 11.10.7, SDKs 10.0.404 and 10.0.405): `getDiagnostics` without
-  a `uri` returned nothing after Reload Window and a restart, and a rule broken on purpose in a
-  closed file was not reported in three minutes, while the same in an open file was. A newer
+- **Files that were not open went unanalysed, `fullSolution` notwithstanding**, with the C#
+  extension 11.10.7 on SDK 10.0.404 and again on 10.0.405: `getDiagnostics` without a `uri`
+  returned nothing after Reload Window and a restart, and a rule broken on purpose in a closed
+  file was not reported in three minutes, while the same in an open file was. A newer
   extension may behave otherwise; try steps 1 and 2 first. When one Reload Window has not brought
   the diagnostics back, do not ask for another: sweep with the SDK, which needs no editor, in place
   of steps 1 and 2.
@@ -100,8 +100,8 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
 
   The third line is for `IDE0005`, an unnecessary `using`, which is hidden by default and does not
   show at `--severity info`; asked for alone, it reported one put there on purpose and nothing
-  else (2026-12-16, SDK 10.0.405, under a minute). `--include` with the changed files' paths
-  narrows any of them to what changed.
+  else (SDK 10.0.405, under a minute). `--include` with the changed files' paths narrows any of
+  them to what changed.
 
   First prove that the first two see: break a few rules on purpose in files nobody has open -- a
   braceless `if` (`IDE0011`, a warning here), an explicit type where `var` is preferred (`IDE0007`,
@@ -122,7 +122,7 @@ with a comment saying why, the way the test-only exemptions (`IDE0017`, `IDE0022
 
 ## Raising the severity of whole categories
 
-Tried and set aside on 2026-10-31: `dotnet_analyzer_diagnostic.category-Style.severity = warning`
+Tried and set aside in 1.0: `dotnet_analyzer_diagnostic.category-Style.severity = warning`
 makes the build report the style rules, but it also wakes the rules that are silent by default --
 `IDE0058` (an unused return value) alone gave about 150 warnings, most in the tests -- and a
 category setting overrides the `:severity` written on an option, so a category set to `none` also

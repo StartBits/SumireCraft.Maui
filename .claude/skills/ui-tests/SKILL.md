@@ -204,7 +204,7 @@ Close the sample before building, or its running executable fails the build.
 To look at the sample by hand on Windows, build it, then start
 `samples/SumireCraft.Maui.Sample/bin/Debug/net10.0-windows10.0.19041.0/win-x64/SumireCraft.Maui.Sample.exe`.
 `dotnet build -t:Run` for Windows did not build, and started what an earlier build had left
-(2026-12-16). For Android, the `readme-images` skill builds and starts it with `-t:Run`.
+(SDK 10.0.405). For Android, the `readme-images` skill builds and starts it with `-t:Run`.
 
 ## The sample
 
