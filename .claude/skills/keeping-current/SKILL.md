@@ -44,14 +44,14 @@ change outside the packages.
   that raises the workload set with it.
 - **Following Visual Studio.** The maintainer keeps Visual Studio at its latest, and `global.json`,
   not Visual Studio, chooses the SDK: Visual Studio's own MSBuild builds with the SDK and workload
-  set `global.json` names when they are installed (seen 2026-12-12, Visual Studio 18.12.1 building
+  set `global.json` names when they are installed (seen with Visual Studio 18.12.1 building
   all four platforms on an SDK it had not installed). The maintainer updates Visual Studio and
   installs and uninstalls SDKs, by hand, with Microsoft's installer from the .NET download page;
   Claude names the version and where to get it, runs no install script, and neither installs nor
   uninstalls one, nor raises its own rights to. When Visual Studio is updated:
   1. The SDK `global.json` names is installed on its own first, because the update may take its
-     band away (one took a whole major version away in 2026-11). A patch within the same band needs
-     none of this: `latestPatch` rolls forward to it.
+     band away (Visual Studio 18.12.0 took a whole major version away). A patch within the same
+     band needs none of this: `latestPatch` rolls forward to it.
   2. Visual Studio is updated.
   3. While a newer SDK is out and `global.json` still names the one before it, that is all: the
      repository does not follow Visual Studio. Moving onto the latest SDK is a decision of its own,
@@ -68,16 +68,20 @@ change outside the packages.
      Studio brings another SDK or workload set, or a runner image brings another Xcode.
 
   Which iOS and Mac Catalyst packs a band carries for the .NET before its own is written down
-  nowhere as a policy; it is only what has been seen, so read it again before relying on it. On
-  2026-12-12 the latest SDK's band (11.0.1xx) listed for .NET 10 only the pack .NET 10 first
-  shipped with (`net10.0_26.0`, asking for Xcode 26.0), while .NET 10's own band (10.0.4xx) carried
-  newer ones (up to `net10.0_27.2`); Android's 11.0.1xx band carried .NET 10's current pack. Seen
-  by reading each band's `sdk-manifests/<band>/microsoft.net.sdk.ios/<version>/WorkloadManifest.json`
-  (and `microsoft.net.sdk.maccatalyst`, `microsoft.net.sdk.android`) under the SDK's folder, for
-  the packs it lists for the previous .NET. An application takes the newest of them and a library
-  the first, and the Xcode a pack asks for is `_RecommendedXcodeVersion` in its
-  `targets/Microsoft.iOS.Sdk.Versions.props` (`Microsoft.MacCatalyst.Sdk.Versions.props` for Mac
-  Catalyst), or the property that value names.
+  nowhere as a policy; it is only what has been seen, so read it again before relying on it. In
+  workload set 11.0.100.1, of the latest SDK's band (11.0.1xx), the iOS manifest 27.2.11039 listed
+  for .NET 10 only the pack .NET 10 first shipped with (`net10.0_26.0`, asking for Xcode 26.0),
+  while set 10.0.404, of .NET 10's own band (10.0.4xx), carried newer ones in its iOS manifest
+  27.2.10000 (up to `net10.0_27.2`). Android's manifest 37.2.31 in set 11.0.100.1 carried the same
+  .NET 10 pack as set 10.0.404 (`Microsoft.Android.Sdk.net10` 36.1.118). Seen by reading each
+  set's `sdk-manifests/<band>/workloadsets/<set>/microsoft.net.workloads.workloadset.json` under
+  the SDK's folder, which names each manifest's version and the folder it is in
+  (`"Microsoft.NET.Sdk.iOS": "27.2.10000/10.0.100"` is in `sdk-manifests/10.0.100`, not `10.0.400`),
+  and then that manifest's `microsoft.net.sdk.ios/<version>/WorkloadManifest.json` (and
+  `microsoft.net.sdk.maccatalyst`, `microsoft.net.sdk.android`), for the packs it lists for the
+  previous .NET. An application takes the newest of them and a library the first, and the Xcode a
+  pack asks for is `_RecommendedXcodeVersion` in its `targets/Microsoft.iOS.Sdk.Versions.props`
+  (`Microsoft.MacCatalyst.Sdk.Versions.props` for Mac Catalyst), or the property that value names.
 - **The .NET MAUI workloads.** `global.json` pins a workload set (`workloadVersion`), so CI and
   every machine build against the same Android, iOS, Mac Catalyst and Windows packs, whatever
   Visual Studio last installed. A machine without that set stops every build in this repository
