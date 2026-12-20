@@ -17,6 +17,13 @@
     Route="home"
     ContentTemplate="{DataTemplate pages:HomePage}" />
 
+  <!-- A trial on a try/ branch only. -->
+  <ShellContent
+    AutomationId="DisplayFieldMenuItem"
+    Title="Display field (try)"
+    Route="displayfield"
+    ContentTemplate="{DataTemplate pages:DisplayFieldPage}" />
+
   <ShellContent
     AutomationId="TapMenuItem"
     Title="SmrTapBehavior"

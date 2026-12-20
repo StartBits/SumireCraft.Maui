@@ -1,0 +1,99 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SumireCraft.Maui.Sample.Pages.DisplayFieldPage"
+             Title="Display field (try)">
+
+  <!-- A trial, on a try/ branch only: a display drawn with .NET MAUI's own views, over a plain
+       picker kept out of sight, which a tap on the display opens through IsOpen. What is looked at
+       is whether the picker opens on each platform, and where. -->
+  <ScrollView>
+    <VerticalStackLayout
+      Padding="24"
+      Spacing="12">
+
+      <Label
+        AutomationId="DisplayFieldPageTitle"
+        Text="Display field (try)"
+        Style="{StaticResource Headline}"
+        HorizontalTextAlignment="Start" />
+
+      <HorizontalStackLayout Spacing="8">
+        <Switch x:Name="ShowPickers" Toggled="OnShowPickersToggled" />
+        <Label Text="Show the hidden pickers" VerticalOptions="Center" />
+      </HorizontalStackLayout>
+
+      <!-- Each display sits over its picker, in the same cell and at the same size, so that a
+           picker that opens where it stands opens at the display. -->
+      <Grid HeightRequest="48">
+        <DatePicker x:Name="HiddenDatePicker" Opacity="0" />
+        <Label
+          x:Name="DateDisplay"
+          AutomationId="DateDisplay"
+          Text="Tap to pick a date"
+          Padding="12,0"
+          BackgroundColor="#EDE7FB"
+          TextColor="Black"
+          VerticalTextAlignment="Center">
+          <Label.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnDateDisplayTapped" />
+          </Label.GestureRecognizers>
+        </Label>
+      </Grid>
+      <Label x:Name="DateStatus" AutomationId="DateStatus" Text="closed" />
+
+      <Grid HeightRequest="48">
+        <TimePicker x:Name="HiddenTimePicker" Opacity="0" />
+        <Label
+          x:Name="TimeDisplay"
+          AutomationId="TimeDisplay"
+          Text="Tap to pick a time"
+          Padding="12,0"
+          BackgroundColor="#EDE7FB"
+          TextColor="Black"
+          VerticalTextAlignment="Center">
+          <Label.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnTimeDisplayTapped" />
+          </Label.GestureRecognizers>
+        </Label>
+      </Grid>
+      <Label x:Name="TimeStatus" AutomationId="TimeStatus" Text="closed" />
+
+      <!-- On iOS and Mac Catalyst, the same time in the inline style, to set beside the wheels
+           above. Elsewhere it opens the same hidden picker as the time display. -->
+      <Label
+        x:Name="TimeInlineDisplay"
+        AutomationId="TimeInlineDisplay"
+        Text="Tap to pick a time (inline)"
+        HeightRequest="48"
+        Padding="12,0"
+        BackgroundColor="#EDE7FB"
+        TextColor="Black"
+        VerticalTextAlignment="Center">
+        <Label.GestureRecognizers>
+          <TapGestureRecognizer Tapped="OnTimeInlineDisplayTapped" />
+        </Label.GestureRecognizers>
+      </Label>
+      <Label x:Name="TimeInlineStatus" AutomationId="TimeInlineStatus" Text="closed" />
+
+      <Grid HeightRequest="48">
+        <Picker x:Name="HiddenPicker" Opacity="0" />
+        <Label
+          x:Name="ItemDisplay"
+          AutomationId="ItemDisplay"
+          Text="Tap to pick an item"
+          Padding="12,0"
+          BackgroundColor="#EDE7FB"
+          TextColor="Black"
+          VerticalTextAlignment="Center">
+          <Label.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnItemDisplayTapped" />
+          </Label.GestureRecognizers>
+        </Label>
+      </Grid>
+      <Label x:Name="ItemStatus" AutomationId="ItemStatus" Text="closed" />
+
+    </VerticalStackLayout>
+  </ScrollView>
+
+</ContentPage>
