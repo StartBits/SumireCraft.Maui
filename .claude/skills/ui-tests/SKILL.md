@@ -40,11 +40,11 @@ on either port after it. A session started some other way -- by hand, from anoth
 both, or the ports stay open for as long as its agent lives. During a run,
 `Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows
 them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over standard
-input and output (WinCore 4.1.5).
+input and output (WinCore 6.2.2).
 
 On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
 -- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no
-`--allow-insecure` needed, as the driver before it required (WinCore 4.1.5). So whoever reaches
+`--allow-insecure` needed, as the driver before it required (WinCore 6.2.2). So whoever reaches
 the port runs commands as the maintainer. A test calls no driver extension beyond `windows: scroll`
 and `macos: click` without the maintainer's word, and never sets `prerun` or `postrun`.
 
@@ -232,7 +232,7 @@ adding a line. Where the platforms differ, the difference goes in `SampleUi` if 
 sample is reached, or in that platform's class if only that platform can run the test -- never in
 an `if` inside a test.
 
-The Windows driver applies no implicit wait at all (WinCore 4.1.5): it searches once and answers at
+The Windows driver applies no implicit wait at all (WinCore 6.2.2): it searches once and answers at
 once that something still on its way -- a page sliding in, an alert -- does not exist. So a test
 finds an element with `SampleUi.Find`, or `Find` for an `AutomationId`, which searches again until
 `SampleAppFixture.Patience` runs out, and never with `Driver.FindElement`. The other drivers wait
@@ -403,11 +403,11 @@ fails without it. Changing a version is the `keeping-current` skill.
 
 Windows needs nothing more. The WinCore driver drives UI Automation through the
 `WincoreServer.exe` its package ships, ready built, and declares no install script of its own
-(WinCore 4.1.5). The one `ignore-scripts` skips there is that of `koffi`, which it depends on;
+(WinCore 6.2.2). The one `ignore-scripts` skips there is that of `koffi`, which it depends on;
 `koffi` loads the ready-built `@koromix/koffi-win32-x64` instead, and the Windows tests pass
 without the script. WinAppDriver, which the driver before WinCore needed, is not used any longer;
 the maintainer may uninstall it. Developer mode, which WinAppDriver needed, is not needed either:
-the Windows tests pass with it switched off (WinCore 4.1.5, the sample built unpackaged).
+the Windows tests pass with it switched off (WinCore 6.2.2, the sample built unpackaged).
 
 The Mac needs nothing more, either. The XCUITest driver bundles three packages with install scripts
 that `ignore-scripts` skips -- `@appium/coresim`, `@appium/media-proxy` and `appium-ios-tuntap` --
@@ -417,14 +417,21 @@ says so as it starts; the other three load.
 
 Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the Appium server is started
 from** -- the driver shells out to `java` and to the SDK's own tools, and says so plainly when
-either is missing.
+either is missing. Every Android test then fails as its session starts. A Visual Studio update can
+do that by itself: it replaced the JDK it had installed with a newer one, in a folder named after
+the new version, and left `JAVA_HOME` on the folder that was gone (21.0.8 to 21.0.13.1). Until the
+maintainer has set the variable again, give the new folder to Appium alone, as `$env:JAVA_HOME` in
+the command that starts it.
 
 Two things WinCore can do bring programs from outside `tools/appium/` onto the machine, which no
 lockfile watches: recording the screen downloads the latest `ffmpeg.exe` from a third party's
 GitHub releases, unpinned and unchecked, and a WebView context downloads `chromedriver` or
-`msedgedriver`, from a URL the session may choose. The tests use neither. Using one is the
-maintainer's word, and then with `ffmpegExecutablePath` or `chromedriverExecutablePath` pointing at
-a file whose origin has been checked.
+`msedgedriver`, from a URL the session may choose. The driver refuses one from such a URL when it
+does not know its checksum, but the environment Appium starts in can name a URL it trusts without
+asking (`WINCORE_CHROMEDRIVER_CDN_URL`, `WINCORE_EDGEDRIVER_CDN_URL`; read in WinCore 6.2.2's
+code). The tests use neither. Using one is the maintainer's word, and then with
+`ffmpegExecutablePath` or `chromedriverExecutablePath` pointing at a file whose origin has been
+checked.
 
 Appium keeps a list of the drivers it found in `tools/appium/node_modules/.cache/appium/`. After a
 driver is replaced, as WinCore replaced the old Windows driver, Appium goes on trying to load the

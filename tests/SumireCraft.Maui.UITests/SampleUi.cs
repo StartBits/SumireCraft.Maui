@@ -22,7 +22,7 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// </summary>
     /// <remarks>
     /// The Windows driver searches once and answers at once, whatever implicit wait it was given
-    /// (WinCore 4.1.5), so a page still on its way is not found. The other drivers wait for
+    /// (WinCore 6.2.2), so a page still on its way is not found. The other drivers wait for
     /// themselves, and then this searches only once.
     /// </remarks>
     public AppiumElement Find(By locator)
@@ -283,10 +283,14 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
             new Dictionary<string, object>
             {
                 ["elementId"] = Find(scroller).Id,
-                ["deltaY"] = clicks,
+                // The driver counts as the web does, downwards, and in the units Windows gives a
+                // wheel, 120 to a click (WinCore 6.2.2).
+                ["deltaY"] = -120 * clicks,
             });
 
-        Thread.Sleep(200);
+        // The driver answers at once, while the page is still gliding: for up to 270 ms, three
+        // clicks down or sixty up, on the maintainer's PC (WinCore 6.2.2).
+        Thread.Sleep(500);
     }
 }
 
