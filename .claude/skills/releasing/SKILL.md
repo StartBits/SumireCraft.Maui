@@ -45,11 +45,14 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
    both, since the merge publishes. The tests pass over `bin/Release` unless the build is named in
    `SUMIRE_SAMPLE_*` (the `consumer-build` skill). Those two run on Windows and Android. iOS and
    Mac Catalyst run on the Mac, in both as well, only when the release holds a change that could
-   behave differently there; Consumer there takes the packages packed on Windows (*Consumer on the
-   Mac* in the `consumer-build` skill). Windows and Android show nothing of the packages' iOS and
-   Mac Catalyst parts, so a release that skips the Mac publishes those without a Consumer run.
-   Debug is run on all four platforms by `ui-tests.yml`, on the pull request into `main` below,
-   once it is out of draft; it is not a required check, so read its result before the merge.
+   behave differently there, or one to how the packages are made: `build/` (the version numbers in
+   `Version.props` alone do not count), a project file or a `Directory.Build.*` in `src/`, the root
+   `Directory.*.props`, `global.json`. Consumer there takes the packages packed on Windows
+   (*Consumer on the Mac* in the `consumer-build` skill). Windows and Android show nothing of the
+   packages' iOS and Mac Catalyst parts, so a release that skips the Mac publishes those without a
+   Consumer run. Debug is run on all four platforms by `ui-tests.yml`, on the pull request into
+   `main` below, once it is out of draft; it is not a required check, so read its result before the
+   merge.
 
    Then date the section
    (`## [1.1.0] - 2027-04-15`), the day the pull request is opened: the merge day
