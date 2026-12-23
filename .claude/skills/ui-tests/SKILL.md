@@ -33,14 +33,15 @@ simulator, listens on `*:8100`, every network the Mac is on, whatever Appium's a
 the session says otherwise (XCUITest 13.8.4, iOS 27.0 simulator), and whoever reaches it drives
 the simulator. So `IosSampleApp` sets `wdaBindingIP` to `127.0.0.1`, which the driver hands to
 the agent as `USE_IP`: the agent then listens on `127.0.0.1:8100`, and its screen stream on
-`127.0.0.1:9100`. The driver reuses an agent already running, whatever address it listens on,
-and leaves it running when the session ends, so `IosSampleApp` sets `useNewWDA` as well: an agent
-left on `*:8100` by an earlier session was stopped as the run began, and nothing was listening
-on either port after it. A session started some other way -- by hand, from another tool -- sets
-both, or the ports stay open for as long as its agent lives. During a run,
-`Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac shows
-them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over standard
-input and output (WinCore 6.2.2).
+`127.0.0.1:9100` (seen again with XCUITest 13.10.1 on an iOS 27.2 simulator; what an agent told no
+address does was not measured again). The driver reuses an agent already running, whatever
+address it listens on, and leaves it running when the session ends, so `IosSampleApp` sets
+`useNewWDA` as well: an agent left on `*:8100` by an earlier session was stopped as the run began,
+and nothing was listening on either port after it. A session started some other way -- by hand,
+from another tool -- sets both, or the ports stay open for as long as its agent lives. During a
+run, `Get-NetTCPConnection -State Listen` on Windows or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac
+shows them. WinCore opens none: Appium starts its `WincoreServer.exe` and talks to it over
+standard input and output (WinCore 6.2.2).
 
 On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
 -- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no
@@ -134,9 +135,10 @@ is waited on two minutes at a time, three times in all: `simctl bootstatus` once
 ten minutes with the window gone. On Android, error dialogs are switched off as soon as the
 emulator has booted, while the sample is still building: the launcher once stopped answering during
 the build, and its "isn't responding" dialog covered every test. On a macOS runner Mac Catalyst
-needs `automationmodetool` alone, not the Accessibility permission (macos-15). The runner's screen
-is one pixel to the point, so a test that reads pixels counts how much of a line's colour a column
-holds (`InputBorderTests.Ink`) rather than how many rows it takes.
+needs `automationmodetool` alone, not the Accessibility permission (macos-15, and xcode-27 on
+macOS 27.0.1). The runner's screen is one pixel to the point, so a test that reads pixels counts
+how much of a line's colour a column holds (`InputBorderTests.Ink`) rather than how many rows it
+takes.
 
 The tests drive whichever build is **newest**, looking in `bin/Debug` and `bin/Consumer` and
 ignoring `bin/Release`. So building one configuration and then testing is enough, but building two
@@ -167,8 +169,8 @@ An agent left over from an earlier run can also accept the next session and neve
 run sits for four minutes per session ("timeout of 240000ms exceeded" in Appium's log) and every
 test fails. So stop it, and any sample still open, before each Mac Catalyst run
 (`pkill -f WebDriverAgentRunner; pkill -f 'SumireCraft.Maui.Sample.app/'`; macOS 27.2, Mac2
-4.5.1; the steps were run with 5.2.1 too). The second matches the application alone, not a
-`dotnet build` of the sample's project.
+4.5.1; the steps were run with 5.2.1 too, and with 5.3.2 on macOS 27.3). The second matches the
+application alone, not a `dotnet build` of the sample's project.
 
 Stop them after every run that includes Mac Catalyst as well -- the iOS and Mac Catalyst run above
 is one -- whether it passed, failed or was cut short: while the agent lives, the Mac stays under
@@ -412,8 +414,9 @@ the Windows tests pass with it switched off (WinCore 6.2.2, the sample built unp
 The Mac needs nothing more, either. The XCUITest driver bundles three packages with install scripts
 that `ignore-scripts` skips -- `@appium/coresim`, `@appium/media-proxy` and `appium-ios-tuntap` --
 and the iOS and Mac Catalyst tests pass without them (XCUITest 13.8.4, Mac2 5.2.1, macOS 27.2,
-Xcode 27.1). On the Mac the WinCore driver fails to load, looking for `user32.dll`, and Appium
-says so as it starts; the other three load.
+Xcode 27.1; again with Appium 4.1.0, XCUITest 13.10.1, Mac2 5.3.2, macOS 27.3 and Xcode 27.2). On
+the Mac the WinCore driver fails to load, looking for `user32.dll`, and Appium says so as it
+starts; the other three load.
 
 Android needs `JAVA_HOME` and `ANDROID_HOME` set **in the environment the Appium server is started
 from** -- the driver shells out to `java` and to the SDK's own tools, and says so plainly when
@@ -446,16 +449,24 @@ back is below).
 What follows needs `sudo` or changes the whole machine. The maintainer does it by hand; Claude
 names the command and does not run it.
 
-- Mac Catalyst needs `sudo automationmodetool enable-automationmode-without-authentication`, and
-  the app running the tests (the terminal or VS Code) allowed under Privacy & Security,
-  Accessibility. Both let anything running in that app drive other applications' UI -- Claude Code
-  included, when it runs in that app, and so its own permission prompts and System Settings too.
-  So they are switched on for a test run and off again afterwards, by
-  `sudo automationmodetool disable-automationmode-without-authentication` and by removing the app
-  from that list; or given to a terminal Claude Code does not run in, which then runs the tests.
-  While they are on, Claude drives the sample alone: no `osascript` or System Events, and no
+- Mac Catalyst needs `automationmodetool enable-automationmode-without-authentication`, and
+  nothing more: every Mac Catalyst test passed without the Accessibility permission (macOS 27.3,
+  Mac2 5.3.2), as on the runners. On macOS 27.3 it is run without `sudo`, which it refuses there
+  ("must not be run as root or via sudo"); the runners, on macOS 27.0.1, still run it with
+  `sudo`. It is switched off again by
+  `automationmodetool disable-automationmode-without-authentication`, also without `sudo` on
+  27.3, and `automationmodetool` alone says which it is ("This device requires user
+  authentication to enable Automation Mode" once it is off).
+  The setting is the whole Mac's, not one app's: while it is on, any process of the logged-in
+  user can start driving other applications' UI without being asked -- Claude Code included,
+  wherever it runs, and so its own permission prompts and System Settings too. So it is on for a
+  test run alone, and off straight after. The maintainer may run the tests from a terminal of
+  their own, such as Terminal.app, or Claude may run them in the background as above; either way,
+  while it is on, Claude drives the sample alone: no `osascript` or System Events, and no
   `macos: click` outside the sample's window. When the run is over, Claude reminds the maintainer
-  to switch them off.
+  to switch it off and to check with `automationmodetool` that it is. If a test is ever found to
+  need another permission, Claude names it to the maintainer with what it allows and why, and
+  nothing broader is given.
 - When `xcode-select -p` names anything but the Xcode, put it back:
   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`, from inside the
