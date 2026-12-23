@@ -1,3 +1,4 @@
+using System.Drawing;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.iOS;
@@ -403,6 +404,16 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
     private static readonly By KeyboardDone = By.XPath(
         "//XCUIElementTypeToolbar[following::XCUIElementTypeKeyboard]/XCUIElementTypeButton");
 
+    // Built in Release, the sample shows the done button but leaves it out of the tree, toolbar and
+    // all still there (.NET MAUI 10, iOS 27.2 simulator); a Debug build lists it. The page has a
+    // toolbar the size of the window as well, which this finds too.
+    private static readonly By KeyboardToolbars = By.XPath(
+        "//XCUIElementTypeToolbar[following::XCUIElementTypeKeyboard]");
+
+    // How far in from the toolbar's trailing edge the middle of the done button is drawn: 362 of
+    // 402 points on an iPhone 17, where a Debug build reports the button.
+    private const int DoneInset = 40;
+
     // The keyboard covers the lower half of the page, and anything under it cannot be tapped.
     // The driver's own way of hiding it looks for a key to press, and a numeric keyboard has none:
     // it answers "Did not know how to dismiss the keyboard". .NET MAUI puts a toolbar with a done
@@ -428,7 +439,8 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
                 return;
             }
 
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+            var start = DateTime.UtcNow;
+            var deadline = start + TimeSpan.FromSeconds(5);
 
             do
             {
@@ -437,7 +449,7 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
                     throw new InvalidOperationException("The keyboard could not be put away, and it covers the page.");
                 }
 
-                PressDone();
+                PressDone(mayHide: DateTime.UtcNow - start > TimeSpan.FromSeconds(2));
             }
             while (!GoneWithin(TimeSpan.FromSeconds(1)));
         }
@@ -511,15 +523,27 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         return true;
     }
 
-    private void PressDone()
+    // A keyboard that has just come up may not have its toolbar in the tree yet, and the driver's
+    // own way of hiding it, the last resort, cannot hide a numeric one and took long enough failing
+    // to use up the five seconds. So for the first two seconds a keyboard without a toolbar is
+    // waited on rather than hidden.
+    private void PressDone(bool mayHide)
     {
         try
         {
             if (Driver.FindElements(KeyboardDone).FirstOrDefault() is { } done)
             {
                 done.Click();
+                return;
             }
-            else
+
+            // A toolbar not yet in place is left alone: it is asked about again after the next second.
+            var toolbar = KeyboardToolbar();
+            if (toolbar is { InPlace: true, Bounds: var bounds })
+            {
+                TapAt(bounds.Right - DoneInset, bounds.Top + (bounds.Height / 2));
+            }
+            else if (toolbar is null && mayHide)
             {
                 (Driver as IOSDriver)?.HideKeyboard();
             }
@@ -528,6 +552,50 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
         {
             // The keyboard is asked about again, and the attempt repeated, until time runs out.
         }
+    }
+
+    // The keyboard's toolbar is the one shorter than the keyboard: on an iPhone 17, 44 points tall
+    // above a keyboard of 227 or more. The window's own toolbar is not, and tapping where its done
+    // button would be puts the tap in the middle of the page.
+    //
+    // It is in place once the whole keyboard is on the screen and the toolbar ends above it: 17
+    // points above a numeric keyboard, 45 above a text one, past its suggestions. While the keyboard
+    // slides in, it is already in the tree below the screen's edge, its toolbar reported near the
+    // bottom (830 of 874 points), and a tap there lands on whatever lies under it; so the toolbar is
+    // pressed only in place, and otherwise asked about again.
+    private (Rectangle Bounds, bool InPlace)? KeyboardToolbar()
+    {
+        if (Driver.FindElements(Keyboard).FirstOrDefault() is not { } keyboard)
+        {
+            return null;
+        }
+
+        var keyboardBounds = new Rectangle(keyboard.Location, keyboard.Size);
+        var onScreen = keyboardBounds.Bottom <= Driver.Manage().Window.Size.Height;
+
+        foreach (var toolbar in Driver.FindElements(KeyboardToolbars))
+        {
+            var bounds = new Rectangle(toolbar.Location, toolbar.Size);
+            if (bounds.Height < keyboardBounds.Height)
+            {
+                return (bounds, onScreen && bounds.Bottom <= keyboardBounds.Top);
+            }
+        }
+
+        return null;
+    }
+
+    // A finger put down and lifted where the done button is drawn: W3C actions, as BringIntoView's
+    // drag is, rather than a driver extension.
+    private void TapAt(int x, int y)
+    {
+        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
+        var tap = new ActionSequence(finger);
+        tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
+        tap.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        tap.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        tap.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        Driver.PerformActions([tap]);
     }
 }
 

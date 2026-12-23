@@ -338,6 +338,16 @@ then written from what Android showed and from how the platforms differ, and CI 
   to five seconds. Once it has left the tree, the keyboard is still sliding away, and a tap then
   went nowhere, so the method waits again (`Waits.KeyboardSettle`, half a second here, a second on
   the runners).
+- iOS, built in Release: the done button is drawn but left out of the tree, while its toolbar is
+  still there (.NET MAUI 10, iOS 27.2 simulator); a Debug build lists it. Every test that typed
+  into an entry failed on the keyboard, 28 of them. `IosUi.PressDone` then taps the toolbar where
+  the button is drawn, 40 points in from its trailing edge, with W3C actions -- but only once the
+  whole keyboard is on the screen and the toolbar above it. While the keyboard slides in, the
+  toolbar is reported near the bottom of the screen, and a tap there lands on the page; just after
+  the keyboard comes up, the toolbar may not be in the tree at all, and the driver's own way of
+  hiding the keyboard, tried then, failed slowly enough to use up the five seconds. A new device,
+  iOS or .NET MAUI may draw the button elsewhere: if a Release run fails on the keyboard again,
+  compare `Driver.PageSource` from a Debug build and move the inset.
 - Android: the session asks for no on-screen keyboard (`hideKeyboard`, in `AndroidSampleApp`): the
   driver switches to an input method that shows nothing, and back when the session ends, and typing
   still reaches the boxes. Putting a keyboard away was what went wrong: the driver's own way presses
