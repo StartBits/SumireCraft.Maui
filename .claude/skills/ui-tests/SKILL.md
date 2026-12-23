@@ -455,7 +455,8 @@ names the command and does not run it.
   ("must not be run as root or via sudo"); the runners, on macOS 27.0.1, still run it with
   `sudo`. It is switched off again by
   `automationmodetool disable-automationmode-without-authentication`, also without `sudo` on
-  27.3, and `automationmodetool` alone says which it is ("This device requires user
+  27.3. On 27.3 both open a dialog asking for an administrator's password, so the maintainer runs
+  them at the Mac, and `automationmodetool` alone says which it is ("This device requires user
   authentication to enable Automation Mode" once it is off).
   The setting is the whole Mac's, not one app's: while it is on, any process of the logged-in
   user can start driving other applications' UI without being asked -- Claude Code included,
