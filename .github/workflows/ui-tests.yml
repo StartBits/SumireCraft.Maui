@@ -283,9 +283,8 @@ jobs:
 
       # The Mac2 driver's agent drives other applications through XCTest, which asks for
       # automation mode. On the maintainer's Mac that is switched on and off by hand around a run
-      # (the ui-tests skill); this Mac is thrown away with the job. The Accessibility permission
-      # the skill names as well is not given here, and the tests ran without it (macos-15,
-      # run 48273857783).
+      # (the ui-tests skill); this Mac is thrown away with the job. `sudo` works on this image's
+      # macOS (27.0.1); macOS 27.3 refuses it and asks for a password in a dialog instead.
       - name: Allow UI automation
         run: sudo automationmodetool enable-automationmode-without-authentication
 
