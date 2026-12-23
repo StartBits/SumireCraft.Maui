@@ -51,7 +51,8 @@
       "Bash(gh pr diff*)",
       "PowerShell(git *pull/*)",
       "PowerShell(git *FETCH_HEAD*)",
-      "PowerShell(gh pr diff*)"
+      "PowerShell(gh pr diff*)",
+      "Bash(*automationmodetool*)"
     ],
     "deny": [
       "Bash(gh pr*checkout*)",
