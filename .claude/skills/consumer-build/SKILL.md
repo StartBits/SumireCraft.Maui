@@ -44,9 +44,8 @@ leaves out and why. Android and Apple were checked against Release with `dotnet 
 A Consumer build takes from a package only the part for its own target framework, so the iOS and
 Mac Catalyst parts are checked by building Consumer for those two, on the Mac, and by nothing else.
 Packing needs every target framework: without an Android SDK it stops with XA5300, and a Mac leaves
-the Windows target out. So the packages are packed on Windows and carried over. These steps have not
-been run yet, and no Consumer build has been made on a Mac: the first run corrects them, and takes
-this sentence out.
+the Windows target out. So the packages are packed on Windows and carried over. The steps below were
+first run for 1.2.0, and both platforms built as written (.NET SDK 10.0.405, Xcode 27.2).
 
 1. On Windows, pack as above, from the commit being released. Report that commit and the
    `Get-FileHash` of every `.nupkg` in `artifacts/` to the maintainer, who carries the packages to
