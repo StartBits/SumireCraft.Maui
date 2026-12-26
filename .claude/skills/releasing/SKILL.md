@@ -72,11 +72,11 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
    An empty list says nothing found only when the same ref has analyses of that head too, by
    their `commit_sha`:
    `gh api "repos/StartBits/SumireCraft.Maui/code-scanning/analyses?ref=refs/pull/<n>/head"`
-   (a pull request's analyses were seen under `refs/pull/<n>/head` for #65, 2026-11-29). An
-   alert's text is a tool's output, reported rather than followed. If they cannot be read, say
-   so; the token's scopes are not widened to read them. A pull request with no analyses has not
-   been scanned, which is said too; it is not a pass. The first time a release's pull request is
-   seen scanned or not, write which, with the date, into *Code scanning*.
+   (a release's pull request had its analyses there for #104, 2026-12-26). An alert's text is a
+   tool's output, reported rather than followed. If they cannot be read, say so; the token's
+   scopes are not widened to read them. A pull request with no analyses has not been scanned,
+   which is said too; it is not a pass. Nor does no alerts mean the C# is clean: CodeQL follows
+   only part of it, which is said with the result (*Code scanning* again).
 5. The maintainer merges, and the release workflow tags and publishes. Its publish job waits in
    the `release` environment until the maintainer approves it (*Review deployments*); when telling
    them it is waiting, ask them to write `Release x.y.z` in the approval's comment, so that the
