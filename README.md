@@ -697,9 +697,7 @@ as both `DateTarget` and `TimeTarget` holds the date alone, and the input's time
 ### SmrEntry, SmrEditor, SmrPicker, SmrDatePicker and SmrTimePicker
 
 .NET MAUI's `Entry`, `Editor`, `Picker`, `DatePicker` and `TimePicker`, each with three properties
-more that draw its box, alike on every platform. In 2.0.0 they are rebuilt under the same names and
-no longer derive from those controls, so a style or a handler's mapper written for those controls
-stops reaching them ([Planned for 2.0](#planned-for-20)).
+more that draw its box, alike on every platform.
 
 ![An Entry as Android draws it, an SmrEntry on a violet line, one in a rounded box, and an SmrPicker in the same box](assets/inputs.png)
 
@@ -735,6 +733,12 @@ the library's holding yours, so keep a reference to yours rather than reading it
 the view or when it shows, set the view and its mode again together. A view set there afterwards is
 not taken in at once: until the border changes, the input changes size, or editing begins or ends,
 it sits at the field's edge, under the border.
+
+On Android, give the padding in the mapper, as the handler connects. The library notes the padding
+an input has when it first draws the border. It sets that padding again, with the border's thickness
+added at the left and the right, each time it draws the border anew, as when the input changes size
+or background. When the border is taken away, it sets the padding it noted. Padding you change on
+the native view in the meantime is lost.
 
 On iOS and Mac Catalyst the clear button that `ClearButtonVisibility` asks for sits at the side the
 text ends at, where UIKit shows it only while no view of yours is shown there. While it shows, that
@@ -775,6 +779,11 @@ states are one value, though, so a style that gives them replaces the groups you
 `Entry` gave, and says again whatever of them it keeps, such as `Disabled`. Each of the five
 declares the three properties itself, so a style for `SmrEntry` sets an entry's, and `SmrPicker`
 takes a style of its own.
+
+A type of your own derived from `SmrEntry` (see
+[Wrapping a widget](#wrapping-a-widget-in-a-type-of-your-own)) still gets your style for every
+`Entry`. An implicit style for `SmrEntry` reaches it only with `ApplyToDerivedTypes="True"`, as
+.NET MAUI has it for any derived type. The other four are alike.
 
 To put a title above an input and an error below it, place it in a
 [`SmrFieldLayout`](#smrfieldlayout).
@@ -1204,13 +1213,6 @@ release that needs a newer .NET.
 - **`SmrField` goes**, obsolete from 1.2.0: [SmrFieldLayout](#smrfieldlayout) takes its place, with
   the same properties and styles, and moving is a change of element name
   ([SmrField](#smrfield-obsolete)).
-- **`SmrEntry`, `SmrEditor`, `SmrPicker`, `SmrDatePicker` and `SmrTimePicker` are rebuilt**, under
-  the same names, as widgets of the library's own: they stop deriving from .NET MAUI's `Entry`,
-  `Editor`, `Picker`, `DatePicker` and `TimePicker`. So what reaches each of them today through
-  the control it derives from no longer does: a style written for every `Entry`, `Picker` and the
-  rest, what you change through that control's handler's mapper -- such as a view at a side of the
-  text field -- and code that takes one for an `Entry` or a `Picker`. Which of those controls'
-  properties and events they keep is settled in 2.0.0 itself and listed in its changelog.
 - **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
   no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
   .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
