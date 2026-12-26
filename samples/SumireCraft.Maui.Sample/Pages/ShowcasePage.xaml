@@ -6,7 +6,9 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.ShowcasePage"
+             x:DataType="pages:ShowcasePageViewModel"
              Title="Showcase">
 
   <ContentPage.Resources>
@@ -118,16 +120,16 @@
       <!-- Fields: a title above each entry, a mark after a required one's, and an error below. The
            title's indent and the mark's colour come from SmrStyles.xaml, as on the field page. -->
       <VerticalStackLayout AutomationId="ShowcaseFields" Spacing="4">
-        <Label Text="SmrField" Style="{StaticResource Caption}" />
-        <smr:SmrField Title="Name" IsRequired="True">
+        <Label Text="SmrFieldLayout" Style="{StaticResource Caption}" />
+        <smr:SmrFieldLayout Title="Name" IsRequired="True">
           <Entry Text="Ada Lovelace" />
-        </smr:SmrField>
-        <smr:SmrField
+        </smr:SmrFieldLayout>
+        <smr:SmrFieldLayout
           Title="Email"
           IsRequired="True"
           ErrorText="Enter an address such as name@example.com.">
           <Entry Text="ada@" />
-        </smr:SmrField>
+        </smr:SmrFieldLayout>
       </VerticalStackLayout>
 
       <!-- The same entry as the platform draws it, on a line and in a rounded box, and a picker

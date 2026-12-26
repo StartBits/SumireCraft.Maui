@@ -1,6 +1,10 @@
 using System.Runtime.CompilerServices;
 using SumireCraft.Maui.Controls;
 
+// SmrField is SumireCraft's own, obsolete for applications but tested until 2.0 removes it. Nothing
+// else this file uses is obsolete, so the pragma hides no one else's warning.
+#pragma warning disable CS0618
+
 namespace SumireCraft.Maui.UnitTests.Fields;
 
 // The error's colour follows the application's theme. Choosing one takes an Application, which
@@ -80,6 +84,24 @@ public sealed class SmrFieldThemeTests : IDisposable
         Assert.DoesNotContain("SmrFieldError", Error(field).StyleClass);
     }
 
+    // The default template's root gives its labels no classes until the field tells it which, so a
+    // theme that changes before then is remembered rather than shown.
+    [Fact]
+    public void TheThemeChangingBeforeTheClassesAreTold_IsShownWithThem()
+    {
+        var application = new Application { UserAppTheme = AppTheme.Light };
+        var layout = new FieldLayout();
+
+        application.UserAppTheme = AppTheme.Dark;
+
+        Assert.False(HasClasses(layout.ErrorLabel));
+
+        layout.UseClasses(null, null);
+
+        Assert.Contains(FieldLayout.ErrorDarkClass, layout.ErrorLabel.StyleClass);
+        Assert.DoesNotContain(FieldLayout.ErrorLightClass, layout.ErrorLabel.StyleClass);
+    }
+
     // The mark's style is found the way a dynamic resource is, as far out as App.xaml.
     [Fact]
     public void AStyleUnderTheMarksKeyInTheApplication_ReachesTheMark()
@@ -153,6 +175,8 @@ public sealed class SmrFieldThemeTests : IDisposable
 
         return (new WeakReference(field), new WeakReference(Assert.Single(((IVisualTreeElement)field).GetVisualChildren())));
     }
+
+    private static bool HasClasses(Label label) => label.StyleClass is { Count: > 0 };
 
     private static Label Error(SmrField field)
     {

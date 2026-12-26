@@ -87,7 +87,7 @@
     <Authors>StartBits</Authors>
     <Company>StartBits</Company>
     <RepositoryUrl>https://github.com/startbits/SumireCraft.Maui</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/startbits/SumireCraft.Maui</PackageProjectUrl>
+    <PackageProjectUrl>https://sumirecraft.startbits.com/</PackageProjectUrl>
 
     <Product>SumireCraft.Maui</Product>
     <Copyright>Copyright (c) $([System.DateTime]::UtcNow.Year) StartBits</Copyright>

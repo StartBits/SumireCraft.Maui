@@ -19,8 +19,13 @@
       "Edit(**/NuGet.Config)",
       "Edit(**/global.json)",
       "Edit(**/.editorconfig)",
+      "Edit(**/.globalconfig)",
       "Edit(/.gitattributes)",
       "Edit(/tools/**)",
+      "Edit(**/.appiumrc*)",
+      "Edit(**/appium.config.*)",
+      "Edit(**/.config/**)",
+      "Edit(**/package.json)",
       "Bash(git push)",
       "Bash(git push *)",
       "Bash(git -C * push*)",
@@ -46,7 +51,8 @@
       "Bash(gh pr diff*)",
       "PowerShell(git *pull/*)",
       "PowerShell(git *FETCH_HEAD*)",
-      "PowerShell(gh pr diff*)"
+      "PowerShell(gh pr diff*)",
+      "Bash(*automationmodetool*)"
     ],
     "deny": [
       "Bash(gh pr*checkout*)",

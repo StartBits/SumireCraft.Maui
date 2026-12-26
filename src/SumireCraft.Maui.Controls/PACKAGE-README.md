@@ -7,8 +7,10 @@ Fills the gaps .NET MAUI leaves to every application -- without taking a decisio
 - **SmrTapBehavior** -- a different command for one tap, a double tap, or five, read once when the
   tapping stops. For a view that does not answer taps itself, such as a label or an image; not
   for a `Button`.
-- **SmrField** -- a title above an input and its error below. The error's line is held so nothing
-  below jumps, and both labels are restyled from App.xaml through two style classes.
+- **SmrFieldLayout** -- a title above an input or beside it, and its error below. The error's line
+  is held so nothing below jumps, and both labels are restyled from App.xaml through two style
+  classes. It takes the place of **SmrField**, obsolete and to be removed in 2.0; moving from one to
+  the other is a change of element name.
 - **SmrEntry**, **SmrEditor**, **SmrPicker**, **SmrDatePicker** and **SmrTimePicker** -- .NET
   MAUI's inputs with a box you draw, alike on every platform: a line under the text, or a border all
   round with rounded corners, in the text's colour unless given one.
@@ -51,3 +53,5 @@ why -- is in the [README on GitHub](https://github.com/startbits/SumireCraft.Mau
 
 - [Changelog](https://github.com/startbits/SumireCraft.Maui/blob/main/CHANGELOG.md)
 - [Issues](https://github.com/startbits/SumireCraft.Maui/issues)
+- [Security policy](https://github.com/startbits/SumireCraft.Maui/blob/main/SECURITY.md) -- a
+  security problem is reported privately, not in an issue

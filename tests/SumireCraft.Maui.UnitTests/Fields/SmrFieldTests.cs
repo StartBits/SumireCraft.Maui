@@ -1,5 +1,9 @@
 using SumireCraft.Maui.Controls;
 
+// SmrField is SumireCraft's own, obsolete for applications but tested until 2.0 removes it. Nothing
+// else this file uses is obsolete, so the pragma hides no one else's warning.
+#pragma warning disable CS0618
+
 namespace SumireCraft.Maui.UnitTests.Fields;
 
 // What a field shows of its title and its error, how an application restyles them, and what it
@@ -7,6 +11,19 @@ namespace SumireCraft.Maui.UnitTests.Fields;
 public class SmrFieldTests
 {
     private static readonly Color LightError = Color.FromArgb("#B3261E");
+
+    // SmrField is obsolete with a warning, not an error, until 2.0 removes it, and says what replaces it.
+
+    [Fact]
+    public void SmrField_IsObsoleteWithAWarningPointingToSmrFieldLayout()
+    {
+        var obsolete = Assert.Single(typeof(SmrField).GetCustomAttributes(typeof(ObsoleteAttribute), inherit: false));
+        var attribute = Assert.IsType<ObsoleteAttribute>(obsolete);
+
+        Assert.False(attribute.IsError);
+        Assert.Null(attribute.DiagnosticId);
+        Assert.Contains(nameof(SmrFieldLayout), attribute.Message, StringComparison.Ordinal);
+    }
 
     // The error a field reports is whatever text it is given; it reads no validation of its own.
 

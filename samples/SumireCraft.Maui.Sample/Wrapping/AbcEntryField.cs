@@ -12,7 +12,7 @@ namespace SumireCraft.Maui.Sample.Wrapping;
 /// that is <see cref="Text"/>; a placeholder or a keyboard would be one more property each, passed on
 /// the same way.
 /// </remarks>
-public class AbcEntryField : SmrField
+public class AbcEntryField : SmrFieldLayout
 {
     /// <summary>
     /// Backs the <see cref="Text"/> property.

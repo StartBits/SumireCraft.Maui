@@ -35,10 +35,26 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
 3. If what goes in outgrows the number raised in step 1 -- a feature arriving in a release of
    fixes -- raise the number again before the pull request into `main`, and the section's heading
    and its link line with it, so that the heading still resolves.
-4. Run the UI tests on the release branch in Debug, then Release, then Consumer, every test green
-   in all three: CI does not run them, and the merge publishes. Those three run on Windows and
-   Android. iOS and Mac Catalyst run on the Mac only when the release holds a change that could
-   behave differently there. Then date the section
+4. Look at `tools/appium/` again first. Dependabot reads the lockfile on `main` alone, so what the
+   release branch changed in it is alerted on only once it is merged. Run
+   `npm audit --package-lock-only` in that folder, and raise Appium or a driver whose newer version
+   fixes what it reports, as the `keeping-current` skill says, in a pull request into the release
+   branch.
+
+   Then run the UI tests on the release branch in Release, then Consumer, every test green in
+   both, since the merge publishes. The tests pass over `bin/Release` unless the build is named in
+   `SUMIRE_SAMPLE_*` (the `consumer-build` skill). Those two run on Windows and Android. iOS and
+   Mac Catalyst run on the Mac, in both as well, only when the release holds a change that could
+   behave differently there, or one to how the packages are made: `build/` (the version numbers in
+   `Version.props` alone do not count), a project file or a `Directory.Build.*` in `src/`, the root
+   `Directory.*.props`, `global.json`. Consumer there takes the packages packed on Windows
+   (*Consumer on the Mac* in the `consumer-build` skill). Windows and Android show nothing of the
+   packages' iOS and Mac Catalyst parts, so a release that skips the Mac publishes those without a
+   Consumer run. Debug is run on all four platforms by `ui-tests.yml`, on the pull request into
+   `main` below, once it is out of draft; it is not a required check, so read its result before the
+   merge.
+
+   Then date the section
    (`## [1.1.0] - 2027-04-15`), the day the pull request is opened: the merge day
    is not known yet, and a day or two apart matters less than a section left undated. If a Core
    package stays as it was, say so in the heading: `(Controls only)` when both do, otherwise
@@ -93,7 +109,7 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
    to the maintainer what that pull request must change with it:
    - `assets/` or `build/icon.png` renamed or removed: the site shows the pictures and the icon by
      their paths here, and its build breaks on one that has gone.
-   - `global.json`: the site's own names the same SDK, and changes to match.
+   - `global.json`: the site's own names the same SDK and workload set, and changes to match.
    - `src/`'s three projects -- their target frameworks or `UseMaui` -- or the .NET MAUI version
      in `Directory.Packages.props`: the site builds its API pages from those projects at plain
      `net10.0`, and its Linux CI installs the `maui-android` workload only because of `UseMaui`.

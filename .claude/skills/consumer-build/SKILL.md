@@ -39,6 +39,32 @@ ahead of time. The root `Directory.Build.props` spells out `Optimize`, and
 leaves out and why. Android and Apple were checked against Release with `dotnet msbuild
 -getProperty`; after a .NET upgrade, check again.
 
+### Consumer on the Mac
+
+A Consumer build takes from a package only the part for its own target framework, so the iOS and
+Mac Catalyst parts are checked by building Consumer for those two, on the Mac, and by nothing else.
+Packing needs every target framework: without an Android SDK it stops with XA5300, and a Mac leaves
+the Windows target out. So the packages are packed on Windows and carried over. The steps below were
+first run for 1.2.0, and both platforms built as written (.NET SDK 10.0.405, Xcode 27.2).
+
+1. On Windows, pack as above, from the commit being released. Report that commit and the
+   `Get-FileHash` of every `.nupkg` in `artifacts/` to the maintainer, who carries the packages to
+   the Mac and the hashes by another way: whoever could swap a package in a shared folder could swap
+   a list of hashes in the same folder.
+2. On the Mac, check out the same commit. Empty `artifacts/` first, so that nothing packed there
+   earlier is taken instead, put the carried packages in it, and delete the same version from
+   `~/.nuget/packages` as above.
+3. Compare `shasum -a 256 artifacts/*.nupkg` with the hashes the maintainer gives, by a command that
+   ignores case: Windows prints capitals. A package runs its own `.props` and `.targets` as soon as
+   it is restored and built, so if one hash differs or is missing, restore and build nothing and
+   tell the maintainer.
+4. Build both, and run the iOS and Mac Catalyst tests as the `ui-tests` skill says:
+
+```sh
+dotnet build samples/SumireCraft.Maui.Sample -c Consumer -f net10.0-ios -p:RuntimeIdentifier=iossimulator-arm64
+dotnet build samples/SumireCraft.Maui.Sample -c Consumer -f net10.0-maccatalyst
+```
+
 ## What trimming does to a change
 
 The libraries are `IsAotCompatible`, and the trim analyzer catches most of what trimming would

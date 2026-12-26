@@ -10,6 +10,46 @@ version of the last release that did; a release's heading says what it leaves ou
 
 A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- *Planned for 2.0* in the README, which lists what 2.0.0 will break before it comes.
+- `SmrFieldLayout` in `SumireCraft.Maui.Controls`, which does what `SmrField` does, with the same
+  properties and the same style classes, as a layout of its own: no control template, and what it
+  holds one level down rather than three. Moving to it is a change of element name. Its
+  `TitlePlacement` puts the title beside the content rather than above it, in a column as wide as
+  `TitleWidth`, which one style can set for every field on a page so that the inputs line up. A
+  type derived from it places the title, the content and the error in some other way by overriding
+  `CreateLayoutManager`.
+
+### Changed
+
+- Each package's project link on nuget.org leads to the documentation site,
+  <https://sumirecraft.startbits.com/>, and its README on nuget.org links the security policy.
+- Each package has a new icon: a single violet on a pale green ground.
+- `SmrField` does less work as it is built: its title and error are given their style classes
+  once rather than twice, and the style for a required mark is looked up only once a mark shows.
+
+### Deprecated
+
+- The XAML namespace `https://github.com/startbits/SumireCraft.Maui`, which 2.0.0 replaces with
+  `https://sumirecraft.startbits.com`. It is the only one through every 1.x release, so nothing
+  changes until then.
+- `SmrField`, which `SmrFieldLayout` takes the place of and 2.0.0 removes. It works as before, but
+  writing it now gives the warning `CS0618` in C#, and in XAML compiled by .NET MAUI's source
+  generator, which stops the build of an application that treats warnings as errors until it
+  moves. XAML compiled by XamlC, or inflated at run time, gives no warning.
+
+### Fixed
+
+- On iOS and Mac Catalyst, a view an application put at a side of an input's text field through a
+  handler -- an icon, say -- no longer disappears while a border runs down that side: the border
+  keeps it inside, shown as the application asked, as Android and Windows keep the application's
+  padding.
+- On iOS and Mac Catalyst, an input's clear button (`ClearButtonVisibility`) now shows while a
+  border runs down the side the text ends at.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added
@@ -101,5 +141,6 @@ The first release, of both packages.
 - `SumireCraft.Maui.Controls` depends on `SumireCraft.Maui.Core` below its own next major version,
   so NuGet warns when an application takes a newer Core than that.
 
+[1.2.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/startbits/SumireCraft.Maui/releases/tag/v1.0.0

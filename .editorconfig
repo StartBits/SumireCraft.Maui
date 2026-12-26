@@ -101,14 +101,7 @@ dotnet_naming_symbols.private_field_symbol.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel_style.required_prefix = _
 dotnet_naming_style.underscore_camel_style.capitalization = camel_case
 
-# CsWinRT asks for partial on every class that implements an interface WinRT maps to a .NET one
-# (IDisposable, INotifyPropertyChanged, even List<T> through IList<T>), in case an instance is
-# passed across the WinRT ABI. Nothing here is: bindings are MAUI's own and never reach WinUI's
-# DataContext. Visual Studio reports these whatever CsWinRTAotWarningLevel says, so they are
-# turned off here rather than there. A type that a Windows handler does hand to WinUI still needs
-# partial, and needs it said in a comment.
-dotnet_diagnostic.CsWinRT1028.severity = none
-dotnet_diagnostic.CsWinRT1030.severity = none
+# CsWinRT1028 and CsWinRT1030 are off in .globalconfig, which reaches generated code too.
 
 # samples and tests do not need XML documentation comments
 [{samples,tests}/**/*.cs]

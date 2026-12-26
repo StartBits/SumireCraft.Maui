@@ -1,8 +1,8 @@
 // PreToolUse hook for Bash and PowerShell. Before a `git commit`, checks every changed file
 // against the repository's file policy, checks C# whitespace, runs the unit tests when code
 // changed, and builds the UI tests and the sample when they or what they use changed. A build that
-// prints a warning fails like one that does not build. A failure blocks the commit and tells Claude
-// why.
+// prints a warning fails like one that does not build, except the sample's warnings that something
+// of SumireCraft's own is obsolete. A failure blocks the commit and tells Claude why.
 //
 // Run by hand, `node .claude/hooks/check-commit.mjs --all` checks the file policy across every
 // tracked file instead, and runs nothing else.
@@ -106,14 +106,25 @@ function warningsOf(result) {
   return [...new Set(lines.filter((l) => /: warning [A-Za-z]+\d+:/.test(l)).map((l) => l.trim()))];
 }
 
-// Builds a project from scratch; true when it built without a warning.
-function buildClean(what, project, extra, timeout) {
+// A warning, in the sample's own code, that something of SumireCraft's own is obsolete: CS0618
+// naming a type or member whose name starts with Smr or SumireCraft. The sample keeps using what the
+// library has made obsolete, as an application would until it moves, so it sees these warnings as
+// an application does. Any other CS0618, .NET MAUI's included, is not one of these. Building the
+// sample builds the libraries too, for platforms the unit tests' build does not reach, so the
+// project in brackets at the end of the line must be the sample's: src stays at 0. The message is
+// in the SDK's language, so only the code, the quoted name and the project are matched.
+const ownObsolete = (line) => /: warning CS0618: '(Smr|SumireCraft)/.test(line)
+  && /\[[^[\]]*[\\/]SumireCraft\.Maui\.Sample\.csproj(::[^[\]]*)?\]$/.test(line);
+
+// Builds a project from scratch; true when it built without a warning other than those `allowed`
+// lets through.
+function buildClean(what, project, extra, timeout, allowed = () => false) {
   const build = run('dotnet', ['build', project, '--no-incremental', ...extra], timeout);
   if (build.status !== 0) {
     problems.push(`Building ${what} failed:\n${tailOf(build)}`);
     return false;
   }
-  const warnings = warningsOf(build);
+  const warnings = warningsOf(build).filter((w) => !allowed(w));
   if (warnings.length > 0) {
     problems.push(`Building ${what} printed warnings, and the build stays at 0:\n${warnings.join('\n')}`);
     return false;
@@ -121,12 +132,14 @@ function buildClean(what, project, extra, timeout) {
   return true;
 }
 
-const shared = (f) => /^build\/|^(Directory\.[^/]+|global\.json|\.editorconfig)$/.test(f);
+const shared = (f) => /^build\/|^(Directory\.[^/]+|global\.json|\.editorconfig|\.globalconfig)$/.test(f);
+// What both test projects read and the rest do not: the versions of the packages only they use.
+const sharedByTests = (f) => /^tests\/Directory\.[^/]+$/.test(f);
 const unitTests = 'tests/SumireCraft.Maui.UnitTests/SumireCraft.Maui.UnitTests.csproj';
 
 // The timeouts below add up to less than the hook's own in .claude/settings.json, so that a slow
 // step fails here, blocking the commit, rather than the whole hook being cut off.
-if (problems.length === 0 && files.some((f) => shared(f) || /^(src|tests\/SumireCraft\.Maui\.UnitTests)\//.test(f))
+if (problems.length === 0 && files.some((f) => shared(f) || sharedByTests(f) || /^(src|tests\/SumireCraft\.Maui\.UnitTests)\//.test(f))
   && buildClean('the libraries and the unit tests', unitTests, [], 300_000)) {
   const test = run('dotnet', ['test', '--project', unitTests, '--no-build'], 300_000);
   if (test.status !== 0) {
@@ -134,19 +147,19 @@ if (problems.length === 0 && files.some((f) => shared(f) || /^(src|tests\/Sumire
   }
 }
 
-if (problems.length === 0 && files.some((f) => shared(f) || /^tests\/SumireCraft\.Maui\.UITests\//.test(f))) {
+if (problems.length === 0 && files.some((f) => shared(f) || sharedByTests(f) || /^tests\/SumireCraft\.Maui\.UITests\//.test(f))) {
   buildClean('the UI tests', 'tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj', [], 180_000);
 }
 
 // The sample is built for Windows alone, and only on Windows: the other platforms are slower to
 // build, and the full build covers them. It is built when the libraries change too, because it uses
-// them: a renamed member or a new [Obsolete] shows there first. Directory.Build.props is where its
-// target framework is written down.
+// them: a renamed member shows there first. Only there is SumireCraft's own [Obsolete] let through
+// (ownObsolete). Directory.Build.props is where its target framework is written down.
 const windows = /<SumireWindowsTargetFramework>([^<]+)</.exec(readIfExists(path.join(repoRoot, 'Directory.Build.props'))?.toString('utf8') ?? '');
 if (problems.length === 0 && process.platform === 'win32' && windows
   && files.some((f) => shared(f) || /^(src|samples)\//.test(f))) {
   buildClean(`the sample for ${windows[1]}`, 'samples/SumireCraft.Maui.Sample/SumireCraft.Maui.Sample.csproj',
-    ['-f', windows[1]], 480_000);
+    ['-f', windows[1]], 480_000, ownObsolete);
 }
 
 if (problems.length > 0) {

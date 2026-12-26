@@ -92,6 +92,57 @@ public class InputStyleTests
         Assert.Equal(Colors.Orange, TextColor(view));
     }
 
+    // An application's own type derived from one of the five, as the README's Wrapping a widget has
+    // it, gets the style for every input of the kind as the five do.
+    [Theory]
+    [MemberData(nameof(Inputs))]
+    public void AStyleForEveryInputOfTheKind_ReachesATypeDerivedFromTheInput(string input)
+    {
+        var view = CreateDerived(input);
+        var page = new Grid();
+        page.Resources.Add(Colored(BaseOf(view), Colors.Teal));
+
+        page.Add(view);
+
+        Assert.Equal(Colors.Teal, TextColor(view));
+    }
+
+    // The style for the library's input reaches a type derived from it as .NET MAUI has it for any
+    // derived type: only when the style says so. It then goes on top of the one for every input.
+    [Theory]
+    [MemberData(nameof(Inputs))]
+    public void AnImplicitStyleForTheInput_ReachesADerivedTypeWhenAppliedToDerivedTypes(string input)
+    {
+        var view = CreateDerived(input);
+        var page = new Grid();
+        page.Resources.Add(new Style(BaseOf(view))
+        {
+            Setters = { new Setter { Property = VisualElement.OpacityProperty, Value = 0.5 } },
+        });
+        var style = Colored(view.GetType().BaseType!, Colors.Orange);
+        style.ApplyToDerivedTypes = true;
+        page.Resources.Add(style);
+
+        page.Add(view);
+
+        Assert.Equal(0.5, view.Opacity);
+        Assert.Equal(Colors.Orange, TextColor(view));
+    }
+
+    [Theory]
+    [MemberData(nameof(Inputs))]
+    public void AnImplicitStyleForTheInput_PassesADerivedTypeByOtherwise(string input)
+    {
+        var view = CreateDerived(input);
+        var page = new Grid();
+        page.Resources.Add(Colored(BaseOf(view), Colors.Teal));
+        page.Resources.Add(Colored(view.GetType().BaseType!, Colors.Orange));
+
+        page.Add(view);
+
+        Assert.Equal(Colors.Teal, TextColor(view));
+    }
+
     [Fact]
     public void TheStyleForEveryInputOfTheKind_IsFollowedWhenItChanges()
     {
@@ -152,6 +203,16 @@ public class InputStyleTests
         Assert.Empty(given);
     }
 
+    private static View CreateDerived(string input) => input switch
+    {
+        nameof(SmrEntry) => new AbcEntry(),
+        nameof(SmrEditor) => new AbcEditor(),
+        nameof(SmrPicker) => new AbcPicker(),
+        nameof(SmrDatePicker) => new AbcDatePicker(),
+        nameof(SmrTimePicker) => new AbcTimePicker(),
+        _ => throw new ArgumentOutOfRangeException(nameof(input)),
+    };
+
     private static Type BaseOf(View view) => view switch
     {
         Entry => typeof(Entry),
@@ -175,4 +236,14 @@ public class InputStyleTests
     {
         Setters = { new Setter { Property = TextColorProperty(type), Value = color } },
     };
+
+    private sealed class AbcEntry : SmrEntry;
+
+    private sealed class AbcEditor : SmrEditor;
+
+    private sealed class AbcPicker : SmrPicker;
+
+    private sealed class AbcDatePicker : SmrDatePicker;
+
+    private sealed class AbcTimePicker : SmrTimePicker;
 }

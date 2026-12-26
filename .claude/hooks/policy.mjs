@@ -16,7 +16,7 @@ const bomExtensions = new Set([
 // Text files that must carry no BOM. Anything not listed in either set is left alone.
 const plainExtensions = new Set([
   '.cs', '.md', '.json', '.yml', '.yaml', '.config', '.mjs', '.js', '.ps1', '.svg', '.txt',
-  '.editorconfig', '.gitignore', '.gitattributes', '.npmrc', 'license', 'codeowners',
+  '.editorconfig', '.globalconfig', '.gitignore', '.gitattributes', '.npmrc', 'license', 'codeowners',
 ]);
 
 const skippedFolders = new Set(['bin', 'obj', 'artifacts', 'TestResults', '.git', '.vs', 'node_modules']);

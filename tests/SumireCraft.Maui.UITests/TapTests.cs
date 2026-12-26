@@ -12,13 +12,16 @@ public abstract class TapTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// Far longer than the 300ms default, because a tap here is a round trip to the driver and
-    /// back and several of those do not fit inside 300ms. Sending a whole burst in one command
-    /// would avoid that, but nothing that does so reaches a .NET MAUI gesture recognizer: not the
-    /// Windows driver's own click command, and not a touch pointer action. What the interval is
-    /// worth in milliseconds is settled by TapSequenceTests against a fake clock. What these tests
-    /// are here for is that a burst of a given length means what it should.
+    /// back and several of those do not fit inside 300ms. Two seconds hold a burst together on the
+    /// maintainer's machines; on a GitHub-hosted Mac one round trip took up to four, splitting
+    /// bursts, so the UI tests workflow lengthens it (<see cref="Waits.TapInterval"/>). Sending a
+    /// whole burst in one command would avoid that, but nothing that does so reaches a .NET MAUI
+    /// gesture recognizer: not the Windows driver's own click command, and not a touch pointer
+    /// action. What the interval is worth in milliseconds is settled by TapSequenceTests against a
+    /// fake clock. What these tests are here for is that a burst of a given length means what it
+    /// should.
     /// </remarks>
-    public const int SampleInterval = 2000;
+    public static int SampleInterval => Waits.TapInterval;
 
     private const string PageTitle = "SmrTapBehavior";
     private const string BurstTarget = "BurstTarget";
@@ -66,8 +69,7 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(BurstTarget, 3);
-        Settle();
+        TapAndSettle(BurstTarget, 3);
 
         // The inbox asks for exactly one tap, so three are not it, and three are not the five the
         // debug room wants either.
@@ -92,8 +94,7 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(DoubleTapTarget, 3);
-        Settle();
+        TapAndSettle(DoubleTapTarget, 3);
 
         Assert.Equal("0", Text("DoubleTapCount"));
         Assert.Equal(Nothing, Text("LastAction"));
@@ -118,17 +119,28 @@ public abstract class TapTests : SamplePageTests
     {
         Open();
 
-        Tap(WrappedDoubleTapTarget, 3);
-        Settle();
+        TapAndSettle(WrappedDoubleTapTarget, 3);
 
         Assert.Equal("0", Text("WrappedDoubleTapCount"));
         Assert.Equal(Nothing, Text("LastAction"));
     }
 
     /// <summary>
-    /// Long enough for a burst to have settled, for the tests that assert nothing happened.
+    /// Taps a target, waits until the page has heard every tap on that target, and then waits out
+    /// the burst, for the tests that assert nothing happened.
     /// </summary>
-    private static void Settle() => Thread.Sleep(TimeSpan.FromMilliseconds(SampleInterval + 1500));
+    /// <remarks>
+    /// Without the first wait such a test passes when the taps arrive late, not at all, or on the
+    /// target beside, and on a GitHub-hosted runner one click took up to four seconds. The page
+    /// counts what reaches each target through a tap recognizer of its own, beside the behavior's.
+    /// </remarks>
+    private void TapAndSettle(string automationId, int times)
+    {
+        Tap(automationId, times);
+
+        Expect("TapsReceived", string.Create(CultureInfo.InvariantCulture, $"{times} on {automationId}"));
+        Thread.Sleep(TimeSpan.FromMilliseconds(SampleInterval + 1500));
+    }
 
     /// <summary>
     /// Taps a target, one round trip per tap. See <see cref="SampleInterval"/> for why the page is
@@ -167,10 +179,7 @@ public abstract class TapTests : SamplePageTests
             return;
         }
 
-        Ui.OpenMenu();
-        Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
-
-        // The implicit wait covers the transition.
+        Ui.OpenPage(PageTitle);
         Find(BurstTarget);
     }
 

@@ -9,11 +9,15 @@ namespace SumireCraft.Maui.Sample.Pages;
 public sealed class TapPageViewModel : INotifyPropertyChanged
 {
     private const string Nothing = "nothing yet";
+    private const string NoTaps = "none";
+
+    private readonly Dictionary<string, int> _tapsByTarget = [];
 
     private int _inboxCount;
     private int _debugRoomCount;
     private int _doubleTapCount;
     private int _wrappedDoubleTapCount;
+    private string _tapsReceived = NoTaps;
     private string _lastAction = Nothing;
     private string _intervalText = string.Empty;
 
@@ -23,6 +27,7 @@ public sealed class TapPageViewModel : INotifyPropertyChanged
         OpenDebugRoomCommand = new Command(OpenDebugRoom);
         DoubleTapCommand = new Command(DoubleTap);
         WrappedDoubleTapCommand = new Command(WrappedDoubleTap);
+        ReceiveTapCommand = new Command<string>(ReceiveTap);
         ResetCommand = new Command(Reset);
     }
 
@@ -35,6 +40,12 @@ public sealed class TapPageViewModel : INotifyPropertyChanged
     public ICommand DoubleTapCommand { get; }
 
     public ICommand WrappedDoubleTapCommand { get; }
+
+    /// <summary>
+    /// Counts every tap that reaches a target, whatever the behaviors make of it. Its parameter
+    /// names the target.
+    /// </summary>
+    public ICommand ReceiveTapCommand { get; }
 
     public ICommand ResetCommand { get; }
 
@@ -60,6 +71,17 @@ public sealed class TapPageViewModel : INotifyPropertyChanged
     {
         get => _wrappedDoubleTapCount;
         private set => Set(ref _wrappedDoubleTapCount, value);
+    }
+
+    /// <summary>
+    /// How many taps the target tapped last has received since the last reset, and which target
+    /// that is: <c>3 on DoubleTapTarget</c>. A burst that answers nothing still shows here, so the
+    /// UI tests can tell it from taps that never arrived or landed on another target.
+    /// </summary>
+    public string TapsReceived
+    {
+        get => _tapsReceived;
+        private set => Set(ref _tapsReceived, value);
     }
 
     public string LastAction
@@ -117,12 +139,22 @@ public sealed class TapPageViewModel : INotifyPropertyChanged
         LastAction = "wrapped double tap";
     }
 
+    private void ReceiveTap(string target)
+    {
+        var count = _tapsByTarget.GetValueOrDefault(target) + 1;
+        _tapsByTarget[target] = count;
+
+        TapsReceived = string.Create(CultureInfo.InvariantCulture, $"{count} on {target}");
+    }
+
     private void Reset()
     {
         InboxCount = 0;
         DebugRoomCount = 0;
         DoubleTapCount = 0;
         WrappedDoubleTapCount = 0;
+        _tapsByTarget.Clear();
+        TapsReceived = NoTaps;
         LastAction = Nothing;
     }
 

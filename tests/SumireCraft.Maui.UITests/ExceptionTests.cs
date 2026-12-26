@@ -79,26 +79,32 @@ public abstract class ExceptionTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// An alert a failed test left behind is put away first. It would otherwise sit in front of the
-    /// page and fail every test after it for a reason that has nothing to do with them.
+    /// page and fail every test after it for a reason that has nothing to do with them. The failed
+    /// test puts it away as it ends, too, for the tests of other pages that may come after it; this
+    /// is for when that did not work.
     /// </remarks>
     private void Open()
     {
-        if (IsShowing(Ui.ByText(AlertTitle)))
-        {
-            Ui.Driver.FindElement(Ui.ByAlertButton(AlertButton)).Click();
-        }
+        PutAwayALeftAlert();
 
         if (!IsShowing(Ui.ByAutomationId(FailButton)))
         {
-            Ui.OpenMenu();
-            Ui.Driver.FindElement(Ui.ByText(PageTitle)).Click();
-
-            // The implicit wait covers the transition.
+            Ui.OpenPage(PageTitle);
             Find(FailButton);
         }
 
         Find("ResetButton").Click();
         Expect("LastOutcome", Nothing);
+    }
+
+    private protected override void CloseWhatTheTestLeftOpen() => PutAwayALeftAlert();
+
+    private void PutAwayALeftAlert()
+    {
+        if (IsShowing(Ui.ByText(AlertTitle)))
+        {
+            Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
+        }
     }
 
     /// <summary>
@@ -113,7 +119,7 @@ public abstract class ExceptionTests : SamplePageTests
     {
         Assert.True(WaitFor(Ui.ByText(AlertTitle)), "No alert came up.");
 
-        Ui.Driver.FindElement(Ui.ByAlertButton(AlertButton)).Click();
+        Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
 
         Assert.False(IsShowing(Ui.ByText(AlertTitle)), "The alert was still up after it was dismissed.");
     }
@@ -122,8 +128,8 @@ public abstract class ExceptionTests : SamplePageTests
     /// Asks for something until it turns up or five seconds have passed.
     /// </summary>
     /// <remarks>
-    /// Polled rather than left to the implicit wait, which the Windows driver does not apply to a
-    /// search by text: it answers at once that a dialog still on its way does not exist.
+    /// Asked as a question rather than found with <see cref="SampleUi.Find"/>, so that a test can
+    /// say what did not come up instead of failing on a search.
     /// </remarks>
     private bool WaitFor(By locator)
     {

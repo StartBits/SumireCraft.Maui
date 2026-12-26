@@ -23,12 +23,16 @@
       <Label
         Text="SmrEntry and the other four draw their box as told: a line under the text, a border all round, corners rounded or square, in the text's colour unless given one." />
 
+      <!-- This entry, BoxedEntry and RightToLeftBoxedEntry show the platform's clear button while
+           they are being edited and hold text: this one has no border at its side, the other two
+           do. -->
       <smr:SmrEntry
         AutomationId="ColouredEntry"
         Placeholder="Teal text on a purple line"
         TextColor="Teal"
         BorderThickness="0,0,0,1"
-        BorderColor="Purple" />
+        BorderColor="Purple"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- An entry of the application's own, underlined by its style in Wrapping/AbcStyles.xaml,
            whose visual state for the focus thickens the line. -->
@@ -47,10 +51,10 @@
           AutomationId="BorderState"
           VerticalTextAlignment="Center">
           <Label.Triggers>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="Text" Value="Bordered" />
             </DataTrigger>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="False">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="False">
               <Setter Property="Text" Value="Not bordered" />
             </DataTrigger>
           </Label.Triggers>
@@ -62,10 +66,10 @@
           AutomationId="BackgroundState"
           VerticalTextAlignment="Center">
           <Label.Triggers>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="True">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="Text" Value="On a background" />
             </DataTrigger>
-            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="False">
+            <DataTrigger TargetType="Label" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="False">
               <Setter Property="Text" Value="On the page" />
             </DataTrigger>
           </Label.Triggers>
@@ -73,8 +77,8 @@
       </HorizontalStackLayout>
 
       <!-- Beside it, an entry whose text the application moves in through a mapper
-           (Inputs/IndentedEntry): turned off, it has that room back too. Side by side, to stay on a
-           phone's first screen. -->
+           (Inputs/IndentedEntry): its border keeps that room inside it, and turned off, it has the
+           room back too. Side by side, to stay on a phone's first screen. -->
       <Grid
         ColumnDefinitions="*,*"
         ColumnSpacing="12">
@@ -83,10 +87,10 @@
           Placeholder="Outlined in red"
           BorderColor="Red">
           <smr:SmrEntry.Triggers>
-            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BorderThickness" Value="2" />
             </DataTrigger>
-            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}}" Value="True">
+            <DataTrigger TargetType="smr:SmrEntry" Binding="{Binding IsToggled, Source={x:Reference BackgroundSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BackgroundColor" Value="#EADDFF" />
             </DataTrigger>
           </smr:SmrEntry.Triggers>
@@ -97,7 +101,7 @@
           Placeholder="On an indent, in red"
           BorderColor="Red">
           <inputs:IndentedEntry.Triggers>
-            <DataTrigger TargetType="inputs:IndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}}" Value="True">
+            <DataTrigger TargetType="inputs:IndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
               <Setter Property="BorderThickness" Value="2" />
             </DataTrigger>
           </inputs:IndentedEntry.Triggers>
@@ -112,7 +116,8 @@
         BorderThickness="2"
         CornerRadius="8"
         BorderColor="Magenta"
-        BackgroundColor="#F3EDF7" />
+        BackgroundColor="#F3EDF7"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- Each of the other inputs on a line of a colour of its own, for a test to tell them apart. -->
       <smr:SmrEditor
@@ -163,7 +168,8 @@
         BorderThickness="8,2,2,2"
         CornerRadius="8"
         BorderColor="Magenta"
-        BackgroundColor="#F3EDF7" />
+        BackgroundColor="#F3EDF7"
+        ClearButtonVisibility="WhileEditing" />
 
       <!-- Never given a border: the platform's box, and where ToggledEntry and IndentedEntry, beside
            the switch, put their text back when it is off. -->
@@ -177,6 +183,34 @@
           Grid.Column="1"
           AutomationId="PlainIndentedEntry"
           Placeholder="On an indent, no border" />
+      </Grid>
+
+      <!-- Marks of the application's own beside the text (Inputs/IconEntry): blue before the text,
+           on Android, iOS and Mac Catalyst, and on iOS and Mac Catalyst green after it while the
+           entry is being edited, all inside a border thicker at the side the text starts from;
+           beside it, the same laid out right to left. The first asks for a clear button as well, on
+           iOS and Mac Catalyst alone, which UIKit leaves out while the green mark shows; on Android
+           .NET MAUI would take the blue mark away to show it (Inputs/IconEntry). It is as thick at
+           the side its text ends at: thicker than the six points the mark keeps off the edge of its
+           view, so that a view put at the border rather than past it shows. Windows shows none. Side
+           by side, to stay on the first screen of a Mac's window, where the tests do not scroll. On a
+           phone they are below the fold, and the tests drag them into view. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <inputs:IconEntry
+          AutomationId="IconEntry"
+          Placeholder="Marks inside"
+          BorderThickness="8,2,8,2"
+          BorderColor="Red"
+          ClearButtonVisibility="{OnPlatform iOS=WhileEditing, MacCatalyst=WhileEditing, Default=Never}" />
+        <inputs:IconEntry
+          Grid.Column="1"
+          AutomationId="RightToLeftIconEntry"
+          FlowDirection="RightToLeft"
+          Placeholder="Right to left"
+          BorderThickness="8,2,2,2"
+          BorderColor="Red" />
       </Grid>
 
     </VerticalStackLayout>

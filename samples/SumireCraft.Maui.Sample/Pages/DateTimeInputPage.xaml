@@ -2,7 +2,9 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.DateTimeInputPage"
+             x:DataType="pages:DateTimeInputPageViewModel"
              Title="DateTimeInput">
 
   <!-- Short and narrow enough to fit on a phone without scrolling: Android leaves whatever is off
@@ -21,17 +23,17 @@
       <Label
         Text="A date picker and a time picker bound to one DateTimeInput: one takes its date, the other its time, and either can stay empty." />
 
-      <smr:SmrField Title="Date" ReserveErrorSpace="False">
+      <smr:SmrFieldLayout Title="Date" ReserveErrorSpace="False">
         <smr:SmrDatePicker
           AutomationId="StartDate"
           DateTimeInput="{Binding Start}" />
-      </smr:SmrField>
+      </smr:SmrFieldLayout>
 
-      <smr:SmrField Title="Time" ReserveErrorSpace="False">
+      <smr:SmrFieldLayout Title="Time" ReserveErrorSpace="False">
         <smr:SmrTimePicker
           AutomationId="StartTime"
           DateTimeInput="{Binding Start}" />
-      </smr:SmrField>
+      </smr:SmrFieldLayout>
 
       <!-- An input says nothing when it changes, so the page reads it when asked. -->
       <HorizontalStackLayout Spacing="8">
