@@ -104,13 +104,14 @@ change outside the packages.
 - **Packages in `Directory.Packages.props`.** Those in the root's are raised as a release, and those
   in `tests/`'s without one, as above; the `package-references` rule says how the files are edited.
   The minimum .NET MAUI version the packages ask for is a promise to app authors, not a tool, and
-  is never raised for an advisory. Whether GitHub's dependency graph, and so Dependabot's alerts,
-  reads `tests/Directory.Packages.props` as well as the root's is to be seen in its list of
-  dependencies once the file is on `main`; until then, `audit.yml` is what hears of an advisory
-  against the tests' packages.
+  is never raised for an advisory. `audit.yml` is what hears of an advisory against a package in
+  either file, once a week: GitHub's dependency graph reads neither, so Dependabot's alerts cannot
+  be counted on for them (*Dependabot alerts* in the `repository-setup` skill).
 - **The GitHub Actions.** Dependabot's weekly pull request, read as an outside change (the
   `releasing` and `outside-changes` skills); each new SHA is checked against its action's own
-  repository, as *Security* in `CLAUDE.md` says.
+  repository, as *Security* in `CLAUDE.md` says. It brings a newer version, a week old, and does not
+  say that one in use has an advisory; nothing here can be counted on to, as Dependabot's alerts
+  skip an action named by its SHA and `audit.yml` does not look at actions.
 - **Tools on the maintainer's machine** -- Appium and its drivers, the JDK, the Android SDK -- are
   not kept current: they are updated when something needs them, a Dependabot alert above all.
 - **Appium and its drivers** are pinned in `tools/appium/`, and Dependabot's alerts read its

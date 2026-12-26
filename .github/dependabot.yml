@@ -4,9 +4,9 @@
 # the releasing skill (A change outside the packages).
 #
 # Not NuGet: the .NET MAUI version is a minimum chosen on purpose, and raising a version in the
-# root Directory.Packages.props is a release (Packages in CLAUDE.md). Dependabot alerts still cover
-# NuGet; whether they reach tests/Directory.Packages.props too is to be seen (the keeping-current
-# skill).
+# root Directory.Packages.props is a release (Packages in CLAUDE.md). Dependabot's alerts cannot be
+# counted on for NuGet either, as GitHub does not read the versions in Directory.Packages.props;
+# audit.yml is what hears of an advisory (the repository-setup skill).
 version: 2
 updates:
   - package-ecosystem: github-actions
