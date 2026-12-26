@@ -120,12 +120,29 @@ it:
   that made `release/1.2`, nor a pull request into it, nor that pull request's merge was scanned
   (2026-12-04), perhaps because they are guarded by rulesets rather than by branch protection, a
   guess not checked against GitHub's documentation. So a release branch's changes are first
-  scanned, if at all, by the release's pull request into `main`, which has not been seen yet; its
+  scanned by the release's pull request into `main`, as #104 was for 1.2.0 (2026-12-26); its
   results do not hold up a merge, as no ruleset requires them. It needs no workflow file, and
-  GitHub keeps its version. C# is read without a build (`build-mode: none` in its log), so nothing
-  a pull request's build files say runs in it. It leaves JavaScript out: the only JavaScript is
-  the hooks under `.claude/`, and with it chosen the analysis failed, having found JavaScript and
-  extracted none (2026-11-28). The hooks are read by `security-review` instead.
+  GitHub keeps its version.
+
+  C# is read without a build (`build-mode: none` in its log): nothing is compiled, but CodeQL runs
+  `dotnet restore` on the solution and each project to find what they reference (seen in #104's
+  log), so what a pull request's build files say can run there too, on GitHub's runner. In #104
+  every one of those restores failed (2026-12-26), it seems because the runner lacked the workload
+  set `global.json` names, and the scan went on without them.
+
+  Its status page carries a standing warning, *Low C# analysis quality*: it knew the target of 70%
+  of calls and the type of 77% of expressions in 1.2.0, and asks for 85% of each. The restores are
+  not the main cause: 1.1.0, where they worked, had 72% and 78%. So no alerts means none in what
+  it could follow, not that there is nothing to find; the tests and the review remain what a change
+  is judged by. The page suggests a scan that builds. That has not been tried: it would be a
+  workflow of our own to keep, with the workloads for whatever it is to build, for a second look at
+  what CI already builds and tests.
+
+  It leaves JavaScript out: the only JavaScript is the hooks under `.claude/`, and with it chosen
+  the analysis failed, having found JavaScript and extracted none (2026-11-28). The hooks are read
+  by `security-review` instead. A language taken out leaves its last result behind: that failure
+  still showed as *Code scanning configuration error* a month later, until the maintainer deleted
+  its configuration on the status page (2026-12-26).
 - **Dependabot version updates** for `github-actions` alone, in `.github/dependabot.yml`: the
   workflows sit outside the package paths, so its pull requests can go to `main`. Not for NuGet:
   the .NET MAUI version is a minimum chosen on purpose, and raising it is a release (*Packages* in
