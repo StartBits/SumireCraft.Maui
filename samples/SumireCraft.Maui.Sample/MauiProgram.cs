@@ -25,6 +25,7 @@ public static class MauiProgram
                 options.InstallSafetyNet = true;
                 options.BusyTimeout = TimeSpan.FromSeconds(5);
             })
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Trying.ButtonBackedField, Microsoft.Maui.Handlers.ButtonHandler>())
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

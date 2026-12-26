@@ -4,12 +4,23 @@
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
   xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
+  xmlns:trying="clr-namespace:SumireCraft.Maui.Sample.Trying"
   Title="SumireCraft.Maui"
   FlyoutBehavior="Flyout">
 
   <!-- One entry per page, and one page per thing worth showing. A widget that needs a
        demonstration gets a page of its own rather than another section on a shared one, so that
        a UI test can open exactly the page it is about. -->
+
+  <ShellContent
+    Title="Pop"
+    Route="pop"
+    ContentTemplate="{DataTemplate trying:PopPage}" />
+
+  <ShellContent
+    Title="Press field"
+    Route="trying"
+    ContentTemplate="{DataTemplate trying:TryPage}" />
 
   <ShellContent
     AutomationId="HomeMenuItem"
