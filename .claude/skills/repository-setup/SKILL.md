@@ -112,9 +112,10 @@ it:
   there by the organization's owner before a workflow uses it.
 - **Security.** Secret scanning with push protection, the dependency graph, Dependabot alerts,
   and private vulnerability reporting. Dependabot *security updates* stay off, though GitHub
-  suggests them: their pull requests raise NuGet packages, which is a release, and rewrite
-  `tools/appium/package-lock.json` without the week's wait the `keeping-current` skill keeps.
-  The alerts alone are wanted, for NuGet and for that lockfile alike.
+  suggests them: their pull requests rewrite `tools/appium/package-lock.json` without the week's
+  wait the `keeping-current` skill keeps, and one that raised a NuGet package, should GitHub come
+  to read those versions, would be a release. The alerts alone are wanted, and that lockfile is what
+  they cover (*Dependabot alerts* below).
 - **Code scanning.** CodeQL's default setup, for C# and the workflows, on pushes and pull
   requests to `main` and once a week. It leaves the release branches out: in 1.2 neither the push
   that made `release/1.2`, nor a pull request into it, nor that pull request's merge was scanned
@@ -146,13 +147,25 @@ it:
 - **Dependabot version updates** for `github-actions` alone, in `.github/dependabot.yml`: the
   workflows sit outside the package paths, so its pull requests can go to `main`. Not for NuGet:
   the .NET MAUI version is a minimum chosen on purpose, and raising it is a release (*Packages* in
-  `CLAUDE.md`). Dependabot alerts still cover NuGet.
+  `CLAUDE.md`). An advisory against a NuGet package is heard of from the weekly audit, not from
+  Dependabot's alerts.
 - **The weekly audit** (`audit.yml`), of the NuGet packages and of Appium's lockfile, mails its
   failures to whoever last changed its `cron` line, or, once GitHub has turned the schedule off
   for inactivity, to whoever turned it back on; and only if that person's notification settings
   send failed Actions runs. When a maintainer joins or leaves, look at who that is, and at their
   settings.
-- **Dependabot alerts** reach a maintainer by mail only if they watch the repository with
+- **Dependabot alerts** can be counted on for `tools/appium/package-lock.json` alone, so none open
+  says nothing about the rest. For NuGet the dependency graph they rest on reads the project files
+  and neither `Directory.Packages.props`, where the versions are: it lists every package as `>= 0`,
+  the root's and the tests' alike, and no transitive one (seen 2026-12-26). For an action they need
+  a version tag, and the workflows name a commit SHA (GitHub Docs, read 2026-12-26), so nothing
+  can be counted on to tell of an advisory against an action. GitHub's *automatic dependency
+  submission*, which would give the graph the NuGet versions, is not used: the weekly audit already
+  checks those packages for advisories. Turning it on would likely do nothing by itself, since it
+  runs only for `nuget` in `dependabot.yml` or a project or `.sln` at the root, and GitHub Docs do
+  not list `.slnx`.
+
+  They reach a maintainer by mail only if they watch the repository with
   *Security alerts* ticked (Watch, Custom) and have *Dependabot alerts: New vulnerabilities* set
   to email in their own notification settings; even then only a new critical or high one is
   mailed. *Dependabot alerts: Email digest*, weekly, mails the rest (GitHub Docs, read
