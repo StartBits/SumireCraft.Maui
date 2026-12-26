@@ -70,6 +70,26 @@ public abstract class ObserveHandlerTests : SamplePageTests
         Close(Back, Count, "Open pages: 0");
     }
 
+    /// <remarks>
+    /// On Android the application stopped here: an input gave its box back to a handler .NET MAUI had
+    /// already taken the platform view from. It stopped as the page was disconnected, which can be
+    /// after the count has gone down, so the count is read again a moment later.
+    /// </remarks>
+    [Fact]
+    public void APageOfBorderedInputs_ClosesAndLeavesTheApplicationRunning()
+    {
+        Open();
+
+        Find("PushObservedInputs").Click();
+        Expect(ObservedCount, "Open pages: 1");
+
+        LetThePageSettle();
+        Close(Back, Count, "Open pages: 0");
+
+        LetThePageSettle();
+        Expect(Count, "Open pages: 0");
+    }
+
     private protected override void CloseWhatTheTestLeftOpen()
     {
         // The page on top first: on Mac Catalyst the one underneath is in the tree too.

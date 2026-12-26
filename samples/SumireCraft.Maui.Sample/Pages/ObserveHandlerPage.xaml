@@ -32,6 +32,11 @@
       Text="Show a modal"
       Clicked="OnModalClicked" />
 
+    <Button
+      AutomationId="PushObservedInputs"
+      Text="Push a page of inputs"
+      Clicked="OnInputsClicked" />
+
   </VerticalStackLayout>
 
 </ContentPage>

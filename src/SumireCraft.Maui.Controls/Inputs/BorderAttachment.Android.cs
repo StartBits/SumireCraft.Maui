@@ -77,8 +77,13 @@ internal sealed partial class BorderAttachment
                 edit.Background = _original;
 
                 // The background given back may be older than the application's now: have .NET MAUI
-                // make it again from what the input says.
-                _view.Handler?.UpdateValue(nameof(IView.Background));
+                // make it again from what the input says. Not when the input is being taken apart, as
+                // it is when its page closes: its handler has let go of the platform view by then,
+                // and throws when asked to map anything onto it.
+                if (_view.Handler is { } handler && ReferenceEquals(handler.PlatformView, platformView))
+                {
+                    handler.UpdateValue(nameof(IView.Background));
+                }
             }
 
             // The Material background brings its own padding back with it, but not the padding the
