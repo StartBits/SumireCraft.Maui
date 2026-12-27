@@ -23,6 +23,12 @@ using WFontIcon = Microsoft.UI.Xaml.Controls.FontIcon;
 using WGrid = Microsoft.UI.Xaml.Controls.Grid;
 using WImage = Microsoft.UI.Xaml.Controls.Image;
 using WTextBlock = Microsoft.UI.Xaml.Controls.TextBlock;
+#elif IOS || MACCATALYST
+using CoreAnimation;
+using CoreGraphics;
+using Foundation;
+using Microsoft.Maui.Platform;
+using UIKit;
 #endif
 using Microsoft.Maui.Handlers;
 
@@ -31,7 +37,7 @@ namespace SumireCraft.Maui.Sample.Trying;
 /// <summary>
 /// Trying only, on try/press-field: .NET MAUI's button handler, with the field's icons in it. On Android
 /// the button draws them itself, so that the field stays one native view; on Windows, where a button
-/// holds a tree of its own as it is, they are small buttons inside it.
+/// holds a tree of its own as it is, and on iOS and Mac Catalyst, they are small buttons inside it.
 /// </summary>
 public partial class FieldHandler() : ButtonHandler(FieldMapper)
 {
@@ -47,6 +53,8 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
     {
 #if WINDOWS
         ((FieldButton)handler.PlatformView).ShowIcons();
+#elif IOS || MACCATALYST
+        ((FieldButton)handler.PlatformView).ShowIcons(handler.MauiContext!);
 #endif
     }
 
@@ -192,6 +200,192 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         protected override AutomationPeer? GetLabeledByCore() =>
             base.GetChildrenCore()?.FirstOrDefault(peer => peer is TextBlockAutomationPeer);
+    }
+#elif IOS || MACCATALYST
+    /// <summary>
+    /// Gets false: .NET MAUI puts its buttons in a container to size them round an image, and without one
+    /// the field is one native view.
+    /// </summary>
+    public override bool NeedsContainer => false;
+
+    /// <inheritdoc/>
+    protected override UIButton CreatePlatformView() => new FieldButton((ButtonBackedField)VirtualView);
+
+    /// <summary>The native field.</summary>
+    internal sealed class FieldButton : UIButton, IUIAccessibilityContainer
+    {
+        // Weakly, because an NSObject that holds the field keeps both alive for good.
+        private readonly WeakReference<ButtonBackedField> _field;
+
+        private readonly Dictionary<FieldIcon, UIView> _shown = [];
+
+        private readonly CAShapeLayer _border = new() { FillRule = CAShapeLayer.FillRuleEvenOdd };
+
+        private Thickness _thickness;
+
+        private double _radius;
+
+        public FieldButton(ButtonBackedField field)
+            : base(CGRect.Empty)
+        {
+            _field = new(field);
+            HorizontalAlignment = UIControlContentHorizontalAlignment.Leading;
+            TitleLabel.LineBreakMode = UILineBreakMode.TailTruncation;
+            Layer.AddSublayer(_border);
+        }
+
+        // A button of the system's own type fades its title while it is pressed; this type does nothing.
+        public override bool Highlighted
+        {
+            get => base.Highlighted;
+            set
+            {
+                base.Highlighted = value;
+                TitleLabel.Alpha = value ? 0.2f : 1;
+            }
+        }
+
+        public void SetBorder(Thickness thickness, double radius, bool isEnabled)
+        {
+            _thickness = thickness;
+            _radius = radius;
+            _border.FillColor = UIColor.Black.ColorWithAlpha(isEnabled ? 1 : 0.38f).CGColor;
+            SetNeedsLayout();
+        }
+
+        public void ShowIcons(IMauiContext context)
+        {
+            if (!_field.TryGetTarget(out var field))
+            {
+                return;
+            }
+
+            var icons = field.VisibleIcons;
+            foreach (var (icon, view) in _shown.Where(pair => !icons.Contains(pair.Key)).ToArray())
+            {
+                view.RemoveFromSuperview();
+                _shown.Remove(icon);
+            }
+
+            foreach (var icon in icons)
+            {
+                if (!_shown.TryGetValue(icon, out var view))
+                {
+                    _shown[icon] = view = Create(icon, field, context);
+                    AddSubview(view);
+                }
+
+                view.Alpha = field.IsEnabled ? 1 : 0.38f;
+            }
+
+            SetNeedsLayout();
+        }
+
+        public override void LayoutSubviews()
+        {
+            base.LayoutSubviews();
+            if (!_field.TryGetTarget(out var field))
+            {
+                return;
+            }
+
+            var isRightToLeft = EffectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirection.RightToLeft;
+            var icons = field.VisibleIcons;
+            for (var i = 0; i < icons.Count; i++)
+            {
+                if (_shown.TryGetValue(icons[i], out var view))
+                {
+                    var fromEnd = (icons.Count - 1 - i) * FieldIcon.Room;
+                    view.Frame = new CGRect(isRightToLeft ? fromEnd : Bounds.Width - fromEnd - FieldIcon.Room, 0, FieldIcon.Room, Bounds.Height);
+                }
+            }
+
+            PlaceBorder();
+            DescribeToScreenReaders(field, isRightToLeft);
+        }
+
+        private static UIView Create(FieldIcon icon, ButtonBackedField field, IMauiContext context)
+        {
+            // Looked at only: a press goes through to the field.
+            if (icon.Pressed is not { } pressed)
+            {
+                var picture = new UIButton(UIButtonType.System) { UserInteractionEnabled = false };
+                _ = DrawAsync(picture, icon, context);
+                return picture;
+            }
+
+            var button = new UIButton(UIButtonType.System)
+            {
+                AccessibilityLabel = icon.Description,
+                AccessibilityIdentifier = $"{field.AutomationId}.{icon.Description}",
+            };
+            _ = DrawAsync(button, icon, context);
+            button.TouchUpInside += (_, _) => pressed();
+            return button;
+        }
+
+        private static async Task DrawAsync(UIButton button, FieldIcon icon, IMauiContext context)
+        {
+            // A glyph is drawn as text, as on Windows, which needs no bitmap.
+            if (icon.Source is FontImageSource glyph)
+            {
+                var font = Microsoft.Maui.Font.OfSize(glyph.FontFamily, glyph.Size);
+                button.TitleLabel.Font = context.Services.GetRequiredService<IFontManager>().GetFont(font);
+                button.SetTitle(glyph.Glyph, UIControlState.Normal);
+                if (glyph.Color is { } color)
+                {
+                    button.SetTitleColor(color.ToPlatform(), UIControlState.Normal);
+                }
+
+                return;
+            }
+
+            var result = await icon.Source.GetPlatformImageAsync(context);
+            button.SetImage(result?.Value?.ImageWithRenderingMode(UIImageRenderingMode.AlwaysOriginal), UIControlState.Normal);
+        }
+
+        private void PlaceBorder()
+        {
+            var outer = Bounds;
+            var inner = new CGRect(
+                outer.X + _thickness.Left,
+                outer.Y + _thickness.Top,
+                Math.Max(0, outer.Width - _thickness.HorizontalThickness),
+                Math.Max(0, outer.Height - _thickness.VerticalThickness));
+            var path = UIBezierPath.FromRoundedRect(outer, (nfloat)_radius);
+            path.AppendPath(UIBezierPath.FromRoundedRect(inner, (nfloat)Math.Max(0, _radius - _thickness.Left)));
+            CATransaction.Begin();
+            CATransaction.DisableActions = true;
+            _border.Frame = outer;
+            _border.Path = path.CGPath;
+            CATransaction.Commit();
+        }
+
+        // UIKit takes a button for one element and hides what is inside it. With an icon that can be
+        // pressed, the button steps back and offers two or three: the field, and each such icon.
+        private void DescribeToScreenReaders(ButtonBackedField field, bool isRightToLeft)
+        {
+            var buttons = field.VisibleIcons
+                .Where(icon => icon.Pressed is not null && _shown.ContainsKey(icon))
+                .Select(icon => _shown[icon])
+                .ToArray();
+            IsAccessibilityElement = buttons.Length == 0;
+            if (buttons.Length == 0)
+            {
+                this.SetAccessibilityElements(null);
+                return;
+            }
+
+            var room = field.VisibleIcons.Count * FieldIcon.Room;
+            var itself = new UIAccessibilityElement(this)
+            {
+                AccessibilityLabel = CurrentTitle,
+                AccessibilityIdentifier = field.AutomationId,
+                AccessibilityTraits = (ulong)(field.IsEnabled ? UIAccessibilityTrait.Button : UIAccessibilityTrait.Button | UIAccessibilityTrait.NotEnabled),
+                AccessibilityFrameInContainerSpace = new CGRect(isRightToLeft ? room : 0, 0, Math.Max(0, Bounds.Width - room), Bounds.Height),
+            };
+            this.SetAccessibilityElements(NSArray.FromNSObjects([itself, .. buttons]));
+        }
     }
 #elif ANDROID
     /// <inheritdoc/>

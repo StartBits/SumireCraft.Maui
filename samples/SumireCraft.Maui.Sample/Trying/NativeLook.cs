@@ -50,6 +50,8 @@ internal static class NativeLook
             button.BorderThickness = new(thickness.Left, thickness.Top, thickness.Right, thickness.Bottom);
             button.CornerRadius = new(radius);
         }
+#elif IOS || MACCATALYST
+        (view.Handler?.PlatformView as FieldHandler.FieldButton)?.SetBorder(thickness, radius, view.IsEnabled);
 #endif
     }
 
