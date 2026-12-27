@@ -92,7 +92,11 @@ public abstract class PressFieldTests : SamplePageTests
         var clear = Find(field + ".Clear");
         var middle = clear.Location.Y + (clear.Size.Height / 2);
         var end = towardsEnd > 0 ? clear.Location.X + clear.Size.Width : clear.Location.X;
-        Assert.True(clear.Size.Width > 48, $"The mark was {clear.Size.Width} wide, its padding left out.");
+
+        // Against a mark with no more than the usual padding, because Mac Catalyst reports an iPad
+        // application at 77 per cent of its size.
+        var plain = Find("CTwo.Clear").Size.Width;
+        Assert.True(clear.Size.Width > plain * 1.2, $"The mark was {clear.Size.Width} wide, a plain one {plain}: its padding was left out.");
         Photograph(field);
 
         var before = Text(Said);
