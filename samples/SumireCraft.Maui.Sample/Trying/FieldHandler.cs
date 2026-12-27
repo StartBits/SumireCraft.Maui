@@ -109,13 +109,48 @@ public class FieldHandler : ButtonHandler
         protected override bool DispatchHoverEvent(MotionEvent? e) =>
             (e is not null && _screenReader.DispatchHoverEvent(e)) || base.DispatchHoverEvent(e);
 
-        public override bool DispatchKeyEvent(KeyEvent? e) =>
-            (e is not null && _screenReader.DispatchKeyEvent(e)) || base.DispatchKeyEvent(e);
+        // The keyboard reaches the field itself first and its icons after it. Left alone, the helper goes
+        // straight to the first icon, and takes Enter even while no icon holds the focus.
+        public override bool DispatchKeyEvent(KeyEvent? e)
+        {
+            if (e is null)
+            {
+                return base.DispatchKeyEvent(e);
+            }
+
+            _screenReader.LetGoOfGoneIcon();
+            var towardsEnd = LayoutDirection == Android.Views.LayoutDirection.Rtl ? Keycode.DpadLeft : Keycode.DpadRight;
+            var towardsStart = towardsEnd == Keycode.DpadLeft ? Keycode.DpadRight : Keycode.DpadLeft;
+            if (!_screenReader.HoldsFocus)
+            {
+                var entersIcons = e.KeyCode == towardsEnd || (e.KeyCode == Keycode.Tab && !e.IsShiftPressed);
+                return (entersIcons && _screenReader.DispatchKeyEvent(e)) || base.DispatchKeyEvent(e);
+            }
+
+            if (_screenReader.DispatchKeyEvent(e))
+            {
+                return true;
+            }
+
+            // Back from the first icon is the field itself, not the view before it.
+            var goesBack = e.KeyCode == towardsStart || (e.KeyCode == Keycode.Tab && e.IsShiftPressed);
+            if (goesBack && !_screenReader.HoldsFocus)
+            {
+                return true;
+            }
+
+            return base.DispatchKeyEvent(e);
+        }
 
         protected override void OnFocusChanged(bool gainFocus, FocusSearchDirection direction, Rect? previouslyFocusedRect)
         {
             base.OnFocusChanged(gainFocus, direction, previouslyFocusedRect);
-            _screenReader.OnFocusChanged(gainFocus, (int)direction, previouslyFocusedRect);
+
+            // Coming backwards, the last icon is what comes before the next view; otherwise the field is first.
+            if (!gainFocus || direction == FocusSearchDirection.Backward)
+            {
+                _screenReader.OnFocusChanged(gainFocus, (int)direction, previouslyFocusedRect);
+            }
         }
 
         // The icons stand at the end of the field, the last of them outermost.
@@ -164,19 +199,34 @@ public class FieldHandler : ButtonHandler
         // keyboard, although there is no view there.
         private sealed class IconsForScreenReaders(FieldButton button) : ExploreByTouchHelper(button)
         {
-            public bool IsFocused(FieldIcon icon) => KeyboardFocusedVirtualViewId is var id && id >= 0 && IconOf(id) == icon;
+            public bool HoldsFocus => IconOf(KeyboardFocusedVirtualViewId) is not null;
+
+            public bool IsFocused(FieldIcon icon) => IconOf(KeyboardFocusedVirtualViewId) == icon;
+
+            // An icon that went away, as the clear mark does once pressed, must not take the focus
+            // back when it returns.
+            public void LetGoOfGoneIcon()
+            {
+                if (KeyboardFocusedVirtualViewId >= 0 && !HoldsFocus)
+                {
+                    ClearKeyboardFocusForVirtualView(KeyboardFocusedVirtualViewId);
+                }
+            }
+
+            protected override void OnVirtualViewKeyboardFocusChanged(int virtualViewId, bool hasFocus)
+            {
+                base.OnVirtualViewKeyboardFocusChanged(virtualViewId, hasFocus);
+                button.Invalidate();
+            }
 
             protected override int GetVirtualViewAt(float x, float y) =>
-                button.PressableAt(x, y) is { } icon ? button._field.VisibleIcons.IndexOf(icon) : HostId;
+                button.PressableAt(x, y) is { } icon ? button._field.IdOf(icon) : HostId;
 
             protected override void GetVisibleVirtualViews(IList<Java.Lang.Integer>? virtualViewIds)
             {
-                for (var i = 0; i < button._field.VisibleIcons.Count; i++)
+                foreach (var icon in button._field.VisibleIcons.Where(icon => icon.Pressed is not null))
                 {
-                    if (button._field.VisibleIcons[i].Pressed is not null)
-                    {
-                        virtualViewIds?.Add(Java.Lang.Integer.ValueOf(i)!);
-                    }
+                    virtualViewIds?.Add(Java.Lang.Integer.ValueOf(button._field.IdOf(icon))!);
                 }
             }
 
@@ -211,7 +261,7 @@ public class FieldHandler : ButtonHandler
                 return true;
             }
 
-            private FieldIcon? IconOf(int id) => button._field.VisibleIcons.ElementAtOrDefault(id);
+            private FieldIcon? IconOf(int id) => button._field.VisibleIcons.Find(icon => button._field.IdOf(icon) == id);
         }
     }
 #endif

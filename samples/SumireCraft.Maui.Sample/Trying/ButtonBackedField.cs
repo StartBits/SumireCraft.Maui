@@ -88,6 +88,11 @@ public class ButtonBackedField : View, ITextButton
         }
     }
 
+    /// <summary>Gets a number that stays an icon's own while others come and go.</summary>
+    /// <param name="icon">One of the field's icons.</param>
+    /// <returns>The number.</returns>
+    internal int IdOf(FieldIcon icon) => icon == _clear ? 0 : 1;
+
     /// <inheritdoc/>
     string IText.Text => (IsEmpty ? Placeholder : Text) ?? string.Empty;
 

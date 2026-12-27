@@ -13,6 +13,9 @@ internal static class NativeLook
         {
             button.SetAllCaps(false);
             button.Gravity = Android.Views.GravityFlags.Start | Android.Views.GravityFlags.CenterVertical;
+
+            // Gravity alone puts Latin text at the left of a field laid out right to left.
+            button.TextAlignment = Android.Views.TextAlignment.ViewStart;
             button.InsetTop = 0;
             button.InsetBottom = 0;
             button.SetMinWidth(0);
