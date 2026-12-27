@@ -29,4 +29,7 @@ public partial class ObserveHandlerPage : ContentPage
 
     private async void OnModalClicked(object? sender, EventArgs e) =>
         await Navigation.PushModalAsync(new ObservedPage(isModal: true));
+
+    private async void OnInputsClicked(object? sender, EventArgs e) =>
+        await Navigation.PushAsync(new ObservedInputsPage());
 }

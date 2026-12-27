@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+             x:Class="SumireCraft.Maui.Sample.Pages.ObservedInputsPage"
+             Title="Observed inputs">
+
+  <VerticalStackLayout
+    Padding="24"
+    Spacing="16">
+
+    <!-- Counted, and closed, as an ObservedPage is, so its identifiers are the same. -->
+    <Label
+      x:Name="CountLabel"
+      AutomationId="ObservedPageCount"
+      FontAttributes="Bold" />
+
+    <Button
+      AutomationId="ObservedPageBack"
+      Text="Back"
+      Clicked="OnBackClicked" />
+
+    <!-- One of each input drawn by the library, which gives the platform's box back as the page
+         closes. A corner radius alone is enough for that, as the editor has. -->
+    <smr:SmrEntry
+      Text="Entry"
+      BorderThickness="0,0,0,1" />
+
+    <smr:SmrEditor
+      Text="Editor"
+      CornerRadius="8" />
+
+    <smr:SmrPicker
+      Title="Picker"
+      BorderThickness="0,0,0,1" />
+
+    <smr:SmrDatePicker
+      BorderThickness="0,0,0,1" />
+
+    <smr:SmrTimePicker
+      BorderThickness="0,0,0,1" />
+
+  </VerticalStackLayout>
+
+</ContentPage>
