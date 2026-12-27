@@ -19,12 +19,21 @@ public class ButtonBackedField : View, ITextButton
 
     /// <summary>Backs <see cref="Command"/>.</summary>
     public static readonly BindableProperty CommandProperty =
-        BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(ButtonBackedField));
+        BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(ButtonBackedField), propertyChanged: OnCommandChanged);
+
+    private readonly FieldIcon _clear;
 
     /// <summary>
     /// Styles the native view once there is one.
     /// </summary>
-    public ButtonBackedField() => HandlerChanged += (_, _) => NativeLook.OnButton(this, BorderThickness, CornerRadius);
+    public ButtonBackedField()
+    {
+        _clear = new FieldIcon(new FontImageSource { Glyph = "\u00D7", FontFamily = "OpenSansRegular", Size = 22, Color = Colors.DimGray }, "Clear", () => OnCleared());
+        HandlerChanged += (_, _) => NativeLook.OnButton(this, BorderThickness, CornerRadius);
+    }
+
+    /// <summary>Raised when the clear mark is pressed. What the field stands for is the listener's to empty.</summary>
+    public event EventHandler? Cleared;
 
     /// <summary>Gets or sets the text shown.</summary>
     public string? Text
@@ -40,7 +49,7 @@ public class ButtonBackedField : View, ITextButton
         set => SetValue(PlaceholderProperty, value);
     }
 
-    /// <summary>Gets or sets what runs when the field is pressed.</summary>
+    /// <summary>Gets or sets what runs when the field is pressed. One that cannot run disables the field.</summary>
     public ICommand? Command
     {
         get => (ICommand?)GetValue(CommandProperty);
@@ -53,11 +62,37 @@ public class ButtonBackedField : View, ITextButton
     /// <summary>Gets or sets the corners' radius.</summary>
     public double CornerRadius { get; set; }
 
+    /// <summary>Gets or sets whether a clear mark shows while there is text and the field is enabled.</summary>
+    public bool ShowsClear { get; set; }
+
+    /// <summary>Gets or sets an icon of the application's own, outside the clear mark.</summary>
+    public FieldIcon? Icon { get; set; }
+
+    /// <summary>Gets the icons that show now, from the text outwards.</summary>
+    internal List<FieldIcon> VisibleIcons
+    {
+        get
+        {
+            var icons = new List<FieldIcon>(2);
+            if (ShowsClear && !IsEmpty && IsEnabled)
+            {
+                icons.Add(_clear);
+            }
+
+            if (Icon is not null)
+            {
+                icons.Add(Icon);
+            }
+
+            return icons;
+        }
+    }
+
     /// <inheritdoc/>
     string IText.Text => (IsEmpty ? Placeholder : Text) ?? string.Empty;
 
     /// <inheritdoc/>
-    Color ITextStyle.TextColor => IsEmpty ? Colors.Gray : Colors.Black;
+    Color ITextStyle.TextColor => !IsEnabled ? Colors.Black.WithAlpha(0.38f) : IsEmpty ? Colors.Gray : Colors.Black;
 
     /// <inheritdoc/>
     Font ITextStyle.Font => Font.OfSize("OpenSansRegular", 14);
@@ -66,7 +101,16 @@ public class ButtonBackedField : View, ITextButton
     double ITextStyle.CharacterSpacing => 0;
 
     /// <inheritdoc/>
-    Thickness IPadding.Padding => new(8, 10);
+    Thickness IPadding.Padding
+    {
+        get
+        {
+            // The icons' room is kept free of text. Padding has no start and end, so it is turned here.
+            var room = Math.Max(8, VisibleIcons.Count * FieldIcon.Room);
+            var isRightToLeft = ((IVisualElementController)this).EffectiveFlowDirection.HasFlag(EffectiveFlowDirection.RightToLeft);
+            return isRightToLeft ? new(room, 10, 8, 10) : new(8, 10, room, 10);
+        }
+    }
 
     /// <inheritdoc/>
     Color IButtonStroke.StrokeColor => null!;
@@ -76,6 +120,9 @@ public class ButtonBackedField : View, ITextButton
 
     /// <inheritdoc/>
     int IButtonStroke.CornerRadius => -1;
+
+    /// <inheritdoc/>
+    protected override bool IsEnabledCore => base.IsEnabledCore && (Command?.CanExecute(null) ?? true);
 
     private bool IsEmpty => string.IsNullOrEmpty(Text);
 
@@ -103,10 +150,45 @@ public class ButtonBackedField : View, ITextButton
         }
     }
 
+    /// <summary>
+    /// Raises <see cref="Cleared"/>. A derived type empties its own value here instead.
+    /// </summary>
+    protected virtual void OnCleared() => Cleared?.Invoke(this, EventArgs.Empty);
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+        if (propertyName == nameof(IsEnabled))
+        {
+            OnShownChanged(this, null, null);
+            NativeLook.OnButton(this, BorderThickness, CornerRadius);
+        }
+    }
+
     private static void OnShownChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         var handler = ((ButtonBackedField)bindable).Handler;
         handler?.UpdateValue(nameof(IText.Text));
         handler?.UpdateValue(nameof(ITextStyle.TextColor));
+        handler?.UpdateValue(nameof(IPadding.Padding));
     }
+
+    private static void OnCommandChanged(BindableObject bindable, object? oldValue, object? newValue)
+    {
+        var field = (ButtonBackedField)bindable;
+        if (oldValue is ICommand old)
+        {
+            old.CanExecuteChanged -= field.OnCanExecuteChanged;
+        }
+
+        if (newValue is ICommand command)
+        {
+            command.CanExecuteChanged += field.OnCanExecuteChanged;
+        }
+
+        field.RefreshIsEnabledProperty();
+    }
+
+    private void OnCanExecuteChanged(object? sender, EventArgs e) => RefreshIsEnabledProperty();
 }

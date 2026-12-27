@@ -20,7 +20,17 @@ internal static class NativeLook
             button.SetMaxLines(1);
             button.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
             button.StateListAnimator = null;
-            button.Background = new BorderDrawable(thickness, radius, button.Resources!.DisplayMetrics!.Density);
+
+            // A ripple round the border gives the press its effect back, and its mask keeps the ripple
+            // and the focus inside the corners.
+            var density = button.Resources!.DisplayMetrics!.Density;
+            var mask = new Android.Graphics.Drawables.GradientDrawable();
+            mask.SetColor(Android.Graphics.Color.White);
+            mask.SetCornerRadius((float)radius * density);
+            button.Background = new Android.Graphics.Drawables.RippleDrawable(
+                Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Argb(0x1F, 0, 0, 0)),
+                new BorderDrawable(thickness, radius, density, view.IsEnabled ? 0xFF : 0x61),
+                mask);
         }
 #elif WINDOWS
         if (view.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Button button)
@@ -54,9 +64,9 @@ internal static class NativeLook
     }
 
 #if ANDROID
-    private sealed class BorderDrawable(Thickness thickness, double radius, float density) : Android.Graphics.Drawables.Drawable
+    private sealed class BorderDrawable(Thickness thickness, double radius, float density, int alpha = 0xFF) : Android.Graphics.Drawables.Drawable
     {
-        private readonly Android.Graphics.Paint _paint = new() { AntiAlias = true, Color = Android.Graphics.Color.Black };
+        private readonly Android.Graphics.Paint _paint = new() { AntiAlias = true, Color = Android.Graphics.Color.Argb(alpha, 0, 0, 0) };
 
         public override int Opacity => (int)Android.Graphics.Format.Translucent;
 

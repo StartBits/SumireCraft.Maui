@@ -14,7 +14,7 @@ public sealed class TryPage : ContentPage
 
     private const int Rounds = 30;
 
-    private static readonly string[] Shapes = ["C button", "A label", "SmrEntry", "SmrPicker", "Label", "Button"];
+    private static readonly string[] Shapes = ["C button", "C two marks", "A label", "SmrEntry", "SmrPicker", "Label", "Button"];
 
     private readonly Label _said = new() { Text = "nothing yet", AutomationId = "Said" };
 
@@ -40,6 +40,32 @@ public sealed class TryPage : ContentPage
         var label = new LabelBackedField { AutomationId = "AText", Text = "Label: chosen", BorderThickness = new(0, 0, 0, 1) };
         label.Pressed += (_, _) => Say("A pressed");
 
+        // A clear mark, and a triangle that is only looked at.
+        var clear = new ButtonBackedField { AutomationId = "CClear", Text = "C: clear me", Placeholder = "C: cleared", CornerRadius = 8, ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)) };
+        clear.Command = new Command(() =>
+        {
+            Say("C clear pressed");
+            clear.Text = "C: chosen again, a text that runs into the marks";
+        });
+        clear.Cleared += (_, _) =>
+        {
+            Say("cleared");
+            clear.Text = null;
+        };
+
+        // Two marks that can each be pressed, laid out right to left.
+        var two = new ButtonBackedField
+        {
+            AutomationId = "CTwo",
+            Text = "C: right to left",
+            CornerRadius = 8,
+            FlowDirection = FlowDirection.RightToLeft,
+            ShowsClear = true,
+            Icon = new FieldIcon(Glyph("\u2315", 22), "Search", () => Say("search pressed")),
+            Command = new Command(() => Say("C two pressed")),
+        };
+        two.Cleared += (_, _) => Say("two cleared");
+
         var time = new Button { Text = "Time thirty of each", AutomationId = "Time" };
         time.Clicked += async (_, _) => await TimeAsync();
 
@@ -55,9 +81,10 @@ public sealed class TryPage : ContentPage
                     field,
                     new ButtonBackedField { AutomationId = "CRound", Text = "C: chosen", CornerRadius = 8, Command = new Command(() => Say("C round pressed")) },
                     new ButtonBackedField { Text = "C: a text far too long for the width of the field, to see where it goes when it does not fit", CornerRadius = 8 },
-                    new ButtonBackedField { Text = "C: disabled", CornerRadius = 8, IsEnabled = false },
+                    clear,
+                    two,
+                    new ButtonBackedField { AutomationId = "COff", Text = "C: cannot execute", CornerRadius = 8, ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)), Command = new Command(() => Say("wrong"), () => false) },
                     label,
-                    new LabelBackedField { Text = "Label: rounded", CornerRadius = 8 },
                     _said,
                     time,
                     _times,
@@ -66,8 +93,11 @@ public sealed class TryPage : ContentPage
         };
     }
 
+    private static FontImageSource Glyph(string glyph, double size) => new() { Glyph = glyph, Size = size, Color = Colors.DimGray };
+
     private static View Create(string shape, int i) => shape switch
     {
+        "C two marks" => new ButtonBackedField { Text = $"Value {i}", ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)) },
         "C button" => new ButtonBackedField { Text = $"Value {i}" },
         "A label" => new LabelBackedField { Text = $"Value {i}" },
         "SmrEntry" => new SmrEntry { Text = $"Value {i}", BorderThickness = new Thickness(1) },
