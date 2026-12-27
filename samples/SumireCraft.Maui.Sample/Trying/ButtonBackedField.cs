@@ -110,6 +110,12 @@ public class ButtonBackedField : View, ITextButton
     {
         get
         {
+            // On Windows the text keeps its own distance, so that the icons reach the field's edge.
+            if (OperatingSystem.IsWindows())
+            {
+                return default;
+            }
+
             // The icons' room is kept free of text. Padding has no start and end, so it is turned here.
             var room = Math.Max(8, VisibleIcons.Count * FieldIcon.Room);
             var isRightToLeft = ((IVisualElementController)this).EffectiveFlowDirection.HasFlag(EffectiveFlowDirection.RightToLeft);
@@ -177,6 +183,7 @@ public class ButtonBackedField : View, ITextButton
         handler?.UpdateValue(nameof(IText.Text));
         handler?.UpdateValue(nameof(ITextStyle.TextColor));
         handler?.UpdateValue(nameof(IPadding.Padding));
+        handler?.UpdateValue(FieldHandler.Icons);
     }
 
     private static void OnCommandChanged(BindableObject bindable, object? oldValue, object? newValue)

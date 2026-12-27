@@ -12,18 +12,188 @@ using Microsoft.Maui.Platform;
 using Color = Android.Graphics.Color;
 using Paint = Android.Graphics.Paint;
 using Rect = Android.Graphics.Rect;
+#elif WINDOWS
+using Microsoft.Maui.Platform;
+using Microsoft.UI.Xaml;
+using WAutomationProperties = Microsoft.UI.Xaml.Automation.AutomationProperties;
+using Microsoft.UI.Xaml.Automation.Peers;
+using WButton = Microsoft.UI.Xaml.Controls.Button;
+using WColumn = Microsoft.UI.Xaml.Controls.ColumnDefinition;
+using WFontIcon = Microsoft.UI.Xaml.Controls.FontIcon;
+using WGrid = Microsoft.UI.Xaml.Controls.Grid;
+using WImage = Microsoft.UI.Xaml.Controls.Image;
+using WTextBlock = Microsoft.UI.Xaml.Controls.TextBlock;
 #endif
 using Microsoft.Maui.Handlers;
 
 namespace SumireCraft.Maui.Sample.Trying;
 
 /// <summary>
-/// Trying only, on try/press-field: .NET MAUI's button handler, with a button on Android that draws
-/// the field's icons itself, so that the field stays one native view.
+/// Trying only, on try/press-field: .NET MAUI's button handler, with the field's icons in it. On Android
+/// the button draws them itself, so that the field stays one native view; on Windows, where a button
+/// holds a tree of its own as it is, they are small buttons inside it.
 /// </summary>
-public class FieldHandler : ButtonHandler
+public partial class FieldHandler() : ButtonHandler(FieldMapper)
 {
-#if ANDROID
+    /// <summary>The name to update when the icons that show may have changed.</summary>
+    public const string Icons = "Icons";
+
+    private static readonly PropertyMapper<ButtonBackedField, FieldHandler> FieldMapper = new(Mapper)
+    {
+        [Icons] = MapIcons,
+    };
+
+    private static void MapIcons(FieldHandler handler, ButtonBackedField field)
+    {
+#if WINDOWS
+        ((FieldButton)handler.PlatformView).ShowIcons();
+#endif
+    }
+
+#if WINDOWS
+    /// <inheritdoc/>
+    protected override WButton CreatePlatformView() => new FieldButton((ButtonBackedField)VirtualView, MauiContext!);
+
+    // Partial, because WinUI is handed this type.
+    private sealed partial class FieldButton : MauiButton
+    {
+        private readonly ButtonBackedField _field;
+
+        private readonly IMauiContext _mauiContext;
+
+        private readonly WGrid _content = new();
+
+        private readonly Dictionary<FieldIcon, FrameworkElement> _shown = [];
+
+        public FieldButton(ButtonBackedField field, IMauiContext mauiContext)
+        {
+            _field = field;
+            _mauiContext = mauiContext;
+            _content.ColumnDefinitions.Add(new WColumn { Width = new(1, Microsoft.UI.Xaml.GridUnitType.Star) });
+            _content.ColumnDefinitions.Add(new WColumn { Width = Microsoft.UI.Xaml.GridLength.Auto });
+            _content.ColumnDefinitions.Add(new WColumn { Width = Microsoft.UI.Xaml.GridLength.Auto });
+
+            // .NET MAUI looks for the first TextBlock in the content, and puts the text there.
+            _content.Children.Add(new WTextBlock
+            {
+                Margin = new(8, 10, 8, 10),
+                VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            Content = _content;
+            HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch;
+            VerticalContentAlignment = Microsoft.UI.Xaml.VerticalAlignment.Stretch;
+        }
+
+        public void ShowIcons()
+        {
+            var icons = _field.VisibleIcons;
+            foreach (var (icon, element) in _shown.Where(pair => !icons.Contains(pair.Key)).ToArray())
+            {
+                // An icon that goes while it holds the focus, as the clear mark does once pressed,
+                // hands it to the field; WinUI would pick some other control.
+                if (element is WButton { FocusState: not FocusState.Unfocused } focused)
+                {
+                    Focus(focused.FocusState);
+                }
+
+                _content.Children.Remove(element);
+                _shown.Remove(icon);
+            }
+
+            foreach (var icon in icons.Where(icon => !_shown.ContainsKey(icon)))
+            {
+                var element = Create(icon);
+                WGrid.SetColumn(element, 1 + _field.IdOf(icon));
+                _shown[icon] = element;
+
+                // The keyboard goes through them in this order.
+                _content.Children.Insert(Math.Min(1 + _field.IdOf(icon), _content.Children.Count), element);
+            }
+
+            foreach (var element in _shown.Values)
+            {
+                element.Opacity = _field.IsEnabled ? 1 : 0.38;
+            }
+        }
+
+        protected override AutomationPeer OnCreateAutomationPeer() => new FieldButtonAutomationPeer(this);
+
+        private FrameworkElement Create(FieldIcon icon)
+        {
+            var picture = Draw(icon);
+            if (icon.Pressed is not { } pressed)
+            {
+                picture.Width = FieldIcon.Room;
+                return picture;
+            }
+
+            var button = new WButton
+            {
+                Content = picture,
+                Width = FieldIcon.Room,
+                Padding = new(0),
+                BorderThickness = new(0),
+                HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
+                VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Stretch,
+            };
+            NativeLook.GiveSubtleEffect(button);
+            WAutomationProperties.SetName(button, icon.Description ?? string.Empty);
+            button.Click += (_, _) => pressed();
+            return button;
+        }
+
+        // A glyph is drawn as text, which stays sharp at any scale; .NET MAUI would make a bitmap of it.
+        private FrameworkElement Draw(FieldIcon icon)
+        {
+            FrameworkElement picture;
+            if (icon.Source is FontImageSource glyph)
+            {
+                var font = Microsoft.Maui.Font.OfSize(glyph.FontFamily, glyph.Size);
+                var text = new WFontIcon
+                {
+                    Glyph = glyph.Glyph,
+                    FontSize = glyph.Size,
+                    FontFamily = _mauiContext.Services.GetRequiredService<IFontManager>().GetFontFamily(font),
+                };
+                if (glyph.Color is { } color)
+                {
+                    text.Foreground = color.ToPlatform();
+                }
+
+                picture = text;
+            }
+            else
+            {
+                var image = new WImage { Stretch = Microsoft.UI.Xaml.Media.Stretch.None };
+                _ = LoadAsync(icon, image);
+                picture = image;
+            }
+
+            picture.HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Center;
+            picture.VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center;
+            WAutomationProperties.SetAccessibilityView(picture, AccessibilityView.Raw);
+            return picture;
+        }
+
+        private async Task LoadAsync(FieldIcon icon, WImage picture)
+        {
+            var result = await icon.Source.GetPlatformImageAsync(_mauiContext);
+            picture.Source = result?.Value;
+        }
+    }
+
+    // .NET MAUI's own hides everything inside a button from a screen reader. This one hides all but the
+    // icons that can be pressed. Partial, because WinUI is handed this type.
+    private sealed partial class FieldButtonAutomationPeer(WButton owner) : ButtonAutomationPeer(owner)
+    {
+        protected override IList<AutomationPeer> GetChildrenCore() =>
+            [.. (base.GetChildrenCore() ?? []).Where(peer => peer is ButtonAutomationPeer)];
+
+        protected override AutomationPeer? GetLabeledByCore() =>
+            base.GetChildrenCore()?.FirstOrDefault(peer => peer is TextBlockAutomationPeer);
+    }
+#elif ANDROID
     /// <inheritdoc/>
     protected override MaterialButton CreatePlatformView() => new FieldButton(Context, (ButtonBackedField)VirtualView, MauiContext!);
 

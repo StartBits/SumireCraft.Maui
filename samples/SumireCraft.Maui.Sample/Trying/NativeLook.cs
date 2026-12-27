@@ -38,22 +38,36 @@ internal static class NativeLook
 #elif WINDOWS
         if (view.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.Button button)
         {
-            var clear = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
             var line = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black);
-            foreach (var state in new[] { string.Empty, "PointerOver", "Pressed", "Disabled" })
+            foreach (var state in new[] { string.Empty, "PointerOver", "Pressed" })
             {
-                button.Resources["ButtonBackground" + state] = clear;
                 button.Resources["ButtonBorderBrush" + state] = line;
             }
 
-            button.Background = clear;
+            button.Resources["ButtonBorderBrushDisabled"] = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Black) { Opacity = 0.38 };
+            GiveSubtleEffect(button);
             button.BorderBrush = line;
             button.BorderThickness = new(thickness.Left, thickness.Top, thickness.Right, thickness.Bottom);
             button.CornerRadius = new(radius);
-            button.HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Left;
         }
 #endif
     }
+
+#if WINDOWS
+    /// <summary>
+    /// Leaves a button bare until the pointer is over it or presses it, with the brushes WinUI keeps for
+    /// buttons that have no background.
+    /// </summary>
+    public static void GiveSubtleEffect(Microsoft.UI.Xaml.Controls.Button button)
+    {
+        var resources = Microsoft.UI.Xaml.Application.Current.Resources;
+        button.Resources["ButtonBackground"] = resources["SubtleFillColorTransparentBrush"];
+        button.Resources["ButtonBackgroundPointerOver"] = resources["SubtleFillColorSecondaryBrush"];
+        button.Resources["ButtonBackgroundPressed"] = resources["SubtleFillColorTertiaryBrush"];
+        button.Resources["ButtonBackgroundDisabled"] = resources["SubtleFillColorTransparentBrush"];
+        button.Background = (Microsoft.UI.Xaml.Media.Brush)resources["SubtleFillColorTransparentBrush"];
+    }
+#endif
 
     /// <summary>Draws the border of candidate A, where its native view can hold one.</summary>
     public static void OnLabel(View view, Thickness thickness, double radius)
