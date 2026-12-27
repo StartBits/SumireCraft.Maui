@@ -17,6 +17,8 @@ internal static class NativeLook
             button.InsetBottom = 0;
             button.SetMinWidth(0);
             button.SetMinimumWidth(0);
+            button.SetMaxLines(1);
+            button.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
             button.StateListAnimator = null;
             button.Background = new BorderDrawable(thickness, radius, button.Resources!.DisplayMetrics!.Density);
         }
