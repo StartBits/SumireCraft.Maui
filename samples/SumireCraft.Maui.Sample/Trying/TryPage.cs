@@ -69,6 +69,49 @@ public sealed class TryPage : ContentPage
         var sized = Sized("CSized", FlowDirection.LeftToRight);
         var turned = Sized("CSizedTurned", FlowDirection.RightToLeft);
 
+        // One before the text: only looked at, and one that can be pressed, laid out right to left.
+        var lead = new ButtonBackedField
+        {
+            AutomationId = "CLead",
+            Text = "C: led, a text that runs all the way into the marks",
+            CornerRadius = 8,
+            LeadingAccessory = new FieldAccessory(Glyph("\u2315", 22)),
+            ShowsClear = true,
+            Accessory = new FieldAccessory(Glyph("\u25BC", 12)),
+            Command = new Command(() => Say("lead field pressed")),
+        };
+        var leadTurned = new ButtonBackedField
+        {
+            AutomationId = "CLeadTurned",
+            Text = "C: led",
+            CornerRadius = 8,
+            FlowDirection = FlowDirection.RightToLeft,
+            LeadingAccessory = new FieldAccessory(Glyph("\u2315", 22), "Search", () => Say("lead pressed")),
+            ShowsClear = true,
+            Command = new Command(() => Say("turned field pressed")),
+        };
+        leadTurned.Cleared += (_, _) => Say("lead cleared");
+
+        // A picker's: the triangle while nothing is chosen, and the clear mark in its place once something is.
+        var swap = new ButtonBackedField
+        {
+            AutomationId = "CSwap",
+            Placeholder = "C: nothing chosen",
+            CornerRadius = 8,
+            ShowsClear = true,
+            Accessory = new FieldAccessory(Glyph("\u25BC", 12)) { Width = FieldAccessory.PressableWidth, Visibility = FieldAccessoryVisibility.WhileEmpty },
+        };
+        swap.Command = new Command(() =>
+        {
+            Say("swap pressed");
+            swap.Text = "C: something chosen";
+        });
+        swap.Cleared += (_, _) =>
+        {
+            Say("swap cleared");
+            swap.Text = null;
+        };
+
         var time = new Button { Text = "Time thirty of each", AutomationId = "Time" };
         time.Clicked += async (_, _) => await TimeAsync();
 
@@ -86,9 +129,12 @@ public sealed class TryPage : ContentPage
                     new ButtonBackedField { Text = "C: a text far too long for the width of the field, to see where it goes when it does not fit", CornerRadius = 8 },
                     clear,
                     two,
-                    new ButtonBackedField { AutomationId = "COff", Text = "C: cannot execute", CornerRadius = 8, ShowsClear = true, Accessory = new FieldAccessory(Glyph("\u25BC", 12)), Command = new Command(() => Say("wrong"), () => false) },
+                    new ButtonBackedField { AutomationId = "COff", Text = "C: cannot execute", CornerRadius = 8, LeadingAccessory = new FieldAccessory(Glyph("\u2315", 22), "Search", () => Say("wrong")), ShowsClear = true, Accessory = new FieldAccessory(Glyph("\u25BC", 12)), Command = new Command(() => Say("wrong"), () => false) },
                     sized,
                     turned,
+                    lead,
+                    leadTurned,
+                    swap,
                     label,
                     _said,
                     time,

@@ -1,7 +1,7 @@
 namespace SumireCraft.Maui.Sample.Trying;
 
 /// <summary>
-/// Trying only, on try/press-field: a picture inside a <see cref="ButtonBackedField"/>, at its end.
+/// Trying only, on try/press-field: a picture inside a <see cref="ButtonBackedField"/>, before or after its text.
 /// </summary>
 /// <param name="source">
 /// The picture. A <see cref="FontImageSource"/> covers both a glyph of an icon font and a plain
@@ -36,6 +36,9 @@ public sealed class FieldAccessory(ImageSource source, string? description = nul
 
     /// <summary>Gets or sets the room round the picture, where a press is still on it.</summary>
     public Thickness Padding { get; set; } = new(8, 0);
+
+    /// <summary>Gets or sets when it shows.</summary>
+    public FieldAccessoryVisibility Visibility { get; set; }
 
     /// <summary>Gets or sets how wide the platform found the picture to be.</summary>
     internal double PictureWidth { get; set; }

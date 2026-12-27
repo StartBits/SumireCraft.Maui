@@ -105,6 +105,54 @@ public abstract class PressFieldTests : SamplePageTests
     }
 
     [Fact]
+    public void ALeadingMarkOnlyLookedAt_IsThePressOfTheField()
+    {
+        Open();
+        Photograph("leading");
+        var field = Find("CLead.Clear");
+        var page = Find("CRound");
+
+        var before = Text(Said);
+        TapAt(page.Location.X + 18, field.Location.Y + (field.Size.Height / 2));
+
+        ExpectNext(before, "lead field pressed");
+    }
+
+    [Fact]
+    public void ALeadingMark_StandsWhereReadingStartsAndIsPressedAlone()
+    {
+        Open();
+
+        Press("CLeadTurned.Search", "lead pressed");
+        Press("CLeadTurned.Clear", "lead cleared");
+        Press("CLeadTurned", "turned field pressed");
+
+        var leading = Find("CLeadTurned.Search").Location.X;
+        var clear = Find("CLeadTurned.Clear").Location.X;
+        Assert.True(clear < leading, $"The leading mark was at {leading}, the clear mark at {clear}.");
+    }
+
+    [Fact]
+    public void TheTriangleAndTheClearMark_TakeTheSamePlaceInTurn()
+    {
+        Open();
+        Assert.False(IsShowing(Ui.ByAutomationId("CSwap.Clear")), "The clear mark was showing with nothing chosen.");
+
+        // Without a mark that can be pressed the field is one element, its triangle included.
+        var field = Find("CSwap");
+        var (x, y) = (field.Location.X + field.Size.Width - 22, field.Location.Y + (field.Size.Height / 2));
+        var before = Text(Said);
+        TapAt(x, y);
+        ExpectNext(before, "swap pressed");
+        Photograph("chosen");
+
+        before = Text(Said);
+        TapAt(x, y);
+        ExpectNext(before, "swap cleared");
+        Photograph("nothing chosen");
+    }
+
+    [Fact]
     public void AFieldThatCannotExecute_SaysNothing()
     {
         Open();
@@ -114,6 +162,11 @@ public abstract class PressFieldTests : SamplePageTests
         var off = Find("COff");
         Assert.False(off.Enabled, "The field was enabled.");
         TapAt(off.Location.X + (off.Size.Width / 2), off.Location.Y + (off.Size.Height / 2));
+
+        // The leading mark is all that stays, and says nothing either.
+        var leading = Find("COff.Search");
+        TapAt(leading.Location.X + (leading.Size.Width / 2), leading.Location.Y + (leading.Size.Height / 2));
+        Assert.False(IsShowing(Ui.ByAutomationId("COff.Clear")), "The clear mark was showing.");
         Thread.Sleep(2000);
 
         Assert.Equal(before, Text(Said));

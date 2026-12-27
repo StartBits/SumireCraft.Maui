@@ -77,23 +77,26 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         private readonly WGrid _content = new();
 
+        private readonly WTextBlock _text = new()
+        {
+            VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+
         private readonly Dictionary<FieldAccessory, FrameworkElement> _shown = [];
 
         public FieldButton(ButtonBackedField field, IMauiContext mauiContext)
         {
             _field = field;
             _mauiContext = mauiContext;
+            _content.ColumnDefinitions.Add(new WColumn { Width = Microsoft.UI.Xaml.GridLength.Auto });
             _content.ColumnDefinitions.Add(new WColumn { Width = new(1, Microsoft.UI.Xaml.GridUnitType.Star) });
             _content.ColumnDefinitions.Add(new WColumn { Width = Microsoft.UI.Xaml.GridLength.Auto });
             _content.ColumnDefinitions.Add(new WColumn { Width = Microsoft.UI.Xaml.GridLength.Auto });
 
             // .NET MAUI looks for the first TextBlock in the content, and puts the text there.
-            _content.Children.Add(new WTextBlock
-            {
-                Margin = new(8, 10, 8, 10),
-                VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            });
+            WGrid.SetColumn(_text, 1);
+            _content.Children.Add(_text);
             Content = _content;
             HorizontalContentAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch;
             VerticalContentAlignment = Microsoft.UI.Xaml.VerticalAlignment.Stretch;
@@ -118,13 +121,15 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             foreach (var icon in icons.Where(icon => !_shown.ContainsKey(icon)))
             {
                 var element = Create(icon);
-                WGrid.SetColumn(element, 1 + _field.IdOf(icon));
+                WGrid.SetColumn(element, icon == _field.LeadingAccessory ? 0 : 2 + _field.IdOf(icon));
                 _shown[icon] = element;
 
                 // The keyboard goes through them in this order.
-                _content.Children.Insert(Math.Min(1 + _field.IdOf(icon), _content.Children.Count), element);
+                _content.Children.Insert(1 + icons.IndexOf(icon), element);
             }
 
+            // The leading accessory's own padding keeps the text off it.
+            _text.Margin = new(_field.ShownLeading is null ? 8 : 0, 10, 8, 10);
             foreach (var element in _shown.Values)
             {
                 element.Opacity = _field.IsEnabled ? 1 : 0.38;
@@ -224,7 +229,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         // Weakly, because an NSObject that holds the field keeps both alive for good.
         private readonly WeakReference<ButtonBackedField> _field;
 
-        private readonly Dictionary<FieldAccessory, UIView> _shown = [];
+        private readonly Dictionary<FieldAccessory, UIButton> _shown = [];
 
         private readonly CAShapeLayer _border = new() { FillRule = CAShapeLayer.FillRuleEvenOdd };
 
@@ -283,6 +288,11 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
                 }
 
                 view.Alpha = field.IsEnabled ? 1 : 0.38f;
+                if (icon.Pressed is not null)
+                {
+                    // It is a button of its own, which the field being disabled does not disable.
+                    view.Enabled = field.IsEnabled;
+                }
             }
 
             SetNeedsLayout();
@@ -321,7 +331,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             DescribeToScreenReaders(field, isRightToLeft);
         }
 
-        private static UIView Create(FieldAccessory icon, ButtonBackedField field, IMauiContext context)
+        private static UIButton Create(FieldAccessory icon, ButtonBackedField field, IMauiContext context)
         {
             // Looked at only: a press goes through to the field.
             if (icon.Pressed is not { } pressed)
@@ -367,10 +377,10 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         }
 
         // Insets on one side alone push the picture away from the middle by half of them.
-        private static void PutPictureAt(UIView view, double x, double y)
+        private static void PutPictureAt(UIButton view, double x, double y)
         {
 #pragma warning disable CA1422 // .NET MAUI's button uses these insets too; a button without a configuration heeds them.
-            ((UIButton)view).ContentEdgeInsets = new UIEdgeInsets(
+            view.ContentEdgeInsets = new UIEdgeInsets(
                 (nfloat)Math.Max(0, 2 * y),
                 (nfloat)Math.Max(0, 2 * x),
                 (nfloat)Math.Max(0, -2 * y),
@@ -410,13 +420,13 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
                 return;
             }
 
-            var room = field.RoomTaken;
+            var (start, end) = (field.LeadingRoom, field.TrailingRoom);
             var itself = new UIAccessibilityElement(this)
             {
                 AccessibilityLabel = CurrentTitle,
                 AccessibilityIdentifier = field.AutomationId,
                 AccessibilityTraits = (ulong)(field.IsEnabled ? UIAccessibilityTrait.Button : UIAccessibilityTrait.Button | UIAccessibilityTrait.NotEnabled),
-                AccessibilityFrameInContainerSpace = new CGRect(isRightToLeft ? room : 0, 0, Math.Max(0, Bounds.Width - room), Bounds.Height),
+                AccessibilityFrameInContainerSpace = new CGRect(isRightToLeft ? end : start, 0, Math.Max(0, Bounds.Width - start - end), Bounds.Height),
             };
             this.SetAccessibilityElements(NSArray.FromNSObjects([itself, .. buttons]));
         }
@@ -597,7 +607,6 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             }
         }
 
-        // The icons stand at the end of the field, the last of them outermost.
         private Rect BoundsOf(FieldAccessory icon)
         {
             var (bounds, _) = _field.PlaceOf(icon, Context.FromPixels(Width), Context.FromPixels(Height));
@@ -677,6 +686,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 #pragma warning disable CS0618 // The helper asks for these bounds by name.
                 node.SetBoundsInParent(bounds);
 #pragma warning restore CS0618
+                node.Enabled = button.Enabled;
                 node.AddAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ActionClick);
                 node.Clickable = true;
                 node.Focusable = true;
@@ -684,7 +694,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
             protected override bool OnPerformActionForVirtualView(int virtualViewId, int action, Bundle? arguments)
             {
-                if (action != AccessibilityNodeInfoCompat.ActionClick || IconOf(virtualViewId)?.Pressed is not { } pressed)
+                if (!button.Enabled || action != AccessibilityNodeInfoCompat.ActionClick || IconOf(virtualViewId)?.Pressed is not { } pressed)
                 {
                     return false;
                 }
