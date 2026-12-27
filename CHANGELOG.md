@@ -10,6 +10,15 @@ version of the last release that did; a release's heading says what it leaves ou
 
 A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
+## [1.2.1] - 2026-12-27 (Controls only)
+
+### Fixed
+
+- On Android, an application no longer stops as a page closes that holds an `SmrEntry`,
+  `SmrEditor`, `SmrPicker`, `SmrDatePicker` or `SmrTimePicker` given a `BorderThickness` or a
+  `CornerRadius`. It stopped with an `InvalidOperationException`, "PlatformView cannot be null
+  here", since 1.1.0.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
@@ -141,6 +150,7 @@ The first release, of both packages.
 - `SumireCraft.Maui.Controls` depends on `SumireCraft.Maui.Core` below its own next major version,
   so NuGet warns when an application takes a newer Core than that.
 
+[1.2.1]: https://github.com/startbits/SumireCraft.Maui/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/startbits/SumireCraft.Maui/releases/tag/v1.0.0
