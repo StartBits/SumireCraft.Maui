@@ -21,14 +21,14 @@ public class ButtonBackedField : View, ITextButton
     public static readonly BindableProperty CommandProperty =
         BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(ButtonBackedField), propertyChanged: OnCommandChanged);
 
-    private readonly FieldIcon _clear;
+    private readonly FieldAccessory _clear;
 
     /// <summary>
     /// Styles the native view once there is one.
     /// </summary>
     public ButtonBackedField()
     {
-        _clear = new FieldIcon(new FontImageSource { Glyph = "\u00D7", FontFamily = "OpenSansRegular", Size = 22, Color = Colors.DimGray }, "Clear", () => OnCleared());
+        _clear = new FieldAccessory(new FontImageSource { Glyph = "\u00D7", FontFamily = "OpenSansRegular", Size = 22, Color = Colors.DimGray }, "Clear", () => OnCleared());
         HandlerChanged += (_, _) => NativeLook.OnButton(this, BorderThickness, CornerRadius);
     }
 
@@ -65,23 +65,26 @@ public class ButtonBackedField : View, ITextButton
     /// <summary>Gets or sets whether a clear mark shows while there is text and the field is enabled.</summary>
     public bool ShowsClear { get; set; }
 
-    /// <summary>Gets or sets an icon of the application's own, outside the clear mark.</summary>
-    public FieldIcon? Icon { get; set; }
+    /// <summary>Gets the clear mark, to size it.</summary>
+    public FieldAccessory Clear => _clear;
 
-    /// <summary>Gets the icons that show now, from the text outwards.</summary>
-    internal List<FieldIcon> VisibleIcons
+    /// <summary>Gets or sets an accessory of the application's own, outside the clear mark.</summary>
+    public FieldAccessory? Accessory { get; set; }
+
+    /// <summary>Gets the accessories that show now, from the text outwards.</summary>
+    internal List<FieldAccessory> VisibleAccessories
     {
         get
         {
-            var icons = new List<FieldIcon>(2);
+            var icons = new List<FieldAccessory>(2);
             if (ShowsClear && !IsEmpty && IsEnabled)
             {
                 icons.Add(_clear);
             }
 
-            if (Icon is not null)
+            if (Accessory is not null)
             {
-                icons.Add(Icon);
+                icons.Add(Accessory);
             }
 
             return icons;
@@ -91,7 +94,37 @@ public class ButtonBackedField : View, ITextButton
     /// <summary>Gets a number that stays an icon's own while others come and go.</summary>
     /// <param name="icon">One of the field's icons.</param>
     /// <returns>The number.</returns>
-    internal int IdOf(FieldIcon icon) => icon == _clear ? 0 : 1;
+    internal int IdOf(FieldAccessory icon) => icon == _clear ? 0 : 1;
+
+    /// <summary>
+    /// Says where an accessory is, for the platforms that place it themselves: the last of them outermost,
+    /// and margins and padding turned right to left as .NET MAUI turns a view's.
+    /// </summary>
+    /// <param name="accessory">One of <see cref="VisibleAccessories"/>.</param>
+    /// <param name="width">The field's width.</param>
+    /// <param name="height">The field's height.</param>
+    /// <returns>Where a press is on it, and the middle of its picture.</returns>
+    internal (Rect Bounds, Point Middle) PlaceOf(FieldAccessory accessory, double width, double height)
+    {
+        var fromEnd = 0.0;
+        foreach (var other in Enumerable.Reverse(VisibleAccessories))
+        {
+            fromEnd += other.Margin.Right;
+            if (other == accessory)
+            {
+                break;
+            }
+
+            fromEnd += other.WidthTaken + other.Margin.Left;
+        }
+
+        var taken = accessory.WidthTaken;
+        var margin = accessory.Margin;
+        var padding = accessory.Padding;
+        var bounds = new Rect(IsRightToLeft ? fromEnd : width - fromEnd - taken, margin.Top, taken, Math.Max(0, height - margin.VerticalThickness));
+        var shift = (padding.Left - padding.Right) / 2;
+        return (bounds, new Point(bounds.Center.X + (IsRightToLeft ? -shift : shift), bounds.Center.Y + ((padding.Top - padding.Bottom) / 2)));
+    }
 
     /// <inheritdoc/>
     string IText.Text => (IsEmpty ? Placeholder : Text) ?? string.Empty;
@@ -117,9 +150,8 @@ public class ButtonBackedField : View, ITextButton
             }
 
             // The icons' room is kept free of text. Padding has no start and end, so it is turned here.
-            var room = Math.Max(8, VisibleIcons.Count * FieldIcon.Room);
-            var isRightToLeft = ((IVisualElementController)this).EffectiveFlowDirection.HasFlag(EffectiveFlowDirection.RightToLeft);
-            return isRightToLeft ? new(room, 10, 8, 10) : new(8, 10, room, 10);
+            var room = Math.Max(8, RoomTaken);
+            return IsRightToLeft ? new(room, 10, 8, 10) : new(8, 10, room, 10);
         }
     }
 
@@ -134,6 +166,11 @@ public class ButtonBackedField : View, ITextButton
 
     /// <inheritdoc/>
     protected override bool IsEnabledCore => base.IsEnabledCore && (Command?.CanExecute(null) ?? true);
+
+    /// <summary>Gets the width the accessories take with their margins.</summary>
+    internal double RoomTaken => VisibleAccessories.Sum(accessory => accessory.WidthTaken + accessory.Margin.HorizontalThickness);
+
+    private bool IsRightToLeft => ((IVisualElementController)this).EffectiveFlowDirection.HasFlag(EffectiveFlowDirection.RightToLeft);
 
     private bool IsEmpty => string.IsNullOrEmpty(Text);
 

@@ -41,7 +41,7 @@ public sealed class TryPage : ContentPage
         label.Pressed += (_, _) => Say("A pressed");
 
         // A clear mark, and a triangle that is only looked at.
-        var clear = new ButtonBackedField { AutomationId = "CClear", Text = "C: clear me", Placeholder = "C: cleared", CornerRadius = 8, ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)) };
+        var clear = new ButtonBackedField { AutomationId = "CClear", Text = "C: clear me", Placeholder = "C: cleared", CornerRadius = 8, ShowsClear = true, Accessory = new FieldAccessory(Glyph("\u25BC", 12)) };
         clear.Command = new Command(() =>
         {
             Say("C clear pressed");
@@ -61,10 +61,13 @@ public sealed class TryPage : ContentPage
             CornerRadius = 8,
             FlowDirection = FlowDirection.RightToLeft,
             ShowsClear = true,
-            Icon = new FieldIcon(Glyph("\u2315", 22), "Search", () => Say("search pressed")),
+            Accessory = new FieldAccessory(Glyph("\u2315", 22), "Search", () => Say("search pressed")),
             Command = new Command(() => Say("C two pressed")),
         };
         two.Cleared += (_, _) => Say("two cleared");
+
+        var sized = Sized("CSized", FlowDirection.LeftToRight);
+        var turned = Sized("CSizedTurned", FlowDirection.RightToLeft);
 
         var time = new Button { Text = "Time thirty of each", AutomationId = "Time" };
         time.Clicked += async (_, _) => await TimeAsync();
@@ -83,7 +86,9 @@ public sealed class TryPage : ContentPage
                     new ButtonBackedField { Text = "C: a text far too long for the width of the field, to see where it goes when it does not fit", CornerRadius = 8 },
                     clear,
                     two,
-                    new ButtonBackedField { AutomationId = "COff", Text = "C: cannot execute", CornerRadius = 8, ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)), Command = new Command(() => Say("wrong"), () => false) },
+                    new ButtonBackedField { AutomationId = "COff", Text = "C: cannot execute", CornerRadius = 8, ShowsClear = true, Accessory = new FieldAccessory(Glyph("\u25BC", 12)), Command = new Command(() => Say("wrong"), () => false) },
+                    sized,
+                    turned,
                     label,
                     _said,
                     time,
@@ -93,11 +98,30 @@ public sealed class TryPage : ContentPage
         };
     }
 
+    // The clear mark has more room to press after it and a margin past that; the triangle is narrow.
+    private ButtonBackedField Sized(string id, FlowDirection direction)
+    {
+        var field = new ButtonBackedField
+        {
+            AutomationId = id,
+            Text = "C: sized",
+            CornerRadius = 8,
+            FlowDirection = direction,
+            ShowsClear = true,
+            Accessory = new FieldAccessory(Glyph("\u25BC", 12)) { Width = 20, Margin = new(0, 0, 4, 0), Padding = default },
+            Command = new Command(() => Say("sized pressed")),
+        };
+        field.Clear.Padding = new(8, 0, 40, 0);
+        field.Clear.Margin = new(0, 0, 30, 0);
+        field.Cleared += (_, _) => Say("sized cleared");
+        return field;
+    }
+
     private static FontImageSource Glyph(string glyph, double size) => new() { Glyph = glyph, Size = size, Color = Colors.DimGray };
 
     private static View Create(string shape, int i) => shape switch
     {
-        "C two marks" => new ButtonBackedField { Text = $"Value {i}", ShowsClear = true, Icon = new FieldIcon(Glyph("\u25BC", 12)) },
+        "C two marks" => new ButtonBackedField { Text = $"Value {i}", ShowsClear = true, Accessory = new FieldAccessory(Glyph("\u25BC", 12)) },
         "C button" => new ButtonBackedField { Text = $"Value {i}" },
         "A label" => new LabelBackedField { Text = $"Value {i}" },
         "SmrEntry" => new SmrEntry { Text = $"Value {i}", BorderThickness = new Thickness(1) },

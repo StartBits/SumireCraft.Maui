@@ -80,6 +80,30 @@ public abstract class PressFieldTests : SamplePageTests
         Assert.True(clear < round.Location.X + (round.Size.Width / 2), "The marks were not at the left.");
     }
 
+    /// <remarks>
+    /// The page gives the clear mark 40 of padding and 30 of margin at its end.
+    /// </remarks>
+    [Theory]
+    [InlineData("CSized", 1)]
+    [InlineData("CSizedTurned", -1)]
+    public void PaddingIsTheMarks_AndMarginIsTheFields(string field, int towardsEnd)
+    {
+        Open();
+        var clear = Find(field + ".Clear");
+        var middle = clear.Location.Y + (clear.Size.Height / 2);
+        var end = towardsEnd > 0 ? clear.Location.X + clear.Size.Width : clear.Location.X;
+        Assert.True(clear.Size.Width > 48, $"The mark was {clear.Size.Width} wide, its padding left out.");
+        Photograph(field);
+
+        var before = Text(Said);
+        TapAt(end - (10 * towardsEnd), middle);
+        ExpectNext(before, "sized cleared");
+
+        before = Text(Said);
+        TapAt(end + (15 * towardsEnd), middle);
+        ExpectNext(before, "sized pressed");
+    }
+
     [Fact]
     public void AFieldThatCannotExecute_SaysNothing()
     {

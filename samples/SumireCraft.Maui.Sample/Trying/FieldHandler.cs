@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Graphics;
 using Android.Graphics.Drawables;
 using Android.OS;
+using Android.Util;
 using Android.Views;
 using AndroidX.Core.View;
 using AndroidX.Core.View.Accessibility;
@@ -17,6 +18,7 @@ using Microsoft.Maui.Platform;
 using Microsoft.UI.Xaml;
 using WAutomationProperties = Microsoft.UI.Xaml.Automation.AutomationProperties;
 using Microsoft.UI.Xaml.Automation.Peers;
+using WBorder = Microsoft.UI.Xaml.Controls.Border;
 using WButton = Microsoft.UI.Xaml.Controls.Button;
 using WColumn = Microsoft.UI.Xaml.Controls.ColumnDefinition;
 using WFontIcon = Microsoft.UI.Xaml.Controls.FontIcon;
@@ -55,6 +57,10 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         ((FieldButton)handler.PlatformView).ShowIcons();
 #elif IOS || MACCATALYST
         ((FieldButton)handler.PlatformView).ShowIcons(handler.MauiContext!);
+        handler.UpdateValue(nameof(IPadding.Padding));
+#elif ANDROID
+        ((FieldButton)handler.PlatformView).MeasurePictures();
+        handler.UpdateValue(nameof(IPadding.Padding));
 #endif
     }
 
@@ -71,7 +77,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         private readonly WGrid _content = new();
 
-        private readonly Dictionary<FieldIcon, FrameworkElement> _shown = [];
+        private readonly Dictionary<FieldAccessory, FrameworkElement> _shown = [];
 
         public FieldButton(ButtonBackedField field, IMauiContext mauiContext)
         {
@@ -95,7 +101,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         public void ShowIcons()
         {
-            var icons = _field.VisibleIcons;
+            var icons = _field.VisibleAccessories;
             foreach (var (icon, element) in _shown.Where(pair => !icons.Contains(pair.Key)).ToArray())
             {
                 // An icon that goes while it holds the focus, as the clear mark does once pressed,
@@ -127,20 +133,21 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         protected override AutomationPeer OnCreateAutomationPeer() => new FieldButtonAutomationPeer(this);
 
-        private FrameworkElement Create(FieldIcon icon)
+        private FrameworkElement Create(FieldAccessory icon)
         {
             var picture = Draw(icon);
             if (icon.Pressed is not { } pressed)
             {
-                picture.Width = FieldIcon.Room;
-                return picture;
+                return new WBorder { Child = picture, Width = icon.Width, Margin = icon.Margin.ToPlatform(), Padding = icon.Padding.ToPlatform() };
             }
 
             var button = new WButton
             {
                 Content = picture,
-                Width = FieldIcon.Room,
-                Padding = new(0),
+                Width = icon.Width,
+                MinWidth = double.IsNaN(icon.Width) ? FieldAccessory.PressableWidth : 0,
+                Margin = icon.Margin.ToPlatform(),
+                Padding = icon.Padding.ToPlatform(),
                 BorderThickness = new(0),
                 HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment.Stretch,
                 VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Stretch,
@@ -152,7 +159,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         }
 
         // A glyph is drawn as text, which stays sharp at any scale; .NET MAUI would make a bitmap of it.
-        private FrameworkElement Draw(FieldIcon icon)
+        private FrameworkElement Draw(FieldAccessory icon)
         {
             FrameworkElement picture;
             if (icon.Source is FontImageSource glyph)
@@ -184,7 +191,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             return picture;
         }
 
-        private async Task LoadAsync(FieldIcon icon, WImage picture)
+        private async Task LoadAsync(FieldAccessory icon, WImage picture)
         {
             var result = await icon.Source.GetPlatformImageAsync(_mauiContext);
             picture.Source = result?.Value;
@@ -217,7 +224,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         // Weakly, because an NSObject that holds the field keeps both alive for good.
         private readonly WeakReference<ButtonBackedField> _field;
 
-        private readonly Dictionary<FieldIcon, UIView> _shown = [];
+        private readonly Dictionary<FieldAccessory, UIView> _shown = [];
 
         private readonly CAShapeLayer _border = new() { FillRule = CAShapeLayer.FillRuleEvenOdd };
 
@@ -260,7 +267,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
                 return;
             }
 
-            var icons = field.VisibleIcons;
+            var icons = field.VisibleAccessories;
             foreach (var (icon, view) in _shown.Where(pair => !icons.Contains(pair.Key)).ToArray())
             {
                 view.RemoveFromSuperview();
@@ -281,6 +288,16 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             SetNeedsLayout();
         }
 
+        // One that had to be loaded says how wide it is only now.
+        private void PictureArrived()
+        {
+            if (_field.TryGetTarget(out var field))
+            {
+                field.Handler?.UpdateValue(nameof(IPadding.Padding));
+                SetNeedsLayout();
+            }
+        }
+
         public override void LayoutSubviews()
         {
             base.LayoutSubviews();
@@ -290,13 +307,13 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             }
 
             var isRightToLeft = EffectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirection.RightToLeft;
-            var icons = field.VisibleIcons;
-            for (var i = 0; i < icons.Count; i++)
+            foreach (var icon in field.VisibleAccessories)
             {
-                if (_shown.TryGetValue(icons[i], out var view))
+                if (_shown.TryGetValue(icon, out var view))
                 {
-                    var fromEnd = (icons.Count - 1 - i) * FieldIcon.Room;
-                    view.Frame = new CGRect(isRightToLeft ? fromEnd : Bounds.Width - fromEnd - FieldIcon.Room, 0, FieldIcon.Room, Bounds.Height);
+                    var (bounds, middle) = field.PlaceOf(icon, Bounds.Width, Bounds.Height);
+                    view.Frame = bounds;
+                    PutPictureAt(view, middle.X - bounds.Center.X, middle.Y - bounds.Center.Y);
                 }
             }
 
@@ -304,7 +321,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             DescribeToScreenReaders(field, isRightToLeft);
         }
 
-        private static UIView Create(FieldIcon icon, ButtonBackedField field, IMauiContext context)
+        private static UIView Create(FieldAccessory icon, ButtonBackedField field, IMauiContext context)
         {
             // Looked at only: a press goes through to the field.
             if (icon.Pressed is not { } pressed)
@@ -324,14 +341,17 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             return button;
         }
 
-        private static async Task DrawAsync(UIButton button, FieldIcon icon, IMauiContext context)
+        private static async Task DrawAsync(UIButton button, FieldAccessory icon, IMauiContext context)
         {
             // A glyph is drawn as text, as on Windows, which needs no bitmap.
             if (icon.Source is FontImageSource glyph)
             {
                 var font = Microsoft.Maui.Font.OfSize(glyph.FontFamily, glyph.Size);
                 button.TitleLabel.Font = context.Services.GetRequiredService<IFontManager>().GetFont(font);
+                button.TitleLabel.LineBreakMode = UILineBreakMode.Clip;
                 button.SetTitle(glyph.Glyph, UIControlState.Normal);
+                using var text = new NSString(glyph.Glyph);
+                icon.PictureWidth = Math.Ceiling(text.GetSizeUsingAttributes(new UIStringAttributes { Font = button.TitleLabel.Font }).Width);
                 if (glyph.Color is { } color)
                 {
                     button.SetTitleColor(color.ToPlatform(), UIControlState.Normal);
@@ -342,6 +362,20 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
             var result = await icon.Source.GetPlatformImageAsync(context);
             button.SetImage(result?.Value?.ImageWithRenderingMode(UIImageRenderingMode.AlwaysOriginal), UIControlState.Normal);
+            icon.PictureWidth = result?.Value?.Size.Width ?? 0;
+            (button.Superview as FieldButton)?.PictureArrived();
+        }
+
+        // Insets on one side alone push the picture away from the middle by half of them.
+        private static void PutPictureAt(UIView view, double x, double y)
+        {
+#pragma warning disable CA1422 // .NET MAUI's button uses these insets too; a button without a configuration heeds them.
+            ((UIButton)view).ContentEdgeInsets = new UIEdgeInsets(
+                (nfloat)Math.Max(0, 2 * y),
+                (nfloat)Math.Max(0, 2 * x),
+                (nfloat)Math.Max(0, -2 * y),
+                (nfloat)Math.Max(0, -2 * x));
+#pragma warning restore CA1422
         }
 
         private void PlaceBorder()
@@ -365,7 +399,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         // pressed, the button steps back and offers two or three: the field, and each such icon.
         private void DescribeToScreenReaders(ButtonBackedField field, bool isRightToLeft)
         {
-            var buttons = field.VisibleIcons
+            var buttons = field.VisibleAccessories
                 .Where(icon => icon.Pressed is not null && _shown.ContainsKey(icon))
                 .Select(icon => _shown[icon])
                 .ToArray();
@@ -376,7 +410,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
                 return;
             }
 
-            var room = field.VisibleIcons.Count * FieldIcon.Room;
+            var room = field.RoomTaken;
             var itself = new UIAccessibilityElement(this)
             {
                 AccessibilityLabel = CurrentTitle,
@@ -397,13 +431,15 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
         private readonly IMauiContext _mauiContext;
 
-        private readonly Dictionary<FieldIcon, Drawable?> _pictures = [];
+        private readonly Dictionary<FieldAccessory, Paint> _glyphs = [];
+
+        private readonly Dictionary<FieldAccessory, Drawable?> _pictures = [];
 
         private readonly Paint _highlight = new() { AntiAlias = true, Color = Color.Argb(0x1F, 0, 0, 0) };
 
         private readonly IconsForScreenReaders _screenReader;
 
-        private FieldIcon? _down;
+        private FieldAccessory? _down;
 
         public FieldButton(Context context, ButtonBackedField field, IMauiContext mauiContext)
             : base(context)
@@ -451,23 +487,67 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         public override void Draw(Canvas canvas)
         {
             base.Draw(canvas);
-            foreach (var icon in _field.VisibleIcons)
+            foreach (var icon in _field.VisibleAccessories)
             {
                 using var bounds = BoundsOf(icon);
+                var (_, middle) = _field.PlaceOf(icon, Context.FromPixels(Width), Context.FromPixels(Height));
+                var (x, y) = (Context.ToPixels(middle.X), Context.ToPixels(middle.Y));
                 if (icon == _down || _screenReader.IsFocused(icon))
                 {
-                    canvas.DrawCircle(bounds.ExactCenterX(), bounds.ExactCenterY(), Math.Min(bounds.Width(), bounds.Height()) / 2f, _highlight);
+                    canvas.Save();
+                    canvas.ClipRect(bounds);
+                    canvas.DrawCircle(x, y, Math.Min(bounds.Width(), bounds.Height()) / 2f, _highlight);
+                    canvas.Restore();
                 }
 
-                if (PictureOf(icon) is { } picture)
+                if (_glyphs.TryGetValue(icon, out var paint))
                 {
-                    var left = bounds.CenterX() - (picture.IntrinsicWidth / 2);
-                    var top = bounds.CenterY() - (picture.IntrinsicHeight / 2);
+                    // Centred on what is drawn rather than on the font's line, which sets a mark too low.
+                    var glyph = ((FontImageSource)icon.Source).Glyph;
+                    using var drawn = new Rect();
+                    paint.GetTextBounds(glyph, 0, glyph.Length, drawn);
+                    var alpha = paint.Alpha;
+                    paint.Alpha = Enabled ? alpha : alpha * 97 / 255;
+                    canvas.DrawText(glyph, x - drawn.ExactCenterX(), y - drawn.ExactCenterY(), paint);
+                    paint.Alpha = alpha;
+                }
+                else if (_pictures.TryGetValue(icon, out var picture) && picture is not null)
+                {
+                    var left = (int)x - (picture.IntrinsicWidth / 2);
+                    var top = (int)y - (picture.IntrinsicHeight / 2);
                     picture.SetBounds(left, top, left + picture.IntrinsicWidth, top + picture.IntrinsicHeight);
                     picture.Alpha = Enabled ? 255 : 97;
                     picture.Draw(canvas);
                 }
             }
+        }
+
+        // A glyph is drawn as text, as on the other platforms: its width is known at once, and nothing
+        // is loaded. Anything else says how wide it is once it has arrived.
+        public void MeasurePictures()
+        {
+            foreach (var icon in _field.VisibleAccessories.Where(icon => !_glyphs.ContainsKey(icon) && !_pictures.ContainsKey(icon)))
+            {
+                if (icon.Source is not FontImageSource glyph)
+                {
+                    _pictures[icon] = null;
+                    _ = LoadAsync(icon);
+                    continue;
+                }
+
+                var font = Microsoft.Maui.Font.OfSize(glyph.FontFamily, glyph.Size);
+                var paint = new Paint
+                {
+                    AntiAlias = true,
+                    Color = (glyph.Color ?? Colors.Black).ToPlatform(),
+                    TextSize = TypedValue.ApplyDimension(ComplexUnitType.Sp, (float)glyph.Size, Resources!.DisplayMetrics),
+                };
+                paint.SetTypeface(_mauiContext.Services.GetRequiredService<IFontManager>().GetTypeface(font));
+                _glyphs[icon] = paint;
+                icon.PictureWidth = Context.FromPixels(paint.MeasureText(glyph.Glyph));
+            }
+
+            Invalidate();
         }
 
         protected override bool DispatchHoverEvent(MotionEvent? e) =>
@@ -518,18 +598,15 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         }
 
         // The icons stand at the end of the field, the last of them outermost.
-        private Rect BoundsOf(FieldIcon icon)
+        private Rect BoundsOf(FieldAccessory icon)
         {
-            var room = (int)Context!.ToPixels(FieldIcon.Room);
-            var icons = _field.VisibleIcons;
-            var fromEnd = icons.Count - 1 - icons.IndexOf(icon);
-            var left = LayoutDirection == Android.Views.LayoutDirection.Rtl ? fromEnd * room : Width - ((fromEnd + 1) * room);
-            return new Rect(left, 0, left + room, Height);
+            var (bounds, _) = _field.PlaceOf(icon, Context.FromPixels(Width), Context.FromPixels(Height));
+            return new Rect((int)Context.ToPixels(bounds.Left), (int)Context.ToPixels(bounds.Top), (int)Context.ToPixels(bounds.Right), (int)Context.ToPixels(bounds.Bottom));
         }
 
-        private FieldIcon? PressableAt(float x, float y)
+        private FieldAccessory? PressableAt(float x, float y)
         {
-            foreach (var icon in _field.VisibleIcons)
+            foreach (var icon in _field.VisibleAccessories)
             {
                 using var bounds = BoundsOf(icon);
                 if (icon.Pressed is not null && bounds.Contains((int)x, (int)y))
@@ -541,21 +618,12 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
             return null;
         }
 
-        private Drawable? PictureOf(FieldIcon icon)
-        {
-            if (!_pictures.TryGetValue(icon, out var picture))
-            {
-                _pictures[icon] = null;
-                _ = LoadAsync(icon);
-            }
-
-            return picture;
-        }
-
-        private async Task LoadAsync(FieldIcon icon)
+        private async Task LoadAsync(FieldAccessory icon)
         {
             var result = await icon.Source.GetPlatformImageAsync(_mauiContext);
             _pictures[icon] = result?.Value;
+            icon.PictureWidth = Context.FromPixels(result?.Value?.IntrinsicWidth ?? 0);
+            _field.Handler?.UpdateValue(nameof(IPadding.Padding));
             Invalidate();
         }
 
@@ -565,7 +633,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
         {
             public bool HoldsFocus => IconOf(KeyboardFocusedVirtualViewId) is not null;
 
-            public bool IsFocused(FieldIcon icon) => IconOf(KeyboardFocusedVirtualViewId) == icon;
+            public bool IsFocused(FieldAccessory icon) => IconOf(KeyboardFocusedVirtualViewId) == icon;
 
             // An icon that went away, as the clear mark does once pressed, must not take the focus
             // back when it returns.
@@ -588,7 +656,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
 
             protected override void GetVisibleVirtualViews(IList<Java.Lang.Integer>? virtualViewIds)
             {
-                foreach (var icon in button._field.VisibleIcons.Where(icon => icon.Pressed is not null))
+                foreach (var icon in button._field.VisibleAccessories.Where(icon => icon.Pressed is not null))
                 {
                     virtualViewIds?.Add(Java.Lang.Integer.ValueOf(button._field.IdOf(icon))!);
                 }
@@ -625,7 +693,7 @@ public partial class FieldHandler() : ButtonHandler(FieldMapper)
                 return true;
             }
 
-            private FieldIcon? IconOf(int id) => button._field.VisibleIcons.Find(icon => button._field.IdOf(icon) == id);
+            private FieldAccessory? IconOf(int id) => button._field.VisibleAccessories.Find(icon => button._field.IdOf(icon) == id);
         }
     }
 #endif
