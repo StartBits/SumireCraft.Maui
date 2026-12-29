@@ -1,4 +1,6 @@
-namespace SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
+
+namespace SumireCraft.Maui;
 
 // The Windows half of the net.
 //

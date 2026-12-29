@@ -1,0 +1,48 @@
+﻿<Project>
+
+  <!-- Imported by the packages that depend on another package of this repository: Controls, on Core
+       and on SumireCraft.Core, and Core, on SumireCraft.Core.
+
+       Bounds those dependencies below the next major version of the release. Packing writes the
+       version each was built with as the minimum and nothing as the maximum, so an application
+       that took Core 2.x directly would keep Controls 1.x on it without a word, and fail at run
+       time wherever 2.x broke something Controls calls. With the bound, NuGet warns (NU1608)
+       instead. All three share one sequence of numbers, so a Core of the next major comes with a
+       Controls of its own. A project reference has no setting for a range, so the version packing
+       read is rewritten after it has read it.
+
+       The bound follows the release, not the dependency: a Controls 2.0.0 released while Core stays
+       at 1.x accepts [1.x, 3.0.0). Core is packed for a release only when it takes the release's
+       number, so its own bound is below its own next major version. SumireCraft.Core therefore
+       cannot reach a major version that Core has not: .github/scripts/check-versions.ps1 stops that
+       release. -->
+  <Target Name="BoundPackageDependencies" AfterTargets="_GetProjectReferenceVersions">
+    <PropertyGroup>
+      <!-- The leading number alone, so that a prerelease such as 1.1.0-preview.1 still works. -->
+      <_SumireMajor>$([System.Text.RegularExpressions.Regex]::Match('$(SumireVersion)', '^\d+').Value)</_SumireMajor>
+      <_SumireNextMajor>$([MSBuild]::Add($(_SumireMajor), 1)).0.0</_SumireNextMajor>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Every project a package here refers to is another package of this repository. -->
+      <_ProjectReferencesWithVersions>
+        <ProjectVersion>[%(ProjectVersion), $(_SumireNextMajor))</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+      <_SumireBounded Include="@(_ProjectReferencesWithVersions->'%(Filename)')"
+                      Condition="$([System.String]::Copy('%(ProjectVersion)').StartsWith('['))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Both names above are NuGet's own, behind an underscore, and may change with the SDK. If they
+       do, AfterTargets quietly runs nothing and the package goes out unbounded, so packing stops
+       here instead. Hooked to GenerateNuspec, which has no underscore and runs the target above
+       among its dependencies first. -->
+  <Target Name="CheckPackageDependencyBounds" BeforeTargets="GenerateNuspec">
+    <ItemGroup>
+      <_SumireUnbounded Include="@(ProjectReference->'%(Filename)')" />
+      <_SumireUnbounded Remove="@(_SumireBounded)" />
+    </ItemGroup>
+    <Error Condition="'@(_SumireUnbounded)' != ''"
+           Text="The dependency on @(_SumireUnbounded) was not given its upper bound. BoundPackageDependencies relies on NuGet's _GetProjectReferenceVersions target and _ProjectReferencesWithVersions items; check whether the SDK renamed them." />
+  </Target>
+
+</Project>

@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Taps;
+namespace SumireCraft.Taps;
 
 /// <summary>
 /// Counts taps as they arrive and announces which of several triggers the finished sequence meant.

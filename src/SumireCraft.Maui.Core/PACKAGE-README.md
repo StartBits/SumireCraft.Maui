@@ -19,6 +19,10 @@ The building blocks of SumireCraft.Maui, useful on their own without any of the 
 
 It also targets plain `net10.0`, so an application's unit test project can reference it.
 
+It brings in [SumireCraft.Core](https://www.nuget.org/packages/SumireCraft.Core), which holds the
+exception sink and the busy gate themselves and depends on no UI framework. A project without .NET
+MAUI, such as a networking layer the application shares with a server, references that one alone.
+
 This package is released only when it changes, so its versions skip numbers: 1.0.1 may be followed
 by 1.0.3. A missing number is a release that changed only
 [SumireCraft.Maui.Controls](https://www.nuget.org/packages/SumireCraft.Maui.Controls).
@@ -39,7 +43,7 @@ Every report, the safety net's included, goes to the `IExceptionHandler`s you re
 there. With none registered, nothing is recorded anywhere.
 
 ```csharp
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
 
 builder.Services.AddSingleton<IExceptionHandler, LoggingExceptionHandler>();
 ```

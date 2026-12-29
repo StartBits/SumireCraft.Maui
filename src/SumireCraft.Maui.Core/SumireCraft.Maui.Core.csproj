@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" />
+    <ProjectReference Include="..\SumireCraft.Core\SumireCraft.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,5 +36,6 @@
 
   <Import Project="$(MSBuildThisFileDirectory)..\..\build\Package.props" />
   <Import Project="$(MSBuildThisFileDirectory)..\..\build\Platforms.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\..\build\DependencyBounds.targets" />
 
 </Project>

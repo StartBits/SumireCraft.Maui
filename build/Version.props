@@ -19,9 +19,11 @@
        So SumireVersion is the release, and the tag is v$(SumireVersion). SumireCoreVersion and
        SumireCraftCoreVersion are each either the same or the version of an earlier release, whose
        tag the same script diffs against.
-       Controls names each Core it was built with as its minimum, because packing reads their own
-       Version through the project references, and the next major version of Controls as the
-       bound (BoundCoreDependency in the Controls project). -->
+       Controls names each Core it was built with as its minimum, and Core names SumireCraft.Core
+       the same way, because packing reads their own Version through the project references. The
+       bound is the next major version of the release (DependencyBounds.targets). So a release that
+       takes SumireCraft.Core to a new major version takes Core to it too, changed or not: the same
+       script stops one that does not. -->
   <PropertyGroup>
     <SumireVersion>2.0.0</SumireVersion>
     <SumireCoreVersion>2.0.0</SumireCoreVersion>

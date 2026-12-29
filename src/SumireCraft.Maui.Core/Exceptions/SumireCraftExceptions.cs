@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// Reports an exception from code that cannot be handed an <see cref="IExceptionSink"/>.
@@ -62,7 +62,7 @@ public static class SumireCraftExceptions
     /// </summary>
     /// <param name="sink">The sink to report to.</param>
     /// <remarks>
-    /// Called by <see cref="ExceptionSinkBridge"/> during <c>MauiAppBuilder.Build()</c>. Kept
+    /// Called by <see cref="Maui.ExceptionSinkBridge"/> during <c>MauiAppBuilder.Build()</c>. Kept
     /// internal so that an application has exactly one way to arrange this, and so that two parts
     /// of a program cannot quietly take the entry point from each other.
     /// </remarks>

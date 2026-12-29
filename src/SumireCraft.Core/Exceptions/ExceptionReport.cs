@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// One exception, together with enough context for a handler to decide what to do about it.

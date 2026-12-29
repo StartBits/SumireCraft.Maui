@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// The one place an application sends exceptions it has caught but cannot deal with where it

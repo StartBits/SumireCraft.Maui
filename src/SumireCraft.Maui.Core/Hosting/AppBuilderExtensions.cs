@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using SumireCraft.Maui.Exceptions;
-using SumireCraft.Maui.Gates;
+using SumireCraft.Exceptions;
+using SumireCraft.Gates;
 
 namespace SumireCraft.Maui;
 

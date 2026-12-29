@@ -1,4 +1,6 @@
-namespace SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
+
+namespace SumireCraft.Maui;
 
 /// <summary>
 /// Watches the places an exception can leave an application from when nothing caught it, and

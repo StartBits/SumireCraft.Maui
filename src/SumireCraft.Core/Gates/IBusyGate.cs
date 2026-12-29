@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Gates;
+namespace SumireCraft.Gates;
 
 /// <summary>
 /// Tracks the objects that are currently doing work, so the rest of the application can tell

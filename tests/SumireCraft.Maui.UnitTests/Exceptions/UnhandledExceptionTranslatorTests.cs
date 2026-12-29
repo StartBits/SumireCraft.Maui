@@ -1,4 +1,4 @@
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
 
 namespace SumireCraft.Maui.UnitTests.Exceptions;
 

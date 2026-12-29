@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Time.Testing;
 using SumireCraft.Maui.Controls;
-using SumireCraft.Maui.Taps;
+using SumireCraft.Taps;
 
 namespace SumireCraft.Maui.UnitTests.Taps;
 

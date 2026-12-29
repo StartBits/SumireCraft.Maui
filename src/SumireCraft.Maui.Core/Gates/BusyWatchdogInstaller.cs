@@ -1,6 +1,7 @@
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
+using SumireCraft.Gates;
 
-namespace SumireCraft.Maui.Gates;
+namespace SumireCraft.Maui;
 
 /// <summary>
 /// Puts a <see cref="BusyWatchdog"/> on the application's <see cref="IBusyGate"/> once the

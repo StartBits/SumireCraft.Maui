@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Taps;
+namespace SumireCraft.Taps;
 
 /// <summary>
 /// A number of taps, and how to compare it with the taps that arrived.

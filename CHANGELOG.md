@@ -12,6 +12,23 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [2.0.0]
 
+### Changed
+
+- What needs no .NET MAUI moved from `SumireCraft.Maui.Core` to `SumireCraft.Core`, so that a
+  project without .NET MAUI can use it, and its namespaces lost their `Maui`:
+  - `SumireCraft.Badges`: `BadgeCounter`.
+  - `SumireCraft.Exceptions`: `IExceptionSink`, `ExceptionSink`, `IExceptionHandler`,
+    `ExceptionReport` and `ExceptionOrigin`.
+  - `SumireCraft.Gates`: `IBusyGate`, `BusyGate`, `BusyWatchdog` and `BusyTimeoutException`.
+  - `SumireCraft.Lifetime`: `WeakReferenceList<T>`.
+  - `SumireCraft.Taps`: `ITapTrigger`, `TapMatch`, `TapSequence` and `TapTriggeredEventArgs`.
+- `LoggingExceptionHandler` and `SumireCraftExceptions` stay in `SumireCraft.Maui.Core` and are in
+  the namespace `SumireCraft.Exceptions` too. The handler's log category changes with it.
+- `SumireCraft.Maui.Core` depends on `SumireCraft.Core`: the version it was built with or later, up
+  to the next major version of `SumireCraft.Maui.Core`.
+
+*Moving from 1.x* in the README says what an application changes.
+
 ### Removed
 
 - `SmrField`, obsolete since 1.2.0. `SmrFieldLayout` takes its place, with the same properties and

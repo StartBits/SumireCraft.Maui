@@ -52,6 +52,7 @@ what it says about the internals excuse something an app author cannot see.
 - **Agreement.** Do the XML documentation, the READMEs, the sample and the behaviour say the same
   thing?
 - **Core on its own.** Can someone who wants none of the widgets use `SumireCraft.Maui.Core`?
+  Can a project without .NET MAUI use `SumireCraft.Core`?
 - **Platforms.** If it could behave differently on iOS or Mac Catalyst, am I told?
 
 A settled decision is not yours to reverse. If one would surprise an app author, say where, and

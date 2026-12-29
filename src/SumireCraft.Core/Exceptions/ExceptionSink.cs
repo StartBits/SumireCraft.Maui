@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// The default <see cref="IExceptionSink"/>.

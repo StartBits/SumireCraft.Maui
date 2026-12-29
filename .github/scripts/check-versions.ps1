@@ -136,6 +136,13 @@ function Test-Kept([string] $name, [string] $version, [string] $property, [strin
     }
 }
 
+# Core takes SumireCraft.Core below the next major version of the release Core itself went out in
+# (build/DependencyBounds.targets). Left behind by a SumireCraft.Core of a newer major, it could not
+# be installed beside a Controls that asks for that one, so Core is released again along with it.
+if ([int]($shared.Split('.')[0]) -gt [int]($core.Split('.')[0])) {
+    Fail "SumireCraft.Core $shared is a major version ahead of Core $core, which does not accept it. Give Core this release's number ($controls) as SumireCoreVersion in build/Version.props."
+}
+
 Test-Kept 'Core' $core 'SumireCoreVersion' $corePaths
 Test-Kept 'SumireCraft.Core' $shared 'SumireCraftCoreVersion' $sharedPaths
 

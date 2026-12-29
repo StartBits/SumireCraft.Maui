@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using SumireCraft.Maui.Gates;
+using SumireCraft.Gates;
 
 namespace SumireCraft.Maui.UnitTests.Gates;
 

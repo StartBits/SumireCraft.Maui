@@ -1,6 +1,6 @@
-using SumireCraft.Maui.Lifetime;
+using SumireCraft.Lifetime;
 
-namespace SumireCraft.Maui.Gates;
+namespace SumireCraft.Gates;
 
 /// <summary>
 /// The default <see cref="IBusyGate"/>.

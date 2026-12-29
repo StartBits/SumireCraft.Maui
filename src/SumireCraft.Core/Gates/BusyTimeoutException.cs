@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Gates;
+namespace SumireCraft.Gates;
 
 /// <summary>
 /// Reports that a <see cref="IBusyGate"/> stayed busy for longer than its

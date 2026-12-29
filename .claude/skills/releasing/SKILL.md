@@ -14,9 +14,10 @@ The rules -- branch names, merge commits, what merging into `main` means -- are 
 1. Cut `release/x.y` from `main`, and raise `build/Version.props` there in the first commit: the
    patch for fixes alone, the minor for a feature, the major only for a breaking change. Raise
    `SumireCoreVersion` too if Core will change, and `SumireCraftCoreVersion` if SumireCraft.Core
-   will (*Packages* in `CLAUDE.md`, and the comment in `build/Version.props`). In the same
-   commit, open a `## [x.y.z]` section at the top of `CHANGELOG.md`, with no date yet, and a link
-   line for it at the bottom, above the existing ones, comparing with the last tag
+   will; a new major version of SumireCraft.Core raises both, whether or not Core changes
+   (*Packages* in `CLAUDE.md`, and the comment in `build/Version.props`). In the same commit, open a
+   `## [x.y.z]` section at the top of `CHANGELOG.md`, with no date yet, and a link line for it at
+   the bottom, above the existing ones, comparing with the last tag
    (`[1.1.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.0.0...v1.1.0`).
 
    Then push the branch with that commit on it. The ruleset on `release/**` requires CI on
