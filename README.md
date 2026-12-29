@@ -325,8 +325,7 @@ view's item. A `BindingContext` set on the behavior itself is used for every vie
 ### SmrFieldLayout
 
 Wraps the one view that takes an input, and puts a title above it or beside it and its error below,
-laying the three out itself. It takes the place of [SmrField](#smrfield-obsolete), which is
-obsolete.
+laying the three out itself.
 
 ![Two required fields, Name and Email, each with a red mark after its title, and Email with its error below it](assets/fields.png)
 
@@ -545,55 +544,6 @@ public class AbcSideField : SmrFieldLayout
 }
 ```
 
-### SmrField (obsolete)
-
-`SmrField` does what [SmrFieldLayout](#smrfieldlayout) does, through a control template, with the
-same properties, defaults and styles, but places its title above alone. It is obsolete from 1.2.0
-and goes in 2.0.0 ([Planned for 2.0](#planned-for-20)). Until then it works as before, and writing
-it gives the warning `CS0618` in C#, and in XAML compiled by .NET MAUI's source generator
-(`<MauiXamlInflator>SourceGen</MauiXamlInflator>`). An application that treats warnings as errors
-stops building on it there until it moves. XAML compiled by XamlC, or inflated at run time, says
-nothing (measured with .NET MAUI 10.0.20), so search your XAML for `SmrField` rather than wait
-for a warning.
-
-**Moving from SmrField.** Change the element's name, `smr:SmrField` to `smr:SmrFieldLayout`, and the
-base class of a type of your own derived from `SmrField`. Your styles for the labels' classes and
-the mark's key stay as they are; wherever your XAML names the field's type itself -- a style's
-`TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new one. A `ControlTemplate`
-of your own does not come along, since a layout takes none: one that put the title beside the input
-becomes `TitlePlacement`, and one that placed the lines in some other way becomes a type of your own
-that overrides `CreateLayoutManager`, both in [SmrFieldLayout](#smrfieldlayout).
-
-A `ControlTemplate` of your own replaces the title, the error and their styles together; it shows
-`Title` and `ErrorText` through `{Binding Title, Source={RelativeSource TemplatedParent}}`, and the
-content through a `ContentPresenter`. Give the template `x:DataType="smr:SmrField"`, or your own
-type derived from it. Without it, the template takes the `x:DataType` of what surrounds it, such as
-the page, and .NET MAUI 10.0.20 compiles those bindings against that type when the XAML is compiled
-by the source generator (`MauiXamlInflator` set to `SourceGen`) or with
-`MauiEnableXamlCBindingWithSourceCompilation` set to `true`: a view model with a `Title` of its own
-then leaves the title empty, without a warning. .NET MAUI 10.0.110 shows the title in every case;
-the releases between the two have not been tried.
-
-```xml
-<ControlTemplate x:DataType="smr:SmrField">
-    <VerticalStackLayout>
-        <Label Text="{Binding Title, Source={RelativeSource TemplatedParent}}" />
-        <ContentPresenter />
-        <Label Text="{Binding ErrorText, Source={RelativeSource TemplatedParent}}" />
-    </VerticalStackLayout>
-</ControlTemplate>
-```
-
-A template of your own shows the mark itself too, from `IsRequired` and `RequiredMark`:
-`RequiredMarkDescription`, `RequiredMarkStyleKey`, `TitleStyleClass` and `ErrorStyleClass` are for
-the default template alone.
-
-What a `SmrField` holds sits three levels down -- the field, the root of its template and the
-`ContentPresenter` .NET MAUI's templating needs -- two more than a `SmrFieldLayout`, or a
-`VerticalStackLayout` holding a title, an input and an error by hand. Each level is a native view to
-measure and arrange; on an Android emulator, a page of fifty fields took about a millisecond more
-per field than the same page written by hand.
-
 ### SmrDateTimeInput
 
 Attached properties that bind a date picker and a time picker to a `DateTimeInput`, a value whose
@@ -800,11 +750,11 @@ every state the control has.
 
 ### A templated widget of your own
 
-`SmrTemplatedView`, which `SmrField` is built on, is a `ContentView` that brings a control template
-of its own, which your styles replace like any other: an implicit style for its type, an explicit
-one, or a style for every templated view at once (`TargetType="smr:SmrTemplatedView"` with
-`ApplyToDerivedTypes="True"`). A style that leaves the template alone, one that only sets a margin
-say, keeps it. Derive from it to give a widget of your own the same behaviour:
+`SmrTemplatedView` is a `ContentView` that brings a control template of its own, which your styles
+replace like any other: an implicit style for its type, an explicit one, or a style for every
+templated view at once (`TargetType="smr:SmrTemplatedView"` with `ApplyToDerivedTypes="True"`). A
+style that leaves the template alone, one that only sets a margin say, keeps it. Derive from it to
+give a widget of your own the same behaviour:
 
 ```csharp
 public class AbcCard : SmrTemplatedView
@@ -1201,6 +1151,23 @@ least until Microsoft's support for .NET MAUI 10 ends, which comes some months a
 and well before .NET 10's own long-term support runs out. After that, a fix may come only in a
 release that needs a newer .NET.
 
+### Moving from 1.x
+
+What 2.0.0 takes away, and what to write in its place.
+
+- **`SmrField` is gone**, obsolete since 1.2.0, and [SmrFieldLayout](#smrfieldlayout) takes its
+  place with the same properties, defaults and styles. Change the element's name, `smr:SmrField` to
+  `smr:SmrFieldLayout`, and the base class of a type of your own derived from `SmrField`. Your styles
+  for the labels' classes and the mark's key stay as they are; wherever your XAML names the field's
+  type itself -- a style's `TargetType`, an `x:DataType`, an `{x:Type smr:SmrField}` -- name the new
+  one. A `ControlTemplate` of your own does not come along, since a layout takes none: one that put
+  the title beside the input becomes `TitlePlacement`, and one that placed the lines in some other
+  way becomes a type of your own that overrides `CreateLayoutManager`. Nor does a style for
+  `ContentView` or `SmrTemplatedView` with `ApplyToDerivedTypes` reach the new field, which is
+  neither, and nothing says so: a margin such a style gave your fields goes in a style for
+  `SmrFieldLayout`. Search your XAML for `SmrField` rather than count on the build to find every
+  place.
+
 ### Planned for 2.0
 
 1.x grows a little at a time. What it cannot change without breaking applications waits for
@@ -1210,9 +1177,6 @@ release that needs a newer .NET.
   place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
   only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
   2.0.0; nothing else on the page changes.
-- **`SmrField` goes**, obsolete from 1.2.0: [SmrFieldLayout](#smrfieldlayout) takes its place, with
-  the same properties and styles, and moving is a change of element name
-  ([SmrField](#smrfield-obsolete)).
 - **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
   no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
   .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in

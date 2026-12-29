@@ -6,6 +6,6 @@ public partial class FieldLayoutPage : ContentPage
     {
         InitializeComponent();
 
-        BindingContext = new FieldPageViewModel();
+        BindingContext = new FieldLayoutPageViewModel();
     }
 }

@@ -2,10 +2,8 @@ using SumireCraft.Maui.Controls;
 
 namespace SumireCraft.Maui.UnitTests.Fields;
 
-// What a field that lays itself out shows of its title and its error, how an application restyles
-// them, and what it tells a screen reader. It promises what SmrField promises, with the same names,
-// so that moving from one to the other is a change of element name. Where the lines then land on a
-// screen is the UI tests'.
+// What a field shows of its title and its error, how an application restyles them, and what it tells
+// a screen reader. Where the lines then land on a screen is the UI tests'.
 public class SmrFieldLayoutTests
 {
     private static readonly Color LightError = Color.FromArgb("#B3261E");
@@ -296,9 +294,9 @@ public class SmrFieldLayoutTests
         Assert.Equal(" ", field.ErrorLabel.Text);
     }
 
-    // The look of the title and the error is the application's to change through two style classes,
-    // the same two SmrField has: one style in App.xaml reaches every field of either kind, and one in a
-    // page's resources reaches the fields on that page.
+    // The look of the title and the error is the application's to change through two style classes:
+    // one style in App.xaml reaches every field, and one in a page's resources reaches the fields on
+    // that page.
 
     [Fact]
     public void TheLabels_CarryTheStyleClassesAnApplicationStyles()

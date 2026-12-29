@@ -38,13 +38,13 @@ namespace SumireCraft.Maui.Controls;
 /// </para>
 /// <para>
 /// The title and the error are labels with the style classes <c>SmrFieldTitle</c> and
-/// <c>SmrFieldError</c>, the same as <see cref="SmrField"/>'s, names which
-/// <see cref="TitleStyleClass"/> and <see cref="ErrorStyleClass"/> change. A style for either class in
-/// App.xaml restyles every field, and one in a page's resources the fields on that page; whatever
-/// such a style leaves unset keeps the field's own default. A page's style for a class takes the
-/// place of App.xaml's for that class altogether, as with any style in .NET MAUI, so what App.xaml set
-/// and the page did not falls back to the field's default too. By default the error is Material 3's
-/// error red, in the light theme and the dark, following <c>Application.RequestedTheme</c>.
+/// <c>SmrFieldError</c>, names which <see cref="TitleStyleClass"/> and <see cref="ErrorStyleClass"/>
+/// change. A style for either class in App.xaml restyles every field, and one in a page's resources
+/// the fields on that page; whatever such a style leaves unset keeps the field's own default. A
+/// page's style for a class takes the place of App.xaml's for that class altogether, as with any
+/// style in .NET MAUI, so what App.xaml set and the page did not falls back to the field's default
+/// too. By default the error is Material 3's error red, in the light theme and the dark, following
+/// <c>Application.RequestedTheme</c>.
 /// </para>
 /// <para>
 /// A screen reader reads the title, the content and the error in the order they are drawn, and does

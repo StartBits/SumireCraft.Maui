@@ -288,11 +288,11 @@ Do not silence a rule to make a warning go away; fix the code. The commit check 
 that prints one.
 
 The one exception is the sample's warning that something of SumireCraft's own is obsolete
-(`CS0618`): it keeps using that until 2.0 removes it, as an application would until it moves, and
-sees what an application sees. The commit check lets those through and nothing else, .NET MAUI's
-`CS0618` included. The library marks what it retires with a plain `[Obsolete]`, as .NET MAUI does,
-so that an application's settings for `CS0618` reach it. A unit test that tests something obsolete
-disables `CS0618` for its file, saying why, and uses nothing else obsolete there.
+(`CS0618`): it keeps using that until the next major version removes it, as an application would
+until it moves, and sees what an application sees. The commit check lets those through and nothing
+else, .NET MAUI's `CS0618` included. The library marks what it retires with a plain `[Obsolete]`, as
+.NET MAUI does, so that an application's settings for `CS0618` reach it. A unit test that tests
+something obsolete disables `CS0618` for its file, saying why, and uses nothing else obsolete there.
 
 The suggestions an editor shows stay at zero too, in `src/`, `tests/` and `samples/`. After each
 edit of a C# file, VS Code's diagnostics for it arrive in `<ide_diagnostics>`, hints included; fix

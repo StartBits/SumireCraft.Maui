@@ -99,7 +99,7 @@ public class SmrFieldLayoutStyleClassTests
 
     // .NET MAUI 10 takes a class style off a view only when the view's new classes find a style of
     // their own, so a class taken away, or changed to one nothing styles, would leave the old class's
-    // style on a plain Label. The field takes it off, as SmrField does.
+    // style on a plain Label. The field takes it off.
 
     [Fact]
     public void AClassNameTakenAwayOnThePage_LeavesTheDefaults()

@@ -7,8 +7,7 @@ namespace SumireCraft.Maui.UnitTests.Fields;
 [Collection(XamlLoadingCollection.Name)]
 public class SmrFieldLayoutXamlTests
 {
-    // What is written between the field's tags is its content, as with SmrField, so that moving from
-    // one to the other is a change of element name.
+    // What is written between the field's tags is its content.
     [Fact]
     public void WhatIsWrittenInsideTheField_IsItsContent()
     {

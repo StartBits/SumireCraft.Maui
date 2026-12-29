@@ -4,14 +4,14 @@ using System.Windows.Input;
 
 namespace SumireCraft.Maui.Sample.Pages;
 
-public sealed class FieldPageViewModel : INotifyPropertyChanged
+public sealed class FieldLayoutPageViewModel : INotifyPropertyChanged
 {
     private string? _name;
     private string? _note;
     private string? _email;
     private bool _errorsShown;
 
-    public FieldPageViewModel() => ToggleErrorsCommand = new Command(() => ErrorsShown = !ErrorsShown);
+    public FieldLayoutPageViewModel() => ToggleErrorsCommand = new Command(() => ErrorsShown = !ErrorsShown);
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

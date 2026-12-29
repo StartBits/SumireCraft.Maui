@@ -5,15 +5,12 @@
              xmlns:abc="clr-namespace:SumireCraft.Maui.Sample.Wrapping"
              xmlns:pages="clr-namespace:SumireCraft.Maui.Sample.Pages"
              x:Class="SumireCraft.Maui.Sample.Pages.FieldLayoutPage"
-             x:DataType="pages:FieldPageViewModel"
+             x:DataType="pages:FieldLayoutPageViewModel"
              Title="SmrFieldLayout">
 
-  <!-- The SmrField page's fields, written as SmrFieldLayout, with one more at the bottom: moving
-       from one to the other is a change of element name, and the same tests run on both. The
-       identifiers start with Layout, so that a search on one page never finds the other's. What
-       the tests look for is on a phone's first screen without scrolling: Android leaves whatever
-       is below the screen out of the tree. The wrapped field at the bottom is for reading by
-       hand. -->
+  <!-- What the tests look for is on a phone's first screen without scrolling: Android leaves
+       whatever is below the screen out of the tree. The wrapped field at the bottom is for reading
+       by hand. -->
   <ScrollView>
     <VerticalStackLayout
       Padding="24"
