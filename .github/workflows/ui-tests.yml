@@ -51,7 +51,9 @@ env:
   # The waits the tests lengthen for these runners (Waits in the UI tests), in milliseconds. Left
   # empty, as the default-waits input leaves them, the tests take what the maintainer's machines
   # need. Written `!x && a || b` because `x && '' || a` would give a for an empty string.
-  SUMIRE_UITESTS_TAP_INTERVAL_MS: ${{ !inputs.default-waits && '5000' || '' }}
+  # The tap interval has to outlast the time from one tap to the next, about as long as a click
+  # takes, and that has been over six seconds on a macOS runner.
+  SUMIRE_UITESTS_TAP_INTERVAL_MS: ${{ !inputs.default-waits && '10000' || '' }}
   SUMIRE_UITESTS_PAGE_SETTLE_MS: ${{ !inputs.default-waits && '2000' || '' }}
   SUMIRE_UITESTS_KEYBOARD_SETTLE_MS: ${{ !inputs.default-waits && '1000' || '' }}
 
