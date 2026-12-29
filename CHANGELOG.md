@@ -10,6 +10,8 @@ version of the last release that did; a release's heading says what it leaves ou
 
 A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
+## [2.0.0]
+
 ## [1.2.1] - 2026-12-27 (Controls only)
 
 ### Fixed
@@ -150,6 +152,7 @@ The first release, of both packages.
 - `SumireCraft.Maui.Controls` depends on `SumireCraft.Maui.Core` below its own next major version,
   so NuGet warns when an application takes a newer Core than that.
 
+[2.0.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.2.1...v2.0.0
 [1.2.1]: https://github.com/startbits/SumireCraft.Maui/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/startbits/SumireCraft.Maui/compare/v1.0.0...v1.1.0
