@@ -3,8 +3,7 @@ using SumireCraft.Maui.Controls;
 namespace SumireCraft.Maui.UnitTests.Fields;
 
 // The mark a required field puts after its title: what it shows, how an application restyles it,
-// and what a screen reader reads in its place. The same as SmrField's, key and all, so that an
-// application's style for the mark serves both.
+// and what a screen reader reads in its place.
 public class SmrFieldLayoutRequiredTests
 {
     [Fact]

@@ -17,9 +17,9 @@ namespace SumireCraft.Maui.Controls;
 /// </para>
 /// <para>
 /// An implicit style whose <c>TargetType</c> is this class, with <c>ApplyToDerivedTypes</c> on, reaches
-/// every templated view at once, the library's and an application's own. One meant for every
-/// <c>ContentView</c> reaches a templated view too, but its template does not replace the default,
-/// which is the more particular of the two; its other setters still apply.
+/// every view derived from it at once. One meant for every <c>ContentView</c> reaches a templated view
+/// too, but its template does not replace the default, which is the more particular of the two; its
+/// other setters still apply.
 /// </para>
 /// <para>
 /// The default is an implicit style the view keeps in its own <c>Resources</c>. It reaches no view
@@ -73,13 +73,9 @@ public abstract class SmrTemplatedView : TemplatedViewDefaults
 /// it; nothing outside this library can.
 /// </para>
 /// <para>
-/// A widget of this library may keep more defaults beside the template the same way, such as styles
-/// for the parts of its template, so that an application's styles replace them too.
-/// </para>
-/// <para>
-/// A dictionary given to the view in place of its own would leave the defaults behind, and a
+/// A dictionary given to the view in place of its own would leave the default behind, and a
 /// templated view around this one would then lend it its own. So the view takes such a dictionary
-/// in a dictionary of its own that holds the defaults, and merges the given one into it. The given
+/// in a dictionary of its own that holds the default, and merges the given one into it. The given
 /// one is not written to, as it may be shared.
 /// </para>
 /// </remarks>
@@ -87,8 +83,6 @@ public abstract class SmrTemplatedView : TemplatedViewDefaults
 public abstract class TemplatedViewDefaults : ContentView
 {
     private readonly Style _defaultStyle;
-
-    private readonly List<Style> _defaults = [];
 
     /// <summary>
     /// Keeps the default template where an application's styles can replace it.
@@ -104,18 +98,7 @@ public abstract class TemplatedViewDefaults : ContentView
             ApplyToDerivedTypes = true,
             Setters = { new Setter { Property = ControlTemplateProperty, Value = defaultTemplate } },
         };
-        AddDefault(_defaultStyle);
-    }
-
-    /// <summary>
-    /// Keeps one more default style in the view's own resources, where it stays when an application
-    /// gives the view a dictionary of its own.
-    /// </summary>
-    /// <param name="style">The style to keep.</param>
-    private protected void AddDefault(Style style)
-    {
-        _defaults.Add(style);
-        Resources.Add(style);
+        Resources.Add(_defaultStyle);
     }
 
     /// <inheritdoc/>
@@ -134,12 +117,7 @@ public abstract class TemplatedViewDefaults : ContentView
             return;
         }
 
-        var own = new ResourceDictionary();
-        foreach (var style in _defaults)
-        {
-            own.Add(style);
-        }
-
+        var own = new ResourceDictionary { _defaultStyle };
         own.MergedDictionaries.Add(given);
         Resources = own;
     }

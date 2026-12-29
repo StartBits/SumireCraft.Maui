@@ -3,40 +3,25 @@ namespace SumireCraft.Maui.UITests;
 /// <summary>
 /// What the sample application should show of a field's title and error on a real screen.
 /// </summary>
-/// <remarks>
-/// <c>SmrField</c> and <c>SmrFieldLayout</c> promise the same, each on a page of its own holding the
-/// same fields (the second page has one more, below what the tests look at), so the same tests run
-/// on both. The identifiers on the second page start with <c>Layout</c>, so that a search on one page
-/// never finds the other's.
-/// </remarks>
-public abstract class FieldTests : SamplePageTests
+public abstract class FieldLayoutTests : SamplePageTests
 {
     private const string NameTitleDescription = "Name required";
     private const string NoteTitle = "Note (required)";
     private const string NameError = "Enter a name.";
     private const string NoteError = "Keep it short.";
 
-    private readonly string _menuTitle;
-    private readonly string _ids;
+    private const string NameEntry = "LayoutNameEntry";
+    private const string NoteEntry = "LayoutNoteEntry";
+    private const string CityEntry = "LayoutCityEntry";
+    private const string DistrictEntry = "LayoutDistrictEntry";
+    private const string BelowReserved = "LayoutBelowReserved";
+    private const string BelowClosed = "LayoutBelowClosed";
+    private const string ErrorsState = "LayoutErrorsState";
 
-    private protected FieldTests(SampleAppFixture app, string menuTitle, string ids)
+    private protected FieldLayoutTests(SampleAppFixture app)
         : base(app)
     {
-        _menuTitle = menuTitle;
-        _ids = ids;
     }
-
-    private string NameEntry => _ids + "NameEntry";
-
-    private string NoteEntry => _ids + "NoteEntry";
-
-    private string CityEntry => _ids + "CityEntry";
-
-    private string DistrictEntry => _ids + "DistrictEntry";
-
-    private string BelowReserved => _ids + "BelowReserved";
-
-    private string BelowClosed => _ids + "BelowClosed";
 
     /// <remarks>
     /// The unit tests show that the error label keeps a blank line; only a screen shows that a blank
@@ -158,7 +143,7 @@ public abstract class FieldTests : SamplePageTests
             return;
         }
 
-        Ui.OpenPage(_menuTitle);
+        Ui.OpenPage("SmrFieldLayout");
 
         Find(NameEntry);
     }
@@ -166,36 +151,23 @@ public abstract class FieldTests : SamplePageTests
     private void SetErrors(bool shown)
     {
         var wanted = shown ? "Errors shown" : "No errors";
-        if (Text(_ids + "ErrorsState") != wanted)
+        if (Text(ErrorsState) != wanted)
         {
-            Find(_ids + "ToggleErrors").Click();
+            Find("LayoutToggleErrors").Click();
         }
 
-        Expect(_ids + "ErrorsState", wanted);
+        Expect(ErrorsState, wanted);
     }
 }
 
-// SmrField is obsolete, and its entry in the menu says so; its tests stay until 2.0 removes it.
 [Collection(WindowsSampleApp.Collection)]
-public sealed class WindowsFieldTests(WindowsSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
+public sealed class WindowsFieldLayoutTests(WindowsSampleApp app) : FieldLayoutTests(app);
 
 [Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidFieldTests(AndroidSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
+public sealed class AndroidFieldLayoutTests(AndroidSampleApp app) : FieldLayoutTests(app);
 
 [Collection(IosSampleApp.Collection)]
-public sealed class IosFieldTests(IosSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
+public sealed class IosFieldLayoutTests(IosSampleApp app) : FieldLayoutTests(app);
 
 [Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystFieldTests(MacCatalystSampleApp app) : FieldTests(app, "SmrField (obsolete)", "");
-
-[Collection(WindowsSampleApp.Collection)]
-public sealed class WindowsFieldLayoutTests(WindowsSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
-
-[Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidFieldLayoutTests(AndroidSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
-
-[Collection(IosSampleApp.Collection)]
-public sealed class IosFieldLayoutTests(IosSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
-
-[Collection(MacCatalystSampleApp.Collection)]
-public sealed class MacCatalystFieldLayoutTests(MacCatalystSampleApp app) : FieldTests(app, "SmrFieldLayout", "Layout");
+public sealed class MacCatalystFieldLayoutTests(MacCatalystSampleApp app) : FieldLayoutTests(app);

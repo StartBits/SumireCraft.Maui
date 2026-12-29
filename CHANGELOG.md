@@ -12,6 +12,11 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [2.0.0]
 
+### Removed
+
+- `SmrField`, obsolete since 1.2.0. `SmrFieldLayout` takes its place, with the same properties and
+  the same styles; *Moving from 1.x* in the README says what to change.
+
 ## [1.2.1] - 2026-12-27 (Controls only)
 
 ### Fixed
