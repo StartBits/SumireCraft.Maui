@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
-using SumireCraft.Maui.Badges;
+using SumireCraft.Badges;
 
 namespace SumireCraft.Maui.UnitTests.Badges;
 

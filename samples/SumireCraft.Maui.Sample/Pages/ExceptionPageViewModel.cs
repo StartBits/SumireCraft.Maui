@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
 
 namespace SumireCraft.Maui.Sample.Pages;
 

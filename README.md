@@ -34,16 +34,16 @@ weaver that writes `try`/`catch` for you -- because no two applications agree on
 | Package | Version | Description |
 | --- | --- | --- |
 | [`SumireCraft.Maui.Controls`](https://www.nuget.org/packages/SumireCraft.Maui.Controls) | [![SumireCraft.Maui.Controls on NuGet](https://img.shields.io/nuget/v/SumireCraft.Maui.Controls)](https://www.nuget.org/packages/SumireCraft.Maui.Controls) | The widgets. This is the package you normally want. |
-| [`SumireCraft.Maui.Core`](https://www.nuget.org/packages/SumireCraft.Maui.Core) | [![SumireCraft.Maui.Core on NuGet](https://img.shields.io/nuget/v/SumireCraft.Maui.Core)](https://www.nuget.org/packages/SumireCraft.Maui.Core) | Exception reporting and the safety net, the busy gate, badge counting and lifetime helpers. Useful on its own, without any of the widgets. |
-| [`SumireCraft.Core`](https://www.nuget.org/packages/SumireCraft.Core) | [![SumireCraft.Core on NuGet](https://img.shields.io/nuget/v/SumireCraft.Core)](https://www.nuget.org/packages/SumireCraft.Core) | `DateTimeInput`, and nothing that depends on a UI framework: plain `net10.0`, for a view model's or a server's project as well. Controls brings it in. |
+| [`SumireCraft.Maui.Core`](https://www.nuget.org/packages/SumireCraft.Maui.Core) | [![SumireCraft.Maui.Core on NuGet](https://img.shields.io/nuget/v/SumireCraft.Maui.Core)](https://www.nuget.org/packages/SumireCraft.Maui.Core) | What plugs the pieces below into a .NET MAUI application: `UseSumireCraftCore()`, the safety net and lifetime helpers. Useful on its own, without any of the widgets. |
+| [`SumireCraft.Core`](https://www.nuget.org/packages/SumireCraft.Core) | [![SumireCraft.Core on NuGet](https://img.shields.io/nuget/v/SumireCraft.Core)](https://www.nuget.org/packages/SumireCraft.Core) | Exception reporting, the busy gate, badge and tap counting and `DateTimeInput`: what depends on no UI framework. Plain `net10.0`, for a view model's or a server's project as well. The other two bring it in. |
 
-Core is for .NET MAUI applications, and depends on .NET MAUI itself (`Microsoft.Maui.Controls`),
-since it plugs into `MauiAppBuilder`. A library that is not a .NET MAUI project -- a networking
-layer shared with an ASP.NET Core server, say -- takes .NET MAUI along with it if it references
-Core for the busy gate. `SumireCraft.Core`, which needs no .NET MAUI, holds `DateTimeInput` alone
-for now. The busy gate and the rest of `SumireCraft.Maui.Core` stay where they are for every 1.x
-release: a type moved to another package would break applications built against the ones already
-published. Some of them are to move in 2.0.0 ([Planned for 2.0](#planned-for-20)).
+`SumireCraft.Maui.Core` is for .NET MAUI applications, and depends on .NET MAUI itself
+(`Microsoft.Maui.Controls`), since it plugs into `MauiAppBuilder`. A library that is not a .NET MAUI
+project -- a networking layer shared with an ASP.NET Core server, say -- references
+`SumireCraft.Core` instead, and enters the same busy gate and reports to the same exception sink
+without taking .NET MAUI along. Nothing in `SumireCraft.Core` registers itself: in a .NET MAUI
+application `UseSumireCraft()` does that, and anywhere else you register what you use, such as
+`services.AddSingleton<IBusyGate, BusyGate>()`.
 
 ## Install
 
@@ -57,7 +57,13 @@ If you only want the common building blocks:
 dotnet add package SumireCraft.Maui.Core
 ```
 
-Both packages also target plain `net10.0`, so an application's unit test project can reference them.
+And in a project without .NET MAUI:
+
+```
+dotnet add package SumireCraft.Core
+```
+
+The first two also target plain `net10.0`, so an application's unit test project can reference them.
 `SumireCraft.Core` targets plain `net10.0` and nothing else.
 
 ## Usage
@@ -94,9 +100,12 @@ extension method of your own or another library's.
 
 | Package | Namespace |
 | --- | --- |
-| `SumireCraft.Maui.Core` | `SumireCraft.Maui`, plus one per feature: `.Badges`, `.Exceptions`, `.Gates`, `.Lifetime`, `.Taps` |
+| `SumireCraft.Maui.Core` | `SumireCraft.Maui`, and `SumireCraft.Maui.Lifetime` for `ObserveHandler`. `LoggingExceptionHandler` and `SumireCraftExceptions` are in `SumireCraft.Exceptions`, with the rest of exception reporting |
 | `SumireCraft.Maui.Controls` | `SumireCraft.Maui.Controls`, all of it, so one `xmlns` reaches every widget |
-| `SumireCraft.Core` | One per feature: `SumireCraft.DateTimes` |
+| `SumireCraft.Core` | One per feature: `SumireCraft.Badges`, `.DateTimes`, `.Exceptions`, `.Gates`, `.Lifetime`, `.Taps` |
+
+In the two Core packages, a namespace with `Maui` in it holds what needs .NET MAUI and one
+without it what does not, whichever of the two a type comes in.
 
 In XAML, that one `xmlns` is a URI:
 
@@ -132,12 +141,12 @@ to something that comes back empty removes the badge and leaves the layout where
 What the badge says arrives already decided: whether ninety-nine hundred should read `99+`, or a
 zero should show nothing, belongs to whoever works the number out.
 
-`BadgeCounter`, in `SumireCraft.Maui.Core`, is that decision ready made. Give it a count and it
+`BadgeCounter`, in `SumireCraft.Core`, is that decision ready made. Give it a count and it
 offers `Text` and `IsVisible` to bind to: nothing at zero, the number itself up to 99, and `99+`
 beyond. Both rules can be changed when it is made.
 
 ```csharp
-using SumireCraft.Maui.Badges;
+using SumireCraft.Badges;
 
 public BadgeCounter Badge { get; } = new(maxCount: 9);   // 10 reads "9+"
 // new BadgeCounter(showZero: true) keeps a zero on show
@@ -814,7 +823,7 @@ handlers the application registers, and every handler sees every report, in the 
 registered:
 
 ```csharp
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
 
 builder.Services.AddSingleton<IExceptionHandler, LoggingExceptionHandler>();
 builder.Services.AddSingleton<IExceptionHandler, AlertExceptionHandler>();   // your own
@@ -922,7 +931,7 @@ answers a wider question, once for the whole application: work started by a butt
 pull-to-refresh or a networking layer is visible to every page that asks.
 
 ```csharp
-using SumireCraft.Maui.Gates;
+using SumireCraft.Gates;
 
 private async Task RefreshAsync()
 {
@@ -976,8 +985,8 @@ A second gate is a `BusyGate` of your own, registered under a key so that it sta
 application's gate. Give it a watchdog with a timeout that suits its work, or none:
 
 ```csharp
-using SumireCraft.Maui.Exceptions;
-using SumireCraft.Maui.Gates;
+using SumireCraft.Exceptions;
+using SumireCraft.Gates;
 
 builder.Services.AddKeyedSingleton<IBusyGate>("uploads", (services, _) =>
 {
@@ -1053,9 +1062,9 @@ service, in and out.
 
 Smaller pieces the features above are built from, published because they are useful on their own.
 
-- `WeakReferenceList<T>`, in `SumireCraft.Maui.Lifetime`, tracks objects without keeping them
+- `WeakReferenceList<T>`, in `SumireCraft.Lifetime`, tracks objects without keeping them
   alive. Entries for collected objects stay until `Purge()`, so nothing changes behind your back.
-- `TapSequence`, in `SumireCraft.Maui.Taps`, holds the rules `SmrTapBehavior` reads a burst by,
+- `TapSequence`, in `SumireCraft.Taps`, holds the rules `SmrTapBehavior` reads a burst by,
   with no views or gestures. It is given a list of `ITapTrigger` -- the lines, which `SmrTap`
   implements -- and an interval in milliseconds. Call `Tap()` for each tap, and once the tapping
   stops `Triggered` hands back the trigger that won, on the clock's thread rather than the one
@@ -1115,7 +1124,10 @@ an older one, but it has not been tried there yet.
   it was built with or later, up to the next major version of Controls: Controls 1.x takes
   Core 1.x only. Referencing a newer Core than that directly gets a warning (NU1608) from NuGet.
   `SumireCraft.Core` is numbered the same way as `SumireCraft.Maui.Core`, on its own, and bounded
-  the same way: Controls 1.x takes `SumireCraft.Core` 1.x only.
+  the same way: Controls 1.x takes `SumireCraft.Core` 1.x only. Since 2.0.0
+  `SumireCraft.Maui.Core` depends on it too, and takes the one it was built with or later, up to
+  the next major version of `SumireCraft.Maui.Core`; so a new major version of `SumireCraft.Core`
+  comes with a release of `SumireCraft.Maui.Core`, whether or not that one changed.
 - **The .NET MAUI version is a minimum.** A minor release may raise it, and the
   [changelog](CHANGELOG.md) says so in that release's entry.
 - **Fixes go to the latest release only.** An earlier major version is not patched, so taking a
@@ -1153,6 +1165,29 @@ What 2.0.0 takes away, and what to write in its place.
     implicit style for the type in App.xaml, a page's style can replace it, but a page's implicit
     style for the type takes the place of the whole of App.xaml's: one that only sets a margin takes
     the template away without a word, unless it is `BasedOn` the style in App.xaml.
+- **What needs no .NET MAUI moved to `SumireCraft.Core`, and its namespaces lost their `Maui`.**
+  `SumireCraft.Maui.Core` brings that package in, so an application changes no package reference,
+  only the names it writes. In C#, replace these in every `using`:
+
+  | 1.x | 2.0.0 |
+  | --- | --- |
+  | `SumireCraft.Maui.Badges` | `SumireCraft.Badges` |
+  | `SumireCraft.Maui.Exceptions` | `SumireCraft.Exceptions` |
+  | `SumireCraft.Maui.Gates` | `SumireCraft.Gates` |
+  | `SumireCraft.Maui.Taps` | `SumireCraft.Taps` |
+  | `SumireCraft.Maui.Lifetime` | `SumireCraft.Lifetime` for `WeakReferenceList<T>`; the same as before for `ObserveHandler` |
+
+  The compiler finds every one you miss. Two things it does not find:
+  - A `clr-namespace` in XAML names the assembly as well, and that changed for all but
+    `LoggingExceptionHandler` and `SumireCraftExceptions`:
+    `clr-namespace:SumireCraft.Maui.Badges;assembly=SumireCraft.Maui.Core` becomes
+    `clr-namespace:SumireCraft.Badges;assembly=SumireCraft.Core`. XAML inflated at run time fails
+    only once the page opens.
+  - `LoggingExceptionHandler` logs under its full name, so its category is now
+    `SumireCraft.Exceptions.LoggingExceptionHandler`. A log filter written for `SumireCraft.Maui`,
+    or for the old name, no longer reaches it: write `SumireCraft`, or the new name.
+
+  A library built against 1.x that uses one of these types has to be built again.
 
 ### Planned for 2.0
 
@@ -1163,10 +1198,6 @@ What 2.0.0 takes away, and what to write in its place.
   place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
   only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
   2.0.0; nothing else on the page changes.
-- **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
-  no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
-  .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
-  2.0.0 itself and listed in its changelog.
 
 ### Where it has been run
 

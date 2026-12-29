@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using SumireCraft.Maui.Badges;
+using SumireCraft.Badges;
 using SumireCraft.Maui.Controls;
 
 namespace SumireCraft.Maui.Sample.Pages;

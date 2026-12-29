@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Taps;
+namespace SumireCraft.Taps;
 
 /// <summary>
 /// How a trigger compares its own tap count with the number of taps that actually arrived.

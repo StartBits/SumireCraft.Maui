@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Time.Testing;
-using SumireCraft.Maui.Taps;
+using SumireCraft.Taps;
 
 namespace SumireCraft.Maui.UnitTests.Taps;
 

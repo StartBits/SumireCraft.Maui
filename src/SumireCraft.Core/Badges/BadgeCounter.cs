@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 
-namespace SumireCraft.Maui.Badges;
+namespace SumireCraft.Badges;
 
 /// <summary>
 /// Turns a count into what a badge shows: whether it is visible, and the text it carries.

@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Lifetime;
+namespace SumireCraft.Lifetime;
 
 /// <summary>
 /// Holds weak references to <typeparamref name="T"/> instances, so that tracking an object never

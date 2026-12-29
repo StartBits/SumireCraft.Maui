@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// Writes every reported exception to the application's logger.

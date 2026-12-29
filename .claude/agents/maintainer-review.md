@@ -50,9 +50,9 @@ more often in what it leaves out than in what it says.
 - **Correctness.** Edge cases, threading (an event raised inside a lock), weak references,
   lifetimes and event subscriptions, exception paths.
 - **Settled decisions.** None reversed, not even partly.
-- **Packages.** A widget's public type in `Controls`, the logic it delegates to in `Core`. Parts of
-  `Core` depend on each other through interfaces. A change to `Core` means `Core` takes the next
-  release's number (`build/Version.props`).
+- **Packages.** A widget's public type in `Controls`, the logic it delegates to in `SumireCraft.Core`,
+  or in `Core` when it needs .NET MAUI. Parts of the two Cores depend on each other through
+  interfaces. A change to either means it takes the next release's number (`build/Version.props`).
 - **Tests.** Is the new behaviour pinned down by a test? Would that test fail if the line it is
   about were broken? Was it seen failing first, by what you were told? No blocking on a task, and
   `TestContext.Current.CancellationToken` where a token is taken.

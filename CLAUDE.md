@@ -127,16 +127,30 @@ start that writes for the maintainer.
 | Project | Package ID | Namespace | Contents |
 | --- | --- | --- | --- |
 | `src/SumireCraft.Maui.Controls` | `SumireCraft.Maui.Controls` | `SumireCraft.Maui.Controls` | The widgets. The main package. |
-| `src/SumireCraft.Maui.Core` | `SumireCraft.Maui.Core` | `SumireCraft.Maui` and one per feature (`.Badges`, `.Exceptions`, `.Gates`, `.Lifetime`, `.Taps`) | Exception reporting and the safety net, the busy gate, the logic behind the widgets, lifetime helpers. |
-| `src/SumireCraft.Core` | `SumireCraft.Core` | `SumireCraft` and one per feature (`.DateTimes`) | What depends on no UI framework: `DateTimeInput`. Plain `net10.0` alone. |
+| `src/SumireCraft.Maui.Core` | `SumireCraft.Maui.Core` | `SumireCraft.Maui` and `SumireCraft.Maui.Lifetime`; `SumireCraft.Exceptions` for what needs no .NET MAUI itself | What plugs `SumireCraft.Core` into a .NET MAUI application, the safety net, lifetime helpers. |
+| `src/SumireCraft.Core` | `SumireCraft.Core` | One per feature (`SumireCraft.Badges`, `.DateTimes`, `.Exceptions`, `.Gates`, `.Lifetime`, `.Taps`) | What depends on no UI framework: exception reporting, the busy gate, the logic behind the widgets, `DateTimeInput`. Plain `net10.0` alone. |
 
-`Controls` depends on `Core`. `Core` is published separately and must stay useful on its own:
-the safety mechanisms are valuable to someone who wants none of our widgets.
+`Controls` depends on `Core`, and both on `SumireCraft.Core`. `Core` is published separately and
+must stay useful on its own: the safety mechanisms are valuable to someone who wants none of our
+widgets.
 
 "Core" in this file and in the build files is `SumireCraft.Maui.Core`. `SumireCraft.Core` is always
-written out in full. It holds what a view model's or a server's project can use without .NET MAUI,
-and `Controls` depends on it. Nothing moves into it from `SumireCraft.Maui.Core` before 2.0.0: a
-type that changed assemblies would break applications holding the published packages.
+written out in full. It holds what a view model's or a server's project can use without .NET MAUI.
+
+Two rules for the Core packages, since 2.0.0. There are two of them today, and a third would follow
+the same rules:
+
+- **What needs no .NET MAUI goes in `SumireCraft.Core`**, whether or not a project without .NET MAUI
+  would want it. `LoggingExceptionHandler` stays in `Core`, because it would bring a logging package
+  along, and `SumireCraftExceptions`, because `UseSumireCraftCore()` connects it through an internal
+  member. No other UI framework is promised support.
+- **A public type that needs no .NET MAUI has no `Maui` in its namespace**, whichever Core
+  it is in, so that it can move to `SumireCraft.Core` later behind a type forwarder, its name
+  unchanged. `PackageLayoutTests` lists every public type of each Core, and fails until a new one is
+  in it.
+
+Neither rule reaches `Controls`. A public type of `Controls` stays there, in its one namespace, even one
+that needs no .NET MAUI, as `BadgePlacement` does not: one xmlns reaches the whole library.
 
 `Core` and `SumireCraft.Core` are each released only when they change, so the three packages can
 carry different versions; `build/Version.props` explains the numbering. A change to one of them, or
@@ -145,24 +159,25 @@ gets the next release's number too, and `release.yml` refuses to publish otherwi
 
 **Rule of thumb:** `Controls` holds widgets — the pieces an app author reaches for when building a
 page. A behavior is a widget for this purpose: it is something you attach to a view and think
-about the same way, even though it draws nothing. `Core` holds the machinery widgets are built
+about the same way, even though it draws nothing. The two Cores hold the machinery widgets are built
 from — base classes, helpers, and the mechanisms that stand on their own without any widget.
 
-So a widget's public type goes in `Controls`, and the logic it delegates to goes in `Core`.
-`SmrTapBehavior` is the worked example: the behavior is in `Controls`, while `TapSequence`, the
-rules for reading a burst of taps, is in `Core` and knows nothing about views. `SmrBadgeView` and
-`BadgeCounter` split the same way.
+So a widget's public type goes in `Controls`, and the logic it delegates to goes in
+`SumireCraft.Core`, or in `Core` when it needs .NET MAUI. `SmrTapBehavior` is the worked example:
+the behavior is in `Controls`, while `TapSequence`, the rules for reading a burst of taps, is in
+`SumireCraft.Core` and knows nothing about views. `SmrBadgeView` and `BadgeCounter` split the same
+way.
 
 A base class that an application writes in XAML, as a style's `TargetType` or as the base of a widget
 of its own, is the exception: it goes in `Controls`, where the one xmlns reaches it.
 
-Parts of `Core` depend on each other through interfaces only. `BusyWatchdog` takes an
+Parts of the two Cores depend on each other through interfaces only. `BusyWatchdog` takes an
 `IBusyGate` and an `IExceptionSink`, never `BusyGate` or `ExceptionSink`, so each part can be
 replaced, tested and used on its own, and the dependency runs one way. `SumireCraftExceptions`, the
 static entry point, is for code that dependency injection cannot reach; a part that can be given
 the sink takes it in its constructor.
 
-The namespace split mirrors .NET MAUI itself, where `Microsoft.Maui.Core` types live in
+`Core`'s own namespace mirrors .NET MAUI itself, where `Microsoft.Maui.Core` types live in
 namespace `Microsoft.Maui`.
 
 Entry points:
@@ -202,11 +217,11 @@ absolute. A new package needs a `PACKAGE-README.md` of its own, or packing fails
 ```
 .claude/                            skills, rules, hooks and agents for Claude Code (see the top of this file)
 assets/                             the pictures in README.md, taken on Android (the readme-images skill)
-build/                              version numbers, pack settings and platform routing rules
+build/                              version numbers, pack settings, dependency bounds and platform routing rules
 src/Directory.Build.props|targets   settings for the published libraries only (IsAotCompatible, trim analyzer)
-src/SumireCraft.Maui.Core/          Badges/ , Exceptions/ , Extensions/ , Gates/ , Hosting/ , Lifetime/ , Taps/
+src/SumireCraft.Maui.Core/          Exceptions/ , Extensions/ , Gates/ , Hosting/ , Lifetime/
 src/SumireCraft.Maui.Controls/      <Widget>/ (Badges/ , DateTimes/ , Fields/ , Inputs/ , Taps/) , Hosting/
-src/SumireCraft.Core/               DateTimes/
+src/SumireCraft.Core/               Badges/ , DateTimes/ , Exceptions/ , Gates/ , Lifetime/ , Taps/
 samples/Directory.Build.props       settings for applications only (Mac Catalyst runtime identifiers and minimum)
 samples/SumireCraft.Maui.Sample/    the application the UI tests drive, and examples (not packed)
 tests/SumireCraft.Maui.UnitTests/   xUnit v3, plain net10.0 (the libraries build for it too)
@@ -218,9 +233,10 @@ One widget is one folder, named after what the widget is about, holding everythi
 needs. `Taps/` holds `SmrTapBehavior` and `SmrTap`.
 
 The library is cut in vertical slices. A feature keeps the same folder name in every layer it
-reaches, so `Taps/` in Controls, in Core and in the unit tests all belong to one feature, and so do
-the three `Badges/`. Name a new folder after what the feature is about, in the plural, rather than
-after the MAUI mechanism it uses: Core once had a `Behaviors/` holding no behavior at all.
+reaches, so `Taps/` in Controls, in `SumireCraft.Core` and in the unit tests all belong to one
+feature, and so do the three `Badges/`. Name a new folder after what the feature is about, in the
+plural, rather than after the MAUI mechanism it uses: Core once had a `Behaviors/` holding no
+behavior at all.
 
 Every public type in Controls shares the single namespace `SumireCraft.Maui.Controls`,
 whatever folder it sits in. One `xmlns` in a XAML file should reach the whole library.

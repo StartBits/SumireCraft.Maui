@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using SumireCraft.Maui.Taps;
+using SumireCraft.Taps;
 
 namespace SumireCraft.Maui.Controls;
 

@@ -15,8 +15,8 @@
   <PropertyGroup Label="Package">
     <PackageId>SumireCraft.Core</PackageId>
     <Title>SumireCraft.Core</Title>
-    <Description>A value for a date and a time that are entered separately and can each be empty. Depends on no UI framework.</Description>
-    <SumirePackageTags>datetime;dateonly;timeonly;datepicker;timepicker</SumirePackageTags>
+    <Description>The parts of SumireCraft that depend on no UI framework: one place to report exceptions, a busy gate, badge and tap counting, and a value for a date and a time that are entered separately and can each be empty.</Description>
+    <SumirePackageTags>datetime;dateonly;timeonly;datepicker;timepicker;exception-handling;error-reporting;busy;badge</SumirePackageTags>
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)..\..\build\Package.props" />

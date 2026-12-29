@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
+using SumireCraft.Exceptions;
+using SumireCraft.Gates;
 using SumireCraft.Maui.Controls;
-using SumireCraft.Maui.Exceptions;
-using SumireCraft.Maui.Gates;
 
 namespace SumireCraft.Maui.UnitTests;
 

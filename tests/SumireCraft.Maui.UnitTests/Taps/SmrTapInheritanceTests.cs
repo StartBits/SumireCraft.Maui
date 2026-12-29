@@ -1,5 +1,5 @@
 using SumireCraft.Maui.Controls;
-using SumireCraft.Maui.Taps;
+using SumireCraft.Taps;
 
 namespace SumireCraft.Maui.UnitTests.Taps;
 

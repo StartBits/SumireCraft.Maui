@@ -1,4 +1,6 @@
-namespace SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
+
+namespace SumireCraft.Maui;
 
 /// <summary>
 /// Hands the application's <see cref="IExceptionSink"/> to <see cref="SumireCraftExceptions"/> once

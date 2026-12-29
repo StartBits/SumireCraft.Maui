@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Taps;
+namespace SumireCraft.Taps;
 
 /// <summary>
 /// Says which trigger won a settled sequence of taps, and how many taps it took.

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using SumireCraft.Maui.Lifetime;
+using SumireCraft.Lifetime;
 
 namespace SumireCraft.Maui.UnitTests.Lifetime;
 

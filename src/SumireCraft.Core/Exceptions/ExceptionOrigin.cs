@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// Says what the application was doing when an exception surfaced.

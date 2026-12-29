@@ -1,5 +1,5 @@
+using SumireCraft.Exceptions;
 using SumireCraft.Maui.Controls;
-using SumireCraft.Maui.Exceptions;
 using SumireCraft.Maui.UnitTests.Exceptions;
 
 namespace SumireCraft.Maui.UnitTests.Taps;

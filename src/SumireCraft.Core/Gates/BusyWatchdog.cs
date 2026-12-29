@@ -1,6 +1,6 @@
-using SumireCraft.Maui.Exceptions;
+using SumireCraft.Exceptions;
 
-namespace SumireCraft.Maui.Gates;
+namespace SumireCraft.Gates;
 
 /// <summary>
 /// Watches an <see cref="IBusyGate"/> and clears it when it has stayed busy for too long.

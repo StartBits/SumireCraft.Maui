@@ -1,4 +1,4 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// Does something about an exception that has already been caught: writes it to a log, shows it to

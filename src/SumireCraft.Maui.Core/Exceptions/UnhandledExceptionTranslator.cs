@@ -1,10 +1,10 @@
-namespace SumireCraft.Maui.Exceptions;
+namespace SumireCraft.Exceptions;
 
 /// <summary>
 /// Turns what the last-resort hooks hand out into an <see cref="ExceptionReport"/>.
 /// </summary>
 /// <remarks>
-/// Kept apart from <see cref="SafetyNet"/> on purpose. Subscribing to
+/// Kept apart from <see cref="Maui.SafetyNet"/> on purpose. Subscribing to
 /// <see cref="AppDomain.UnhandledException"/> cannot be exercised by a test -- raising it would
 /// take the test host down with it -- so everything that involves a decision lives here instead,
 /// where it is an ordinary function with ordinary tests.
