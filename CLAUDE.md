@@ -137,18 +137,19 @@ widgets.
 "Core" in this file and in the build files is `SumireCraft.Maui.Core`. `SumireCraft.Core` is always
 written out in full. It holds what a view model's or a server's project can use without .NET MAUI.
 
-Two rules, since 2.0.0:
+Two rules for the Core packages, since 2.0.0. There are two of them today, and a third would follow
+the same rules:
 
 - **What needs no .NET MAUI goes in `SumireCraft.Core`**, whether or not a project without .NET MAUI
   would want it. `LoggingExceptionHandler` stays in `Core`, because it would bring a logging package
   along, and `SumireCraftExceptions`, because `UseSumireCraftCore()` connects it through an internal
   member. No other UI framework is promised support.
-- **A public type that needs no .NET MAUI has no `Maui` in its namespace**, whichever of the two
-  Cores it is in, so that it can move to `SumireCraft.Core` later behind a type forwarder, its name
-  unchanged. `PackageLayoutTests` lists every public type of both, and fails until a new one is in
-  it.
+- **A public type that needs no .NET MAUI has no `Maui` in its namespace**, whichever Core
+  it is in, so that it can move to `SumireCraft.Core` later behind a type forwarder, its name
+  unchanged. `PackageLayoutTests` lists every public type of each Core, and fails until a new one is
+  in it.
 
-Both are about the two Cores. A public type of `Controls` stays there, in its one namespace, even one
+Neither rule reaches `Controls`. A public type of `Controls` stays there, in its one namespace, even one
 that needs no .NET MAUI, as `BadgePlacement` does not: one xmlns reaches the whole library.
 
 `Core` and `SumireCraft.Core` are each released only when they change, so the three packages can

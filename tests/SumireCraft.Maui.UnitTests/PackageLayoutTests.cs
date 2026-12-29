@@ -2,9 +2,9 @@ using System.Reflection;
 
 namespace SumireCraft.Maui.UnitTests;
 
-// Which of the two Cores holds a public type, and in which namespace. Applications write both, so
+// Which Core package holds a public type, and in which namespace. Applications write both, so
 // neither changes within a major version. A type that needs no .NET MAUI goes in SumireCraft.Core
-// and has no "Maui" in its namespace, whichever of the two it is in; a new public type fails the
+// and has no "Maui" in its namespace, whichever Core it is in; a new public type fails the
 // test for its package until it is listed here, which is the moment to ask where it belongs.
 public class PackageLayoutTests
 {
