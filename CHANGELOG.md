@@ -16,6 +16,9 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 - `SmrField`, obsolete since 1.2.0. `SmrFieldLayout` takes its place, with the same properties and
   the same styles; *Moving from 1.x* in the README says what to change.
+- `SmrTemplatedView`, which nothing in the library is built on any more. It was never marked
+  obsolete, so 1.x gave no warning of it; the same section says what a type of your own derived
+  from it can derive from instead.
 
 ## [1.2.1] - 2026-12-27 (Controls only)
 

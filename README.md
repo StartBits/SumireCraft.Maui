@@ -748,31 +748,6 @@ border takes the place of the Material line under the text, on iOS and Mac Catal
 box is taken away and a layer drawn over it, and on Windows the control's own border is set, in
 every state the control has.
 
-### A templated widget of your own
-
-`SmrTemplatedView` is a `ContentView` that brings a control template of its own, which your styles
-replace like any other: an implicit style for its type, an explicit one, or a style for every
-templated view at once (`TargetType="smr:SmrTemplatedView"` with `ApplyToDerivedTypes="True"`). A
-style that leaves the template alone, one that only sets a margin say, keeps it. Derive from it to
-give a widget of your own the same behaviour:
-
-```csharp
-public class AbcCard : SmrTemplatedView
-{
-    private static readonly ControlTemplate CardTemplate = new(() =>
-        new Border { Padding = 12, Content = new ContentPresenter() });
-
-    public AbcCard()
-        : base(CardTemplate)
-    {
-    }
-}
-```
-
-The default is kept in the view's own `Resources`. Giving the view a dictionary of your own, in code
-or in XAML, keeps it too: `Resources` then returns a dictionary that holds the default and merges
-yours, which is left as it was.
-
 ### Wrapping a widget in a type of your own
 
 No public widget is sealed. Derive `AbcTapBehavior` from `SmrTapBehavior` and `AbcTap` from
@@ -1163,10 +1138,21 @@ What 2.0.0 takes away, and what to write in its place.
   one. A `ControlTemplate` of your own does not come along, since a layout takes none: one that put
   the title beside the input becomes `TitlePlacement`, and one that placed the lines in some other
   way becomes a type of your own that overrides `CreateLayoutManager`. Nor does a style for
-  `ContentView` or `SmrTemplatedView` with `ApplyToDerivedTypes` reach the new field, which is
-  neither, and nothing says so: a margin such a style gave your fields goes in a style for
-  `SmrFieldLayout`. Search your XAML for `SmrField` rather than count on the build to find every
-  place.
+  `ContentView` with `ApplyToDerivedTypes` reach the new field, which is not one, and nothing says
+  so: a margin such a style gave your fields goes in a style for `SmrFieldLayout`. Search your XAML
+  for `SmrField` rather than count on the build to find every place.
+- **`SmrTemplatedView` is gone**, with nothing in its place: no widget of the library is built on it
+  any more. A style written for it, `TargetType="smr:SmrTemplatedView"`, goes with it, and what it
+  set goes in a style for each of your own types, and in one for `SmrFieldLayout`, since such a
+  style with `ApplyToDerivedTypes` reached every `SmrField` too.
+  - A type of your own derived from it that draws a box around its content can derive from .NET
+    MAUI's `Border`, one view rather than three. Your style for every `Border` does not reach a
+    derived type without `ApplyToDerivedTypes="True"`.
+  - A type that needs a control template derives from `ContentView` and sets it in one of two
+    places. In the type's constructor, it wins over every style, so no style can replace it. In an
+    implicit style for the type in App.xaml, a page's style can replace it, but a page's implicit
+    style for the type takes the place of the whole of App.xaml's: one that only sets a margin takes
+    the template away without a word, unless it is `BasedOn` the style in App.xaml.
 
 ### Planned for 2.0
 
