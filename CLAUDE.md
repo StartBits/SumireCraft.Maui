@@ -43,6 +43,12 @@ Two problems drive the library:
 - **Widget-first.** Build controls by composing cross-platform MAUI primitives
   (`ContentView`, `GraphicsView`, layouts, `IDrawable`). This is the default and it is what the
   library is about.
+- **No `ControlTemplate`.** A widget that draws something is one view, or a layout that holds its
+  parts itself, as `SmrFieldLayout` does. A template puts its root and a `ContentPresenter` between a
+  widget and what it holds, and each is a native view to measure and arrange for every widget on a
+  page: of thirty form fields on an Android emulator, each `SmrField`, built on a template and gone
+  in 2.0.0, took about a millisecond longer to lay out than each `SmrFieldLayout` (a Release build,
+  December 2026). `SmrBadgeView`, from 1.0.0, is the one widget still built on a template.
 - **Not a platform-handler library.** Do not write handlers or `Platforms/` code unless there is
   no cross-platform way to achieve the behaviour. When it is genuinely unavoidable the mechanism
   is in place (see *Platform-specific code* below), but reach for it last and say why.
@@ -147,9 +153,8 @@ So a widget's public type goes in `Controls`, and the logic it delegates to goes
 rules for reading a burst of taps, is in `Core` and knows nothing about views. `SmrBadgeView` and
 `BadgeCounter` split the same way.
 
-A base class for widgets is the exception: the application writes it in XAML, as a style's
-`TargetType` or as the base of a widget of its own, so it goes in `Controls`, where the one xmlns
-reaches it. `SmrTemplatedView` is one.
+A base class that an application writes in XAML, as a style's `TargetType` or as the base of a widget
+of its own, is the exception: it goes in `Controls`, where the one xmlns reaches it.
 
 Parts of `Core` depend on each other through interfaces only. `BusyWatchdog` takes an
 `IBusyGate` and an `IExceptionSink`, never `BusyGate` or `ExceptionSink`, so each part can be
@@ -200,7 +205,7 @@ assets/                             the pictures in README.md, taken on Android 
 build/                              version numbers, pack settings and platform routing rules
 src/Directory.Build.props|targets   settings for the published libraries only (IsAotCompatible, trim analyzer)
 src/SumireCraft.Maui.Core/          Badges/ , Exceptions/ , Extensions/ , Gates/ , Hosting/ , Lifetime/ , Taps/
-src/SumireCraft.Maui.Controls/      <Widget>/ (Badges/ , DateTimes/ , Fields/ , Inputs/ , Taps/) , Templates/ , Hosting/
+src/SumireCraft.Maui.Controls/      <Widget>/ (Badges/ , DateTimes/ , Fields/ , Inputs/ , Taps/) , Hosting/
 src/SumireCraft.Core/               DateTimes/
 samples/Directory.Build.props       settings for applications only (Mac Catalyst runtime identifiers and minimum)
 samples/SumireCraft.Maui.Sample/    the application the UI tests drive, and examples (not packed)
@@ -556,7 +561,7 @@ The library is kept by one person, and fixes come at that pace.
 - Every public type and member carries an XML documentation comment.
 - One top-level type per file in `src/`, named after it. The exception is a type that exists only
   to hold up another and is hidden from applications (`[EditorBrowsable(Never)]`), such as
-  `TemplatedViewDefaults`: it sits in that type's file, after it.
+  `EntryDefaults`: it sits in that type's file, after it.
 - Target frameworks: `net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`,
   `net10.0-windows10.0.19041.0`, and plain `net10.0` for the libraries. Minimum OS: Android 21,
   iOS 15, MacCatalyst 15, Windows 10.0.17763.

@@ -53,7 +53,7 @@ csharp_style_expression_bodied_accessors = true:suggestion
 
 # primary constructors: a choice made per type, not a rule (IDE0290). One suits a type that only
 # keeps or passes on what it is given; it cannot be made protected, keeps its parameters as
-# writable fields, and has no body for checks. SmrTemplatedView keeps a protected constructor.
+# writable fields, and has no body for checks.
 csharp_style_prefer_primary_constructors = false:silent
 
 # braces and qualification
