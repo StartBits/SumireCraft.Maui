@@ -68,15 +68,24 @@ Two problems drive the library:
 Each of these was argued out with the maintainer. Do not propose reversing one unprompted; if a change
 seems to need it, stop and say so.
 
-- The library is a .NET MAUI library, and what an app author knows from .NET MAUI holds in it: where
-  .NET MAUI has a convention for the same thing, the library follows it, platform by platform, rather
-  than one of its own. A departure is a decision of its own, argued out and written down where app
-  authors read it, as `SmrBadgeView.TextFlowDirection` is. Laid out right to left, an input's
-  `BorderThickness` puts its left at the right, as .NET MAUI lays out a `Margin` or a `Padding`, and
-  its corners go where .NET MAUI's `Border` puts them: mirrored on Windows, in place on Android, iOS
-  and Mac Catalyst. Measured on .NET MAUI 10 on all four: on iOS and Mac Catalyst, as on Android, a
-  `Margin` and a layout's or a `Border`'s `Padding` are mirrored, while a `Label`'s `Padding` and a
-  `Border`'s corners stay in place. A new version of .NET MAUI is measured again rather than assumed.
+- The library is a .NET MAUI library, and what an app author knows from .NET MAUI holds in it until
+  they ask for something else. A widget .NET MAUI has a counterpart for looks and behaves as that does
+  where nothing is set, platform by platform. A look of the library's own begins only where a property
+  asks for it, and that property's documentation says where: an input keeps the platform's own box
+  unless `BorderThickness` or `CornerRadius` is given. Asking for one thing changes that thing alone:
+  a line under the text replaces the box, and brings no theme along. What is asked for still follows
+  .NET MAUI's convention where there is one for the same thing. A departure, in a default or anywhere
+  else, is a decision of its own, argued out and written down where app authors read it, as
+  `SmrBadgeView.TextFlowDirection` is.
+- A widget .NET MAUI has no counterpart for takes its names and its manners from the nearest thing
+  .NET MAUI has, as `SmrBadgeView` takes `TextColor` and `FontSize` from `Label`. Its look is the
+  library's to choose.
+- Laid out right to left, an input's `BorderThickness` puts its left at the right, as .NET MAUI lays
+  out a `Margin` or a `Padding`, and its corners go where .NET MAUI's `Border` puts them: mirrored on
+  Windows, in place on Android, iOS and Mac Catalyst. Measured on .NET MAUI 10 on all four: on iOS
+  and Mac Catalyst, as on Android, a `Margin` and a layout's or a `Border`'s `Padding` are mirrored,
+  while a `Label`'s `Padding` and a `Border`'s corners stay in place. A new version of .NET MAUI is
+  measured again rather than assumed.
 - `SmrTapBehavior` reads a burst once, when it ends, and never early -- not even a lone tap. Firing early
   opened the debug room halfway through a burst. A view that only needs one tap wants `TapGestureRecognizer`.
 - A line whose command cannot execute does not hand the burst to a lower line, and a burst still fires
