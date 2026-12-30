@@ -13,7 +13,7 @@ public abstract class TapTests : SamplePageTests
     /// <remarks>
     /// Far longer than the 300ms default, because a tap here is a round trip to the driver and
     /// back and several of those do not fit inside 300ms. Two seconds hold a burst together on the
-    /// maintainer's machines; on a GitHub-hosted Mac one round trip took up to four, splitting
+    /// maintainer's machines; on a GitHub-hosted Mac one round trip has taken over six, splitting
     /// bursts, so the UI tests workflow lengthens it (<see cref="Waits.TapInterval"/>). Sending a
     /// whole burst in one command would avoid that, but nothing that does so reaches a .NET MAUI
     /// gesture recognizer: not the Windows driver's own click command, and not a touch pointer
@@ -131,7 +131,7 @@ public abstract class TapTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// Without the first wait such a test passes when the taps arrive late, not at all, or on the
-    /// target beside, and on a GitHub-hosted runner one click took up to four seconds. The page
+    /// target beside, and on a GitHub-hosted runner one click has taken over six seconds. The page
     /// counts what reaches each target through a tap recognizer of its own, beside the behavior's.
     /// </remarks>
     private void TapAndSettle(string automationId, int times)

@@ -114,16 +114,15 @@ branch that touches what the tests drive or are built from, except while it is a
 ready runs them. A newer push cancels the run before it. It is not a required check. A run takes
 about half an hour, of which the wait for a macOS runner can be ten minutes.
 
-A click there takes far longer than on the maintainer's machines -- up to four seconds on a macOS
-runner -- so the workflow lengthens three waits through environment variables, in milliseconds,
-which `Waits` reads: `SUMIRE_UITESTS_TAP_INTERVAL_MS` (the interval the tap tests dial up),
-`SUMIRE_UITESTS_PAGE_SETTLE_MS` (before `ObserveHandlerTests` presses Back on a page just shown) and
-`SUMIRE_UITESTS_KEYBOARD_SETTLE_MS` (after iOS's keyboard leaves the tree). Unset, they are what the
-maintainer's machines need, so that what holds on a runner is not paid for on every run here. A
-value that is not a whole number above zero fails every test that waits on it, naming the
-variable. Run by hand with the `default-waits`
-input on, the workflow leaves them unset, to see whether a runner -- a new image, a faster label --
-still needs them longer.
+A click there takes far longer than on the maintainer's machines -- over six seconds, at worst, on a
+macOS runner -- so the workflow lengthens three waits through environment variables, in
+milliseconds, which `Waits` reads: `SUMIRE_UITESTS_TAP_INTERVAL_MS` (the interval the tap tests dial
+up), `SUMIRE_UITESTS_PAGE_SETTLE_MS` (before `ObserveHandlerTests` presses Back on a page just
+shown) and `SUMIRE_UITESTS_KEYBOARD_SETTLE_MS` (after iOS's keyboard leaves the tree). Unset, they
+are what the maintainer's machines need, so that what holds on a runner is not paid for on every run
+here. A value that is not a whole number above zero fails every test that waits on it, naming the
+variable. Run by hand with the `default-waits` input on, the workflow leaves them unset, to see
+whether a runner -- a new image, a faster label -- still needs them longer.
 
 Each job uploads `artifacts/logs/` (Appium's log, the build's binlog, on Android the emulator's log
 and a picture of the screen as the tests start) and `TestResults/` (the report and the screenshots
@@ -267,7 +266,7 @@ then written from what Android showed and from how the platforms differ, and CI 
   the maintainer's word on when, to see that platform's job fail; then throw the branch away.
 - **A test that something does not happen also checks that what should start it arrived**: that a
   tap reached the target before it checks that nothing fired. A click that arrives late or not at
-  all passes it otherwise, and on a runner a click took up to four seconds.
+  all passes it otherwise, and on a runner a click has taken over six seconds.
 - **A test changed is seen red again**, above all one loosened for the runners: the red seen
   before belonged to the test as it was.
 
