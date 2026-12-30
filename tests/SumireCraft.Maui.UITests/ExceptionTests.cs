@@ -1,5 +1,3 @@
-using OpenQA.Selenium;
-
 namespace SumireCraft.Maui.UITests;
 
 /// <summary>

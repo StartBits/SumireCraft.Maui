@@ -60,5 +60,5 @@ public class PackageLayoutTests
     private static void AssertPublicTypes(string assembly, params string[] expected) =>
         Assert.Equal(
             expected.Order(StringComparer.Ordinal),
-            Assembly.Load(assembly).GetExportedTypes().Select(type => type.FullName!).Order(StringComparer.Ordinal));
+            Assembly.Load(assembly).GetExportedTypes().Select(type => type.FullName).Order(StringComparer.Ordinal));
 }
