@@ -428,7 +428,7 @@ public class SmrDateTimeInputTests
         const string Xaml = """
             <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                         xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+                         xmlns:smr="https://sumirecraft.startbits.com"
                          xmlns:t="clr-namespace:SumireCraft.Maui.UnitTests.DateTimes;assembly=SumireCraft.Maui.UnitTests">
               <t:VendorPicker smr:SmrDateTimeInput.DateTarget="{x:Static t:VendorPicker.SelectedDateOnlyProperty}"
                               smr:SmrDateTimeInput.Date="{Binding Start}" />

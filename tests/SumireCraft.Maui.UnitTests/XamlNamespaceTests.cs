@@ -9,7 +9,7 @@ namespace SumireCraft.Maui.UnitTests;
 [Collection(XamlLoadingCollection.Name)]
 public class XamlNamespaceTests
 {
-    private const string Uri = "https://github.com/startbits/SumireCraft.Maui";
+    private const string Uri = "https://sumirecraft.startbits.com";
 
     [Fact]
     public void TheUri_ReachesTheWidgetsInXaml()
@@ -49,5 +49,16 @@ public class XamlNamespaceTests
             attribute => attribute.XmlNamespace == Uri);
 
         Assert.Equal("smr", prefix.Prefix);
+    }
+
+    [Fact]
+    public void TheUri_IsTheOnlyOneForTheWidgets()
+    {
+        // From 2.0.0 this URI alone works; GitHub's, from 1.x, does not come back beside it.
+        var definition = Assert.Single(
+            typeof(SmrBadgeView).Assembly.GetCustomAttributes<XmlnsDefinitionAttribute>(),
+            attribute => attribute.Target == typeof(SmrBadgeView).Namespace);
+
+        Assert.Equal(Uri, definition.XmlNamespace);
     }
 }
