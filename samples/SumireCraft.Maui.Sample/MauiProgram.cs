@@ -16,14 +16,14 @@ public static class MauiProgram
 
         // The safety net is off unless asked for. The sample asks, so that what nothing caught still
         // reaches the log on the way down. The busy timeout is off unless asked for too; the sample's
-        // five seconds is short enough for the BusyGate page to show the watchdog at work, and
+        // ten seconds is short enough for the BusyGate page to show the watchdog at work, and
         // longer than anything the sample keeps its gate busy for on purpose.
         builder
             .UseMauiApp<App>()
             .UseSumireCraft(options =>
             {
                 options.InstallSafetyNet = true;
-                options.BusyTimeout = TimeSpan.FromSeconds(5);
+                options.BusyTimeout = TimeSpan.FromSeconds(10);
             })
             .ConfigureFonts(fonts =>
             {
