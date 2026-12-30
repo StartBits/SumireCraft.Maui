@@ -12,116 +12,69 @@ public class SmrBadgeViewTests
     [Fact]
     public void TheBadge_LiesOverTheContentRatherThanBesideIt()
     {
-        var badge = new SmrBadgeView { Text = "7", Content = new Button() };
+        var button = new Button();
+        var badge = new SmrBadgeView { Text = "7", Content = button };
 
-        var root = Root(badge);
-
-        Assert.Equal(2, root.Children.Count);
-        Assert.IsType<ContentPresenter>(root.Children[0]);
-        Assert.Same(Corner(badge), root.Children[1]);
-    }
-
-    // The layout the badge sits in follows what it marks, so that the corner it is put in is the
-    // content's corner rather than the corner of whatever room the control was given. The control
-    // itself stretches like any other view; inside it the layout takes the place the content would
-    // have taken.
-
-    [Fact]
-    public void AStretchingContent_LetsTheLayoutStretchWithIt()
-    {
-        var badge = new SmrBadgeView { Text = "7", Content = new Button() };
-
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).VerticalOptions.Alignment);
-    }
-
-    [Fact]
-    public void NoContent_LeavesTheLayoutStretching()
-    {
-        var badge = new SmrBadgeView { Text = "7" };
-
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).VerticalOptions.Alignment);
+        Assert.Equal<IView>([button, Corner(badge)], badge.Children);
     }
 
     /// <remarks>
-    /// .NET MAUI centres a view that is told to fill but has a size of its own, and the layout has to
-    /// end up where that view does.
+    /// The two are children of one layout, whose <c>ZIndex</c> would otherwise draw the content over
+    /// its own badge, or a templated badge under the content.
     /// </remarks>
     [Fact]
-    public void AContentOfASetWidth_DrawsTheLayoutInToTheMiddle()
+    public void TheBadge_LiesOverTheContentWhateverTheirZIndexSays()
     {
-        var badge = new SmrBadgeView { Text = "7", Content = new Button { WidthRequest = 160 } };
+        var badge = new SmrBadgeView { Text = "7", Content = new Button { ZIndex = 5 } };
+        Assert.True(Corner(badge).ZIndex > badge.Content.ZIndex);
 
-        Assert.Equal(LayoutAlignment.Center, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).VerticalOptions.Alignment);
+        badge.BadgeTemplate = new DataTemplate(() => new BoxView { ZIndex = -1 });
+        Assert.True(Corner(badge).ZIndex > badge.Content.ZIndex);
     }
 
     [Fact]
-    public void AContentOfASetHeight_DrawsTheLayoutInToTheMiddle()
-    {
-        var badge = new SmrBadgeView { Text = "7", Content = new Button { HeightRequest = 72 } };
-
-        Assert.Equal(LayoutAlignment.Fill, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(LayoutAlignment.Center, Root(badge).VerticalOptions.Alignment);
-    }
-
-    [Fact]
-    public void AContentWithAMaximumSize_DrawsTheLayoutInToTheMiddle()
-    {
-        var badge = new SmrBadgeView
-        {
-            Text = "7",
-            Content = new Button { MaximumWidthRequest = 200, MaximumHeightRequest = 80 },
-        };
-
-        Assert.Equal(LayoutAlignment.Center, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(LayoutAlignment.Center, Root(badge).VerticalOptions.Alignment);
-    }
-
-    [Theory]
-    [InlineData(LayoutAlignment.Start)]
-    [InlineData(LayoutAlignment.Center)]
-    [InlineData(LayoutAlignment.End)]
-    public void AContentAlignedSomewhere_TakesTheLayoutThere(LayoutAlignment alignment)
-    {
-        var options = new LayoutOptions(alignment, expands: false);
-        var badge = new SmrBadgeView
-        {
-            Text = "7",
-            Content = new Button { WidthRequest = 160, HorizontalOptions = options, VerticalOptions = options },
-        };
-
-        Assert.Equal(alignment, Root(badge).HorizontalOptions.Alignment);
-        Assert.Equal(alignment, Root(badge).VerticalOptions.Alignment);
-    }
-
-    [Fact]
-    public void AContentThatChangesHowItIsPlaced_TakesTheLayoutAlong()
-    {
-        var content = new Button();
-        var badge = new SmrBadgeView { Text = "7", Content = content };
-
-        content.WidthRequest = 160;
-        Assert.Equal(LayoutAlignment.Center, Root(badge).HorizontalOptions.Alignment);
-
-        content.HorizontalOptions = LayoutOptions.End;
-        Assert.Equal(LayoutAlignment.End, Root(badge).HorizontalOptions.Alignment);
-
-        content.VerticalOptions = LayoutOptions.Start;
-        Assert.Equal(LayoutAlignment.Start, Root(badge).VerticalOptions.Alignment);
-    }
-
-    [Fact]
-    public void ReplacingTheContent_FollowsTheNewOneAndForgetsTheOld()
+    public void ReplacingTheContent_PutsTheNewOneUnderTheBadge()
     {
         var old = new Button();
+        var button = new Button();
         var badge = new SmrBadgeView { Text = "7", Content = old };
 
-        badge.Content = new Button { HorizontalOptions = LayoutOptions.Start };
-        old.HorizontalOptions = LayoutOptions.End;
+        badge.Content = button;
 
-        Assert.Equal(LayoutAlignment.Start, Root(badge).HorizontalOptions.Alignment);
+        Assert.Equal<IView>([button, Corner(badge)], badge.Children);
+        Assert.IsType<Border>(Corner(badge));
+        Assert.Null(old.Parent);
+    }
+
+    [Fact]
+    public void TakingTheContentAway_LeavesTheBadge()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button() };
+
+        badge.Content = null;
+
+        Assert.IsType<Border>(Assert.Single(badge.Children));
+    }
+
+    [Fact]
+    public void TheContentAndATemplatedBadge_AreBoundToWhatTheBadgeViewIs()
+    {
+        var content = new Label();
+        content.SetBinding(Microsoft.Maui.Controls.Label.TextProperty, static (string text) => text);
+        var badge = new SmrBadgeView
+        {
+            Content = content,
+            BadgeTemplate = new DataTemplate(() =>
+            {
+                var label = new Label();
+                label.SetBinding(Microsoft.Maui.Controls.Label.TextProperty, static (string text) => text);
+                return label;
+            }),
+            BindingContext = "Inbox",
+        };
+
+        Assert.Equal("Inbox", content.Text);
+        Assert.Equal("Inbox", Assert.IsType<Label>(Corner(badge)).Text);
     }
 
     /// <remarks>
@@ -290,7 +243,161 @@ public class SmrBadgeViewTests
 
         LayOut(badge, new Size(100, 40), new Size(20, 12));
 
-        Assert.Equal(new Rect(0, 0, 100, 40), ((View)Root(badge).Children[0]).Frame);
+        Assert.Equal(new Rect(0, 0, 100, 40), badge.Content.Frame);
+    }
+
+    // The badge view stretches like any other view, and the content takes the place in it that it
+    // would have taken without a badge. The badge follows the content there, rather than the corner of
+    // whatever room the badge view was given. A quarter of the badge is again 5 across and 3 down.
+
+    [Fact]
+    public void AStretchingContent_TakesTheBadgeToTheEndOfTheRoom()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button() };
+
+        LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(new Rect(0, 0, 300, 100), badge.Content.Frame);
+        Assert.Equal(new Rect(285, -3, 20, 12), Corner(badge).Frame);
+    }
+
+    /// <remarks>
+    /// .NET MAUI centres a view that is told to fill but has a size of its own.
+    /// </remarks>
+    [Fact]
+    public void AContentOfASetSize_KeepsItsBadgeInTheMiddleOfTheRoom()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button { WidthRequest = 160, HeightRequest = 60 } };
+
+        LayOut(badge, new Size(160, 60), new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(new Rect(70, 20, 160, 60), badge.Content.Frame);
+        Assert.Equal(new Rect(215, 17, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void AContentWithAMaximumSize_KeepsItsBadgeInTheMiddleOfTheRoom()
+    {
+        var badge = new SmrBadgeView
+        {
+            Text = "7",
+            Content = new Button { MaximumWidthRequest = 200, MaximumHeightRequest = 80 },
+        };
+
+        LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(new Rect(50, 10, 200, 80), badge.Content.Frame);
+        Assert.Equal(new Rect(235, 7, 20, 12), Corner(badge).Frame);
+    }
+
+    [Theory]
+    [InlineData(LayoutAlignment.Start, 0, 0)]
+    [InlineData(LayoutAlignment.Center, 100, 30)]
+    [InlineData(LayoutAlignment.End, 200, 60)]
+    public void AContentAlignedSomewhere_TakesItsBadgeThere(LayoutAlignment alignment, double x, double y)
+    {
+        var options = new LayoutOptions(alignment, expands: false);
+        var badge = new SmrBadgeView
+        {
+            Text = "7",
+            Content = new Button { HorizontalOptions = options, VerticalOptions = options },
+        };
+
+        LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(new Rect(x, y, 100, 40), badge.Content.Frame);
+        Assert.Equal(new Rect(x + 85, y - 3, 20, 12), Corner(badge).Frame);
+    }
+
+    /// <remarks>
+    /// The corner is the content's own, not that of the room its margin keeps around it.
+    /// </remarks>
+    [Fact]
+    public void AContentWithAMargin_KeepsTheBadgeOnItsOwnCorner()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button { Margin = new Thickness(1, 2, 30, 40) } };
+
+        var size = LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(131, 82));
+
+        Assert.Equal(new Size(131, 82), size);
+        Assert.Equal(new Rect(1, 2, 100, 40), badge.Content.Frame);
+        Assert.Equal(new Rect(86, -1, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void ThePadding_IsKeptAroundTheContent()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button(), Padding = new Thickness(1, 2, 30, 40) };
+
+        var size = LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(131, 82));
+
+        Assert.Equal(new Size(131, 82), size);
+        Assert.Equal(new Rect(1, 2, 100, 40), badge.Content.Frame);
+        Assert.Equal(new Rect(86, -1, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void TheContent_IsMeasuredInWhatThePaddingLeaves()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button(), Padding = new Thickness(1, 2, 30, 40) };
+
+        var size = LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(111, 62));
+
+        Assert.Equal(new Size(111, 62), size);
+        Assert.Equal(new Size(80, 20), badge.Content.DesiredSize);
+        Assert.Equal(new Rect(1, 2, 80, 20), badge.Content.Frame);
+    }
+
+    /// <remarks>
+    /// A layout is only laid out again once it hears that something in it has changed.
+    /// </remarks>
+    [Fact]
+    public void AContentPlacedSomewhereElse_HasTheBadgeLaidOutAgain()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button { WidthRequest = 100 } };
+        LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 40));
+        var heard = 0;
+        badge.MeasureInvalidated += (_, _) => heard++;
+
+        badge.Content.HorizontalOptions = LayoutOptions.End;
+        LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 40));
+
+        Assert.NotEqual(0, heard);
+        Assert.Equal(new Rect(285, -3, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void NoContent_HangsTheBadgeFromTheCornerOfTheRoom()
+    {
+        var badge = new SmrBadgeView { Text = "7" };
+
+        var size = LayOut(badge, Size.Zero, new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(Size.Zero, size);
+        Assert.Equal(new Rect(285, -3, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void AHiddenContent_TakesNoRoomAndLeavesTheBadge()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button() };
+        LayOut(badge, new Size(100, 40), new Size(20, 12));
+
+        badge.Content.IsVisible = false;
+        var size = LayOut(badge, new Size(100, 40), new Size(20, 12), room: new Size(300, 100));
+
+        Assert.Equal(Size.Zero, size);
+        Assert.Equal(new Rect(285, -3, 20, 12), Corner(badge).Frame);
+    }
+
+    [Fact]
+    public void AHiddenBadge_IsNotMeasured()
+    {
+        var badge = new SmrBadgeView { Text = "7", Content = new Button(), IsBadgeVisible = false };
+
+        LayOut(badge, new Size(100, 40), new Size(20, 12));
+
+        Assert.Equal(Size.Zero, Corner(badge).DesiredSize);
     }
 
     [Fact]
@@ -389,7 +496,7 @@ public class SmrBadgeViewTests
     {
         var badge = new SmrBadgeView { Text = "99+", FlowDirection = FlowDirection.RightToLeft };
 
-        Assert.Equal(FlowDirection.RightToLeft, Effective(Root(badge)));
+        Assert.Equal(FlowDirection.RightToLeft, Effective(Corner(badge)));
         Assert.Equal(FlowDirection.LeftToRight, Effective(Label(badge)));
     }
 
@@ -412,7 +519,7 @@ public class SmrBadgeViewTests
         badge.TextFlowDirection = FlowDirection.RightToLeft;
 
         Assert.Equal(FlowDirection.RightToLeft, Effective(Label(badge)));
-        Assert.Equal(FlowDirection.LeftToRight, Effective(Root(badge)));
+        Assert.Equal(FlowDirection.LeftToRight, Effective(Corner(badge)));
     }
 
     // On Windows a view with a background takes a press for itself, so a pill over a button's corner
@@ -459,7 +566,7 @@ public class SmrBadgeViewTests
         badge.BadgeTemplate = Dot();
 
         Assert.IsType<BoxView>(Corner(badge));
-        Assert.Equal(2, Root(badge).Children.Count);
+        Assert.Equal(2, badge.Children.Count);
         Assert.Empty(Descendants(badge).OfType<Label>());
     }
 
@@ -521,7 +628,7 @@ public class SmrBadgeViewTests
         Assert.IsType<Border>(Corner(badge));
         Assert.Equal("7", Label(badge).Text);
         Assert.Equal(Colors.Yellow, Label(badge).TextColor);
-        Assert.Equal(2, Root(badge).Children.Count);
+        Assert.Single(badge.Children);
     }
 
     [Fact]
@@ -531,6 +638,18 @@ public class SmrBadgeViewTests
 
         Assert.Throws<InvalidOperationException>(() =>
             badge.BadgeTemplate = new DataTemplate(() => new SolidColorBrush(Colors.Red)));
+    }
+
+    [Fact]
+    public void ATemplateThatMakesNoView_LeavesTheBadgeAsItWas()
+    {
+        var badge = new SmrBadgeView { Text = "7" };
+
+        Assert.Throws<InvalidOperationException>(() =>
+            badge.BadgeTemplate = new DataTemplate(() => new SolidColorBrush(Colors.Red)));
+        badge.Text = "8";
+
+        Assert.Equal("8", Label(badge).Text);
     }
 
     [Fact]
@@ -584,38 +703,27 @@ public class SmrBadgeViewTests
     }
 
     /// <summary>
-    /// Lays the badge out the way a platform would, in exactly the room the content needs, with the
-    /// content and the badge each reporting the size given here.
+    /// Lays the badge out the way a platform would, in the room given here or else in exactly what
+    /// the content needs, with the content and the badge each reporting the size given here.
     /// </summary>
     /// <returns>The size the whole thing asked for.</returns>
-    private static Size LayOut(SmrBadgeView badge, Size content, Size corner)
+    private static Size LayOut(SmrBadgeView badge, Size content, Size corner, Size? room = null)
     {
-        var root = Root(badge);
-        var presenter = (View)root.Children[0];
-
-        // The presenter and what it presents both report the content's size, so that this holds
-        // whichever of them the layout ends up asking.
-        presenter.Handler = new SizedHandler(content);
-        badge.Content.Handler = new SizedHandler(content);
+        badge.Content?.Handler = new SizedHandler(content);
         Corner(badge).Handler = new SizedHandler(corner);
 
-        var layout = (ICrossPlatformLayout)root;
-        var size = layout.CrossPlatformMeasure(content.Width, content.Height);
-        layout.CrossPlatformArrange(new Rect(Point.Zero, size));
+        var given = room ?? content;
+        var layout = (ICrossPlatformLayout)badge;
+        var size = layout.CrossPlatformMeasure(given.Width, given.Height);
+        layout.CrossPlatformArrange(new Rect(Point.Zero, room ?? size));
 
         return size;
     }
 
     /// <summary>
-    /// The layout the control template made, holding the content and the badge.
-    /// </summary>
-    private static Layout Root(SmrBadgeView badge) =>
-        Assert.Single(((IVisualTreeElement)badge).GetVisualChildren().OfType<Layout>());
-
-    /// <summary>
     /// Whatever sits in the corner: added last, so that it lies over the content.
     /// </summary>
-    private static View Corner(SmrBadgeView badge) => (View)Root(badge).Children[^1];
+    private static View Corner(SmrBadgeView badge) => (View)badge.Children[^1];
 
     /// <summary>
     /// Which way an element actually runs, once its own setting and its parents' are taken together.
