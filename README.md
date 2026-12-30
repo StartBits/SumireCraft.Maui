@@ -110,11 +110,11 @@ without it what does not, whichever of the two a type comes in.
 In XAML, that one `xmlns` is a URI:
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 ```
 
-The URI only names the library; nothing is downloaded from it. It stays the same through every 1.x
-release and changes in 2.0.0 ([Planned for 2.0](#planned-for-20)). The `clr-namespace` form,
+The URI only names the library; nothing is downloaded from it. Write it as it stands, with no slash
+at the end. 1.x had another one ([Moving from 1.x](#moving-from-1x)). The `clr-namespace` form,
 `clr-namespace:SumireCraft.Maui.Controls;assembly=SumireCraft.Maui.Controls`, works as well.
 
 ## Widgets
@@ -126,7 +126,7 @@ Puts a small badge over one corner of whatever it wraps.
 ![Buttons badged with 3, 99+ and a dot, and the same row right to left](assets/badges.png)
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <smr:SmrBadgeView Text="7">
     <Button Text="Inbox" />
@@ -276,7 +276,7 @@ Runs a different command depending on how many times a view was tapped.
 ![One tap opens the inbox; five taps open the debug room, and the inbox count stays where it was](assets/taps.gif)
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <Image Source="logo.png">
     <Image.Behaviors>
@@ -344,7 +344,7 @@ the mark and a style for the class `SmrFieldTitle`, written as shown below. With
 looks like the title, and the title, 14 in the text's own colour, starts at the field's edge.
 
 ```xml
-xmlns:smr="https://github.com/startbits/SumireCraft.Maui"
+xmlns:smr="https://sumirecraft.startbits.com"
 
 <smr:SmrFieldLayout Title="Name" ErrorText="{Binding NameError}">
     <Entry Text="{Binding Name}" />
@@ -1143,6 +1143,16 @@ release that needs a newer .NET.
 
 What 2.0.0 takes away, and what to write in its place.
 
+- **The XAML namespace is `https://sumirecraft.startbits.com`**, the documentation site, in place of
+  `https://github.com/startbits/SumireCraft.Maui`, which reaches nothing any more. Replace the old
+  one wherever you wrote it as a XAML namespace; nothing else changes for this, and the
+  `clr-namespace` form stays as it is. Search your whole project for the old URI, C# included, since
+  XAML given to `LoadFromXaml` has it too, rather than count on the build to find every place:
+  - XAML inflated at run time, which is what .NET MAUI 10 does in a Debug build unless told
+    otherwise, builds with the old URI and throws only once the page opens.
+  - Compiled XAML stops the build, but the message may not name the URI: from .NET MAUI 10.0.20's
+    source generator it is `MAUIG1001`, "The given key ... was not present in the dictionary", at
+    the first line of the page.
 - **`SmrField` is gone**, obsolete since 1.2.0, and [SmrFieldLayout](#smrfieldlayout) takes its
   place with the same properties, defaults and styles. Change the element's name, `smr:SmrField` to
   `smr:SmrFieldLayout`, and the base class of a type of your own derived from `SmrField`. Your styles
@@ -1208,16 +1218,6 @@ What 2.0.0 takes away, and what to write in its place.
     or for the old name, no longer reaches it: write `SumireCraft`, or the new name.
 
   A library built against 1.x that uses one of these types has to be built again.
-
-### Planned for 2.0
-
-1.x grows a little at a time. What it cannot change without breaking applications waits for
-2.0.0, and is written here first, so that it is known well before it comes. No date is set.
-
-- **The XAML namespace becomes `https://sumirecraft.startbits.com`**, the documentation site, in
-  place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
-  only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
-  2.0.0; nothing else on the page changes.
 
 ### Where it has been run
 

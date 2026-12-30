@@ -13,7 +13,7 @@ public class SmrFieldLayoutXamlTests
     {
         const string Xaml = """
             <Grid xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-                  xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                  xmlns:smr="https://sumirecraft.startbits.com">
               <smr:SmrFieldLayout Title="Name" ErrorText="Required">
                 <Entry />
               </smr:SmrFieldLayout>
@@ -33,7 +33,7 @@ public class SmrFieldLayoutXamlTests
     {
         const string Xaml = """
             <VerticalStackLayout xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-                                 xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                                 xmlns:smr="https://sumirecraft.startbits.com">
               <VerticalStackLayout.Resources>
                 <Style TargetType="smr:SmrFieldLayout">
                   <Setter Property="TitlePlacement" Value="Start" />
@@ -85,7 +85,7 @@ public class SmrFieldLayoutXamlTests
     {
         const string Xaml = """
             <Grid xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-                  xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                  xmlns:smr="https://sumirecraft.startbits.com">
               <Grid.Resources>
                 <Style x:Key="SmrFieldRequiredMark" TargetType="Span"
                        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">

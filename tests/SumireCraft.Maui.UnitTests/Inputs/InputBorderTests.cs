@@ -244,7 +244,7 @@ public class InputBorderTests
         const string Xaml = """
             <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                         xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                         xmlns:smr="https://sumirecraft.startbits.com">
               <smr:SmrEntry BorderThickness="0,0,0,1" CornerRadius="4,4,0,0" BorderColor="Purple" />
             </ContentView>
             """;
@@ -263,7 +263,7 @@ public class InputBorderTests
         const string Xaml = """
             <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                         xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                         xmlns:smr="https://sumirecraft.startbits.com">
               <ContentView.Resources>
                 <Style TargetType="smr:SmrEntry">
                   <Setter Property="BorderThickness" Value="0,0,0,1" />
@@ -287,7 +287,7 @@ public class InputBorderTests
         const string Xaml = """
             <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                         xmlns:smr="https://github.com/startbits/SumireCraft.Maui">
+                         xmlns:smr="https://sumirecraft.startbits.com">
               <smr:SmrEntry BorderThickness="0,0,0,1">
                 <VisualStateManager.VisualStateGroups>
                   <VisualStateGroupList>

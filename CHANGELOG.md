@@ -14,6 +14,9 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ### Changed
 
+- The XAML namespace of `SumireCraft.Maui.Controls` is `https://sumirecraft.startbits.com`, the
+  documentation site, with the prefix `smr` as before. It takes the place of
+  `https://github.com/startbits/SumireCraft.Maui`, deprecated since 1.2.0, which no longer works.
 - `SmrBadgeView` is a layout holding what it marks and the badge itself, rather than a `ContentView`
   with a control template, so what it marks sits one level down rather than three. The XAML an
   application writes for it and the badge's properties stay the same.
