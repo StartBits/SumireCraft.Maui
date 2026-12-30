@@ -256,7 +256,8 @@ under it dead. A template that should let presses through sets `InputTransparent
 on its root.
 
 Leave `ControlTemplate` as it is. It is the whole badged thing, not the badge, and replacing it
-takes every property above with it.
+takes every property above with it. In 2.0.0 there is none to replace
+([Planned for 2.0](#planned-for-20)).
 
 A type of your own can derive from `SmrBadgeView`. Set properties in its constructor to change the
 defaults, set `BadgeTemplate` there to change the look, or override `CreateDefaultBadge()` to
@@ -1198,6 +1199,17 @@ What 2.0.0 takes away, and what to write in its place.
   place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
   only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
   2.0.0; nothing else on the page changes.
+- **`SmrBadgeView` becomes a layout**, as `SmrFieldLayout` is, so that what it marks sits one level
+  down rather than three. The XAML you write for it and the properties of the badge stay the same,
+  but it is no longer a `ContentView`:
+  - A style for `ContentView` with `ApplyToDerivedTypes="True"` no longer reaches it, and nothing
+    says so. Put what such a style gives your badge views, a margin say, in a style for
+    `SmrBadgeView`, which works in 1.x too.
+  - It takes no `ControlTemplate`. To change the badge's look, use `BadgeTemplate`, or override
+    `CreateDefaultBadge()` in a type of your own ([SmrBadgeView](#smrbadgeview)).
+  - Code that takes it as a `ContentView` changes too. The compiler finds an assignment to one, but
+    not a view tested or cast at run time: `view is ContentView` turns false without a word, and
+    `(ContentView)view` throws. Search your code for `ContentView`.
 
 ### Where it has been run
 
