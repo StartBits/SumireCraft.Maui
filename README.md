@@ -247,7 +247,8 @@ under it dead. A template that should let presses through sets `InputTransparent
 on its root.
 
 Leave `ControlTemplate` as it is. It is the whole badged thing, not the badge, and replacing it
-takes every property above with it.
+takes every property above with it. In 2.0.0 there is none to replace
+([Planned for 2.0](#planned-for-20)).
 
 A type of your own can derive from `SmrBadgeView`. Set properties in its constructor to change the
 defaults, set `BadgeTemplate` there to change the look, or override `CreateDefaultBadge()` to
@@ -800,6 +801,8 @@ every state the control has.
 
 ### A templated widget of your own
 
+`SmrTemplatedView` goes in 2.0.0 ([Planned for 2.0](#planned-for-20)), so build nothing new on it.
+
 `SmrTemplatedView`, which `SmrField` is built on, is a `ContentView` that brings a control template
 of its own, which your styles replace like any other: an implicit style for its type, an explicit
 one, or a style for every templated view at once (`TargetType="smr:SmrTemplatedView"` with
@@ -1213,6 +1216,29 @@ release that needs a newer .NET.
 - **`SmrField` goes**, obsolete from 1.2.0: [SmrFieldLayout](#smrfieldlayout) takes its place, with
   the same properties and styles, and moving is a change of element name
   ([SmrField](#smrfield-obsolete)).
+- **`SmrTemplatedView` goes**, with nothing in its place: `SmrField` is the only widget built on it.
+  It is not marked obsolete, so nothing warns you before then, and all of this can be done in 1.x:
+  - A type of your own derived from it that draws a box around its content can derive from .NET
+    MAUI's `Border` instead.
+  - One that needs a control template can derive from `ContentView`. Set in the type's constructor,
+    the template wins over every style. If other styles are to replace it, set it in an implicit
+    style for the type in App.xaml instead. A page's implicit style for the type takes the place of
+    the whole of that one, template and all, even if it only sets a margin, unless it is `BasedOn`
+    the style in App.xaml.
+  - What a style for `SmrTemplatedView` sets goes in a style for each of your own types, and in one
+    for `SmrFieldLayout`, since such a style with `ApplyToDerivedTypes="True"` reaches every
+    `SmrField` too.
+- **`SmrBadgeView` becomes a layout**, as `SmrFieldLayout` is, so that what it marks sits one level
+  down rather than three. The XAML you write for it and the properties of the badge stay the same,
+  but it is no longer a `ContentView`:
+  - A style for `ContentView` with `ApplyToDerivedTypes="True"` no longer reaches it, and nothing
+    says so. Put what such a style gives your badge views, a margin say, in a style for
+    `SmrBadgeView`, which works in 1.x too.
+  - It takes no `ControlTemplate`. To change the badge's look, use `BadgeTemplate`, or override
+    `CreateDefaultBadge()` in a type of your own ([SmrBadgeView](#smrbadgeview)).
+  - Code that takes it as a `ContentView` changes too. The compiler finds an assignment to one, but
+    not a view tested or cast at run time: `view is ContentView` turns false without a word, and
+    `(ContentView)view` throws. Search your code for `ContentView`.
 - **Some of `SumireCraft.Maui.Core` moves to `SumireCraft.Core`**, from among the types that need
   no .NET MAUI -- such as those the busy gate and the taps are built on -- so that a project without
   .NET MAUI can use them. Which types move, and whether their namespaces change, is settled in
