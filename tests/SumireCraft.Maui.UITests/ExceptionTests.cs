@@ -113,31 +113,32 @@ public abstract class ExceptionTests : SamplePageTests
     /// </summary>
     /// <remarks>
     /// Before reading anything on the page: on Android an open dialog keeps the page out of the
-    /// tree the driver searches.
+    /// tree the driver searches. The alert is given time to go as well as to come: on Windows it was
+    /// once still in the tree just after its button was pressed, on its way out.
     /// </remarks>
     private void DismissAlert()
     {
-        Assert.True(WaitFor(Ui.ByText(AlertTitle)), "No alert came up.");
+        Assert.True(WaitFor(() => IsShowing(Ui.ByText(AlertTitle))), "No alert came up.");
 
         Ui.Find(Ui.ByAlertButton(AlertButton)).Click();
 
-        Assert.False(IsShowing(Ui.ByText(AlertTitle)), "The alert was still up after it was dismissed.");
+        Assert.True(WaitFor(() => !IsShowing(Ui.ByText(AlertTitle))), "The alert was still up after it was dismissed.");
     }
 
     /// <summary>
-    /// Asks for something until it turns up or five seconds have passed.
+    /// Asks a question until the answer is yes or five seconds have passed.
     /// </summary>
     /// <remarks>
-    /// Asked as a question rather than found with <see cref="SampleUi.Find"/>, so that a test can
+    /// An alert is asked about rather than found with <see cref="SampleUi.Find"/>, so that a test can
     /// say what did not come up instead of failing on a search.
     /// </remarks>
-    private bool WaitFor(By locator)
+    private static bool WaitFor(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
 
         do
         {
-            if (IsShowing(locator))
+            if (condition())
             {
                 return true;
             }
