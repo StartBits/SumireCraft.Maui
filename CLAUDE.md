@@ -44,11 +44,11 @@ Two problems drive the library:
   (`ContentView`, `GraphicsView`, layouts, `IDrawable`). This is the default and it is what the
   library is about.
 - **No `ControlTemplate`.** A widget that draws something is one view, or a layout that holds its
-  parts itself, as `SmrFieldLayout` does. A template puts its root and a `ContentPresenter` between a
-  widget and what it holds, and each is a native view to measure and arrange for every widget on a
-  page: of thirty form fields on an Android emulator, each `SmrField`, built on a template and gone
-  in 2.0.0, took about a millisecond longer to lay out than each `SmrFieldLayout` (a Release build,
-  December 2026). `SmrBadgeView`, from 1.0.0, is the one widget still built on a template.
+  parts itself, as `SmrFieldLayout` and `SmrBadgeView` do. A template puts its root and a
+  `ContentPresenter` between a widget and what it holds, and each is a native view to measure and
+  arrange for every widget on a page: of thirty form fields on an Android emulator, each `SmrField`,
+  built on a template and gone in 2.0.0, took about a millisecond longer to lay out than each
+  `SmrFieldLayout` (a Release build, December 2026).
 - **Not a platform-handler library.** Do not write handlers or `Platforms/` code unless there is
   no cross-platform way to achieve the behaviour. When it is genuinely unavoidable the mechanism
   is in place (see *Platform-specific code* below), but reach for it last and say why.

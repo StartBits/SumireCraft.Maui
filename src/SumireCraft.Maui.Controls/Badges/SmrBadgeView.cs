@@ -1,4 +1,5 @@
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Layouts;
 
 namespace SumireCraft.Maui.Controls;
 
@@ -19,7 +20,7 @@ namespace SumireCraft.Maui.Controls;
 /// <para>
 /// The corner is the content's corner, not the corner of whatever room this control was given.
 /// A button of a set width in a column, or an image centred under a heading, keeps its badge on
-/// it, because the badge follows wherever the content's own alignment and size put it.
+/// it, because the badge follows wherever the content's own alignment, size and margin put it.
 /// </para>
 /// <para>
 /// The badge sits over the corner with a quarter of it hanging out past each edge, where
@@ -49,9 +50,10 @@ namespace SumireCraft.Maui.Controls;
 /// <see cref="IsBadgeVisible"/> still place it, cast its shadow and show or hide it.
 /// </para>
 /// <para>
-/// The control template is this control's own. Replacing it takes the badge away with it and
-/// leaves every property here without effect; <see cref="BadgeTemplate"/> is how a badge is made to
-/// look different.
+/// This is a layout, but the views in it are its own: the content and, over it, the badge. Adding a
+/// view to <c>Children</c>, taking one away, or giving it a <c>BindableLayout.ItemsSource</c>, leaves
+/// it as it was and throws <see cref="InvalidOperationException"/>; the view to mark goes in
+/// <see cref="Content"/>, and <see cref="BadgeTemplate"/> is how a badge is made to look different.
 /// </para>
 /// </remarks>
 /// <example>
@@ -61,8 +63,18 @@ namespace SumireCraft.Maui.Controls;
 /// </smr:SmrBadgeView>
 /// ]]></code>
 /// </example>
-public partial class SmrBadgeView : ContentView
+[ContentProperty(nameof(Content))]
+public class SmrBadgeView : Layout
 {
+    /// <summary>
+    /// Backs the <see cref="Content"/> property.
+    /// </summary>
+    public static readonly BindableProperty ContentProperty = BindableProperty.Create(
+        nameof(Content),
+        typeof(View),
+        typeof(SmrBadgeView),
+        propertyChanged: (bindable, oldValue, newValue) => ((SmrBadgeView)bindable).OnContentChanged((View?)oldValue, (View?)newValue));
+
     /// <summary>
     /// Backs the <see cref="Text"/> property.
     /// </summary>
@@ -230,11 +242,6 @@ public partial class SmrBadgeView : ContentView
     private const string DefaultFillColor = "#D32F2F";
 
     /// <summary>
-    /// The layout the content and the badge share, once the template has been applied.
-    /// </summary>
-    private BadgeLayout? _root;
-
-    /// <summary>
     /// Whatever sits in the corner: the built-in label, or what <see cref="BadgeTemplate"/> made.
     /// </summary>
     private View? _badge;
@@ -245,15 +252,23 @@ public partial class SmrBadgeView : ContentView
     private RoundRectangle? _shape;
 
     /// <summary>
-    /// The content whose placement the layout is following, so it can be let go of when the content
-    /// is replaced.
+    /// Whether the control is changing its children itself rather than being changed from outside.
     /// </summary>
-    private View? _followed;
+    private bool _placing;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SmrBadgeView"/> class.
     /// </summary>
-    public SmrBadgeView() => ControlTemplate = new ControlTemplate(BuildRoot);
+    public SmrBadgeView() => PlaceBadge();
+
+    /// <summary>
+    /// Gets or sets the view the badge marks. In XAML it is whatever is written between the tags.
+    /// </summary>
+    public View? Content
+    {
+        get => (View?)GetValue(ContentProperty);
+        set => SetValue(ContentProperty, value);
+    }
 
     /// <summary>
     /// Gets or sets what the badge says. The built-in badge is not drawn with nothing to say.
@@ -300,8 +315,9 @@ public partial class SmrBadgeView : ContentView
     /// <para>
     /// The root's <c>HorizontalOptions</c>, <c>VerticalOptions</c>, <c>Margin</c>, <c>Shadow</c>
     /// and <c>IsVisible</c> belong to this control, which sets them from <see cref="Placement"/>,
-    /// <see cref="Offset"/>, <see cref="BadgeShadow"/> and <see cref="IsBadgeVisible"/>. A template
-    /// that wants them for itself wraps its content in a layout and sets them there.
+    /// <see cref="Offset"/>, <see cref="BadgeShadow"/> and <see cref="IsBadgeVisible"/>, and so does
+    /// its <c>ZIndex</c>, which keeps the badge over the content. A template that wants them for
+    /// itself wraps its content in a layout and sets them there.
     /// </para>
     /// <para>
     /// The built-in badge lets a press through to what it marks; a templated one takes presses as
@@ -525,140 +541,189 @@ public partial class SmrBadgeView : ContentView
         return _pill;
     }
 
-    /// <inheritdoc/>
-    protected override void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
-    {
-        base.OnPropertyChanged(propertyName);
+    /// <summary>
+    /// Creates what lays out the content, and the badge over one of its corners.
+    /// </summary>
+    /// <returns>The layout manager for this control.</returns>
+    protected override ILayoutManager CreateLayoutManager() => new BadgeOverContent(this);
 
-        if (propertyName == ContentProperty.PropertyName)
-        {
-            Follow(Content);
-        }
+    // A change to the children from outside has already been made when .NET MAUI says so, and the
+    // platform told of it. Each is undone the same way, so that the platform is told of that too,
+    // before the caller is told why.
+
+    /// <summary>
+    /// Called once a view has been added to <c>Children</c>. A view the control did not add itself is
+    /// taken out again, and <see cref="InvalidOperationException"/> thrown: the views in it are its
+    /// own.
+    /// </summary>
+    /// <param name="index">Where the view was added.</param>
+    /// <param name="view">The view added.</param>
+    /// <remarks>
+    /// An override that does not call this lets views in, which are then laid out as badges.
+    /// </remarks>
+    protected override void OnAdd(int index, IView view)
+    {
+        base.OnAdd(index, view);
+        Refuse(() => RemoveAt(index));
+    }
+
+    /// <summary>
+    /// Called once a view has been inserted into <c>Children</c>. A view the control did not insert
+    /// itself is taken out again, and <see cref="InvalidOperationException"/> thrown.
+    /// </summary>
+    /// <param name="index">Where the view was inserted.</param>
+    /// <param name="view">The view inserted.</param>
+    /// <remarks>
+    /// An override that does not call this lets views in, as <see cref="OnAdd"/> says.
+    /// </remarks>
+    protected override void OnInsert(int index, IView view)
+    {
+        base.OnInsert(index, view);
+        Refuse(() => RemoveAt(index));
+    }
+
+    /// <summary>
+    /// Called once a view has been taken out of <c>Children</c>. A view the control did not take out
+    /// itself is put back where it was, and <see cref="InvalidOperationException"/> thrown.
+    /// </summary>
+    /// <param name="index">Where the view was.</param>
+    /// <param name="view">The view taken out.</param>
+    /// <remarks>
+    /// An override that does not call this lets the content or the badge go.
+    /// </remarks>
+    protected override void OnRemove(int index, IView view)
+    {
+        base.OnRemove(index, view);
+        Refuse(() => Insert(index, view));
+    }
+
+    /// <summary>
+    /// Called once <c>Children</c> has been cleared. Unless the control cleared it itself, the content
+    /// and the badge are put back, and <see cref="InvalidOperationException"/> thrown.
+    /// </summary>
+    /// <remarks>
+    /// An override that does not call this leaves the control empty.
+    /// </remarks>
+    protected override void OnClear()
+    {
+        base.OnClear();
+        Refuse(PutBack);
+    }
+
+    /// <summary>
+    /// Called once a view in <c>Children</c> has been replaced. Unless the control replaced it itself,
+    /// the old view is put back, and <see cref="InvalidOperationException"/> thrown.
+    /// </summary>
+    /// <param name="index">Where the view was replaced.</param>
+    /// <param name="view">The view put in.</param>
+    /// <param name="oldView">The view replaced.</param>
+    /// <remarks>
+    /// An override that does not call this lets the content or the badge be replaced.
+    /// </remarks>
+    protected override void OnUpdate(int index, IView view, IView oldView)
+    {
+        base.OnUpdate(index, view, oldView);
+        Refuse(() => this[index] = oldView);
     }
 
     private static void OnBadgeChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((SmrBadgeView)bindable).Apply();
 
-    /// <summary>
-    /// Says what decides where the content ends up: whatever it is aligned to, and whether it has
-    /// a size of its own.
-    /// </summary>
-    private static bool AffectsPlacement(string? propertyName) =>
-        propertyName == HorizontalOptionsProperty.PropertyName
-        || propertyName == VerticalOptionsProperty.PropertyName
-        || propertyName == WidthRequestProperty.PropertyName
-        || propertyName == HeightRequestProperty.PropertyName
-        || propertyName == MaximumWidthRequestProperty.PropertyName
-        || propertyName == MaximumHeightRequestProperty.PropertyName;
-
-    /// <summary>
-    /// Where .NET MAUI actually puts a view aligned this way.
-    /// </summary>
-    /// <remarks>
-    /// A view told to fill that has a size of its own, or a limit on it, cannot fill, and .NET MAUI
-    /// centres it in the room it was given instead.
-    /// </remarks>
-    private static LayoutOptions Effective(LayoutOptions options, double request, double maximum) =>
-        options.Alignment == LayoutAlignment.Fill && (request >= 0 || !double.IsPositiveInfinity(maximum))
-            ? LayoutOptions.Center
-            : new LayoutOptions(options.Alignment, expands: false);
-
-    /// <summary>
-    /// Starts following a new content, and stops following the one before it.
-    /// </summary>
-    private void Follow(View? content)
-    {
-        _followed?.PropertyChanged -= OnFollowedPropertyChanged;
-        _followed = content;
-        content?.PropertyChanged += OnFollowedPropertyChanged;
-
-        PlaceRoot();
-    }
-
-    private void OnFollowedPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (AffectsPlacement(e.PropertyName))
-        {
-            PlaceRoot();
-        }
-    }
-
-    /// <summary>
-    /// Puts the layout where the content would have gone, at the content's size, so that the
-    /// corners the badge is placed on are the content's corners.
-    /// </summary>
-    /// <remarks>
-    /// This control stretches like any other view, and the corners of the room it was given are
-    /// not the content's whenever the content takes less of it: a button of a set width in a
-    /// column, an image centred under a heading. The layout takes over the content's own
-    /// alignment, and the content then fills the layout exactly.
-    /// </remarks>
-    private void PlaceRoot()
-    {
-        if (_root is null)
-        {
-            return;
-        }
-
-        if (_followed is not { } content)
-        {
-            _root.HorizontalOptions = LayoutOptions.Fill;
-            _root.VerticalOptions = LayoutOptions.Fill;
-
-            return;
-        }
-
-        _root.HorizontalOptions = Effective(content.HorizontalOptions, content.WidthRequest, content.MaximumWidthRequest);
-        _root.VerticalOptions = Effective(content.VerticalOptions, content.HeightRequest, content.MaximumHeightRequest);
-    }
-
     private static void OnBadgeTemplateChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((SmrBadgeView)bindable).PlaceBadge();
 
     /// <summary>
-    /// Builds a presenter for whatever is being badged, with the badge over it.
+    /// Swaps the view being marked for another, under the badge.
     /// </summary>
-    /// <remarks>
-    /// A template rather than a constructed tree, because the content belongs to whoever wrote the
-    /// XAML and a <see cref="ContentPresenter"/> is how .NET MAUI lends it out. The parts are kept
-    /// so that a property change can be pushed straight at them; binding each one to the templated
-    /// parent would say the same thing at more length and through reflection.
-    /// </remarks>
-    private BadgeLayout BuildRoot()
+    private void OnContentChanged(View? oldValue, View? newValue) => Placing(() =>
     {
-        _root = new BadgeLayout { Children = { new ContentPresenter() } };
-        PlaceRoot();
-        PlaceBadge();
+        if (oldValue is not null)
+        {
+            Remove(oldValue);
+        }
 
-        return _root;
-    }
+        if (newValue is not null)
+        {
+            Insert(0, newValue);
+        }
+    });
 
     /// <summary>
     /// Puts a freshly made badge in the corner, taking out whichever one was there before.
     /// </summary>
     private void PlaceBadge()
     {
-        if (_root is null)
-        {
-            return;
-        }
+        // Made before the old badge is touched, so that a template that makes no view leaves it be.
+        var templated = BadgeTemplate is { } template ? FromTemplate(template) : null;
 
-        if (_badge is not null)
-        {
-            _root.Children.Remove(_badge);
-        }
-
-        // Forgotten before anything is made, so that a badge drawn another way is never mistaken
-        // for the built-in one.
+        // Forgotten before the default badge is made, so that a badge drawn another way is never
+        // mistaken for the built-in one.
         _pill = null;
         _label = null;
         _shape = null;
 
-        _badge = BadgeTemplate is { } template ? FromTemplate(template) : CreateDefaultBadge();
+        var old = _badge;
+        var badge = templated ?? CreateDefaultBadge();
+        _badge = badge;
 
-        // Added after the presenter, so the badge lies over the content rather than beside it.
-        _root.Children.Add(_badge);
+        Placing(() =>
+        {
+            if (old is not null)
+            {
+                Remove(old);
+            }
+
+            // Added last, so that the badge lies over the content rather than under it.
+            Add(badge);
+        });
+
         Apply();
+    }
+
+    /// <summary>
+    /// Puts the content and the badge back into children that were cleared.
+    /// </summary>
+    private void PutBack()
+    {
+        if (Content is { } content)
+        {
+            Add(content);
+        }
+
+        if (_badge is { } badge)
+        {
+            Add(badge);
+        }
+    }
+
+    private void Placing(Action change)
+    {
+        var placing = _placing;
+        _placing = true;
+
+        try
+        {
+            change();
+        }
+        finally
+        {
+            _placing = placing;
+        }
+    }
+
+    private void Refuse(Action undo)
+    {
+        if (_placing)
+        {
+            return;
+        }
+
+        Placing(undo);
+
+        throw new InvalidOperationException(
+            $"The views in a {nameof(SmrBadgeView)} are its own: what it marks and the badge. " +
+            $"Give it the view to mark as its {nameof(Content)}, and draw the badge with " +
+            $"{nameof(BadgeTemplate)} instead.");
     }
 
     private static View FromTemplate(DataTemplate template) =>
@@ -693,6 +758,10 @@ public partial class SmrBadgeView : ContentView
         // Null is how a shadow is taken away again, whatever the annotation on the property says.
         badge.Shadow = BadgeShadow!;
 
+        // Over the content whatever ZIndex the content is given: the two are children of one layout,
+        // and an application that raises the content means it to rise over what is around the whole.
+        badge.ZIndex = int.MaxValue;
+
         var start = Placement is BadgePlacement.TopStart or BadgePlacement.BottomStart;
         var top = Placement is BadgePlacement.TopStart or BadgePlacement.TopEnd;
 
@@ -704,8 +773,8 @@ public partial class SmrBadgeView : ContentView
         // A margin on the sides of the corner rather than a translation. The layout mirrors a
         // margin along with the alignment it belongs to when the flow runs right to left, on every
         // platform, so the offset turns with the corner; a translation is mirrored on Windows and
-        // left as it is on Android. The layout hangs the badge a quarter out past the corner, and this moves it
-        // on from there.
+        // left as it is on Android. The layout manager hangs the badge a quarter out past the
+        // corner, and this moves it on from there.
         var offset = Offset;
         badge.Margin = new Thickness(
             left: start ? offset.X : 0,
@@ -734,5 +803,103 @@ public partial class SmrBadgeView : ContentView
         pill.StrokeThickness = StrokeThickness;
         pill.Padding = BadgePadding;
         shape.CornerRadius = CornerRadius;
+    }
+
+    /// <summary>
+    /// Lays out the content as it would be without a badge, and the badge over one of its corners
+    /// with a quarter of it hanging out past each edge.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The whole thing is the size of the content, whatever the badge does, so a count growing or
+    /// shrinking never moves anything around it.
+    /// </para>
+    /// <para>
+    /// A quarter is where Material 3 puts a badge with text: 4dp of a 16dp badge hang out past each
+    /// edge of the corner. A badge centred on the corner, as on the web, reads as falling off a
+    /// rounded button, whose drawn corner lies further in than its frame's.
+    /// </para>
+    /// <para>
+    /// The badge is aligned to a corner of the content's frame grown by a quarter of the badge's own
+    /// size on every side. Growing the frame evenly leaves which corner that is to the alignment and
+    /// margin the badge carries, and so to .NET MAUI, which already mirrors both for a right-to-left
+    /// flow. A margin alone cannot do this: it is a fixed distance, and a quarter of a badge is not,
+    /// since the badge widens with what it says.
+    /// </para>
+    /// </remarks>
+    private sealed class BadgeOverContent(SmrBadgeView view) : LayoutManager(view)
+    {
+        public override Size Measure(double widthConstraint, double heightConstraint)
+        {
+            var padding = view.Padding;
+            var size = Size.Zero;
+
+            foreach (var child in view)
+            {
+                if (child.Visibility == Visibility.Collapsed)
+                {
+                    continue;
+                }
+
+                if (child == view.Content)
+                {
+                    size = child.Measure(
+                        Math.Max(0, widthConstraint - padding.HorizontalThickness),
+                        Math.Max(0, heightConstraint - padding.VerticalThickness));
+                }
+                else
+                {
+                    // Unconstrained, so that a badge wider than what it marks keeps its own size.
+                    child.Measure(double.PositiveInfinity, double.PositiveInfinity);
+                }
+            }
+
+            return new Size(
+                ResolveConstraints(widthConstraint, Layout.Width, size.Width + padding.HorizontalThickness, Layout.MinimumWidth, Layout.MaximumWidth),
+                ResolveConstraints(heightConstraint, Layout.Height, size.Height + padding.VerticalThickness, Layout.MinimumHeight, Layout.MaximumHeight));
+        }
+
+        public override Size ArrangeChildren(Rect bounds)
+        {
+            var padding = view.Padding;
+
+            // With no content to mark, the badge hangs from the corner of the room there is.
+            var marked = new Rect(
+                bounds.Left + padding.Left,
+                bounds.Top + padding.Top,
+                Math.Max(0, bounds.Width - padding.HorizontalThickness),
+                Math.Max(0, bounds.Height - padding.VerticalThickness));
+
+            // The content comes before the badge in the children, so it has its frame by the time the
+            // badge is placed on it.
+            foreach (var child in view)
+            {
+                if (child.Visibility == Visibility.Collapsed)
+                {
+                    continue;
+                }
+
+                if (child == view.Content)
+                {
+                    child.Arrange(marked);
+
+                    // Where .NET MAUI put it: a content that does not fill the room it is given is
+                    // somewhere inside it, and its corners are the ones the badge belongs on.
+                    marked = child.Frame;
+                }
+                else
+                {
+                    // The desired size counts the margin the offset is made of, which is not part of
+                    // the badge.
+                    var margin = child.Margin;
+                    var width = child.DesiredSize.Width - margin.HorizontalThickness;
+                    var height = child.DesiredSize.Height - margin.VerticalThickness;
+
+                    child.Arrange(marked.Inflate(width / 4, height / 4));
+                }
+            }
+
+            return bounds.Size;
+        }
     }
 }

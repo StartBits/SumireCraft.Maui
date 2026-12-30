@@ -14,6 +14,13 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ### Changed
 
+- `SmrBadgeView` is a layout holding what it marks and the badge itself, rather than a `ContentView`
+  with a control template, so what it marks sits one level down rather than three. The XAML an
+  application writes for it and the badge's properties stay the same.
+- `SmrBadgeView` keeps the badge on the corner of what it marks when that has a `Margin`, rather than
+  on the corner of the room the margin takes, and lets a view with a `MaximumWidthRequest` or a
+  `MaximumHeightRequest` alone grow up to it, as .NET MAUI does without a badge. With what it marks
+  hidden, the badge hangs from the corner of the room there is, as with nothing inside.
 - What needs no .NET MAUI moved from `SumireCraft.Maui.Core` to `SumireCraft.Core`, so that a
   project without .NET MAUI can use it, and its namespaces lost their `Maui`:
   - `SumireCraft.Badges`: `BadgeCounter`.

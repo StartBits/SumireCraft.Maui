@@ -371,7 +371,8 @@ then written from what Android showed and from how the platforms differ, and CI 
   element to its parent. Because the frame is reported whole either way, where an element is says
   nothing about whether it was drawn: `ABadge_IsDrawnPastItsCorner` reads the pixels past the
   corner instead. To see it fail, set `IsClippedToBounds="True"` on the `HorizontalStackLayout`
-  holding the badged buttons; on the `SmrBadgeView` itself it clips nothing on iOS.
+  holding the badged buttons; on the `SmrBadgeView` itself it clipped nothing on
+  iOS while that was a `ContentView`, before 2.0.0.
 - Mac Catalyst: clicking the flyout's toggle as an element aborts the Mac2 driver's agent inside
   XCTest (`SLSGetDisplaysWithRect`; macOS 27.2, Xcode 27.2), because the toggle is in the toolbar
   AppKit draws. `MacCatalystUi.OpenMenu` clicks the same point with `macos: click`. Other elements

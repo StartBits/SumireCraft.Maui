@@ -247,27 +247,27 @@ view so that one style can give every badge in an application the same look.
 
 The template's root must be a view, and `SmrBadgeView` places it. Its `HorizontalOptions`,
 `VerticalOptions`, `Margin`, `Shadow` and `IsVisible` are set from `Placement`, `Offset`,
-`BadgeShadow` and `IsBadgeVisible`, and whatever the template says for them is overwritten. A
-template that wants them for itself wraps its content in a layout and sets them there.
+`BadgeShadow` and `IsBadgeVisible`, its `ZIndex` keeps it over what it marks, and whatever the
+template says for them is overwritten. A template that wants them for itself wraps its content in a
+layout and sets them there.
 
 Pressing the built-in badge presses what it marks. A templated badge takes presses as its template
 says, and on Windows a view with a background can keep a press for itself, leaving the corner
 under it dead. A template that should let presses through sets `InputTransparent="True"`
 on its root.
 
-Leave `ControlTemplate` as it is. It is the whole badged thing, not the badge, and replacing it
-takes every property above with it. In 2.0.0 there is none to replace
-([Planned for 2.0](#planned-for-20)).
+`SmrBadgeView` is a layout, but the views in it are its own: what it marks and, over it, the badge.
+Adding a view to its `Children`, taking one away, or giving it a `BindableLayout.ItemsSource` leaves
+it as it was and throws an `InvalidOperationException`; the view to mark goes in `Content`, which is
+what XAML sets between the tags.
 
 A type of your own can derive from `SmrBadgeView`. Set properties in its constructor to change the
 defaults, set `BadgeTemplate` there to change the look, or override `CreateDefaultBadge()` to
 change the look while leaving `BadgeTemplate` free for whoever uses your type.
 
-What it marks sits three levels down -- the badge view, its layout and the `ContentPresenter` .NET
-MAUI's templating needs -- two more than a `Grid` holding a view and a badge by hand. Each level is
-a native view to measure and arrange; on an Android emulator, a page of fifty took about a
-millisecond more per badge than the same page written by hand. Worth knowing for a long list with a
-badge on every row.
+What it marks sits one level down, as in a `Grid` holding a view and a badge by hand, and costs about
+the same: on an Android emulator, a page of fifty was laid out within a few milliseconds of the same
+page written by hand.
 
 ### SmrTapBehavior
 
@@ -1166,6 +1166,25 @@ What 2.0.0 takes away, and what to write in its place.
     implicit style for the type in App.xaml, a page's style can replace it, but a page's implicit
     style for the type takes the place of the whole of App.xaml's: one that only sets a margin takes
     the template away without a word, unless it is `BasedOn` the style in App.xaml.
+- **`SmrBadgeView` is a layout**, as `SmrFieldLayout` is, so that what it marks sits one level down
+  rather than three. The XAML you write for it and the properties of the badge stay the same, but it
+  is no longer a `ContentView`:
+  - A style for `ContentView` with `ApplyToDerivedTypes="True"` no longer reaches it, and nothing
+    says so. Put what such a style gave your badge views, a margin say, in a style for
+    `SmrBadgeView`. A style for `Layout` with `ApplyToDerivedTypes="True"` reaches it now, as it does
+    every layout.
+  - It takes no `ControlTemplate`. To change the badge's look, use `BadgeTemplate`, or override
+    `CreateDefaultBadge()` in a type of your own ([SmrBadgeView](#smrbadgeview)).
+  - Code that takes it as a `ContentView` changes too. The compiler finds an assignment to one, but
+    not a view tested or cast at run time: `view is ContentView` turns false without a word, and
+    `(ContentView)view` throws. Nor does it find `ContentView.ContentProperty` set on a badge view,
+    which throws too: write `SmrBadgeView.ContentProperty`. Search your code for `ContentView`.
+  - What it marks is placed as it would be without a badge, which moves the badge in three cases. A
+    `Margin` on what is marked no longer comes between it and its badge. A view given a
+    `MaximumWidthRequest` or a `MaximumHeightRequest` alone grows up to it rather than staying the
+    size of what is in it. And when what is marked is hidden with an `IsVisible` of its own, the badge
+    hangs from the corner of the room the badge view has, as with nothing inside, rather than from
+    where the hidden view would have been. Set `IsVisible` on the `SmrBadgeView` to hide both.
 - **What needs no .NET MAUI moved to `SumireCraft.Core`, and its namespaces lost their `Maui`.**
   `SumireCraft.Maui.Core` brings that package in, so an application changes no package reference,
   only the names it writes. In C#, replace these in every `using`:
@@ -1199,17 +1218,6 @@ What 2.0.0 takes away, and what to write in its place.
   place of `https://github.com/startbits/SumireCraft.Maui`. Only the new one works from 2.0.0 and
   only the old one before it, so a page changes its `xmlns:smr` line when the application moves to
   2.0.0; nothing else on the page changes.
-- **`SmrBadgeView` becomes a layout**, as `SmrFieldLayout` is, so that what it marks sits one level
-  down rather than three. The XAML you write for it and the properties of the badge stay the same,
-  but it is no longer a `ContentView`:
-  - A style for `ContentView` with `ApplyToDerivedTypes="True"` no longer reaches it, and nothing
-    says so. Put what such a style gives your badge views, a margin say, in a style for
-    `SmrBadgeView`, which works in 1.x too.
-  - It takes no `ControlTemplate`. To change the badge's look, use `BadgeTemplate`, or override
-    `CreateDefaultBadge()` in a type of your own ([SmrBadgeView](#smrbadgeview)).
-  - Code that takes it as a `ContentView` changes too. The compiler finds an assignment to one, but
-    not a view tested or cast at run time: `view is ContentView` turns false without a word, and
-    `(ContentView)view` throws. Search your code for `ContentView`.
 
 ### Where it has been run
 
