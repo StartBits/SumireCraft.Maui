@@ -1015,7 +1015,7 @@ either order.
 
 The sample's BusyGate page shows all of this at work: a second tap ignored, two commands that hold
 each other back through the application's gate, an upload in a gate of its own, and a gate left
-busy on purpose, cleared by the watchdog five seconds later.
+busy on purpose, cleared by the watchdog ten seconds later.
 
 ## ObserveHandler
 

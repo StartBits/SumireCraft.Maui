@@ -7,7 +7,7 @@ namespace SumireCraft.Maui.UITests;
 /// </summary>
 /// <remarks>
 /// The defaults are what the maintainer's machines need. The UI tests workflow lengthens them for
-/// GitHub-hosted runners, where a click took up to four seconds, so that what holds there is not
+/// GitHub-hosted runners, where a click has taken over six seconds, so that what holds there is not
 /// paid for on every run here. A variable that is set but is not a whole number above zero fails
 /// every test that waits on one of these, with the variable named in the inner exception, rather
 /// than falling back to the default: a misspelt value in the workflow would otherwise go unnoticed

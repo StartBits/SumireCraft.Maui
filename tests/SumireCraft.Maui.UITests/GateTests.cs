@@ -22,8 +22,9 @@ public abstract class GateTests : SamplePageTests
     {
     }
 
-    // Long enough for the slowest thing the page does, the watchdog's five seconds, to happen.
-    protected override TimeSpan LabelPatience => TimeSpan.FromSeconds(12);
+    // Long enough for the slowest thing the page does, the watchdog's ten seconds, to happen, and for
+    // a slow machine to read it off the screen.
+    protected override TimeSpan LabelPatience => TimeSpan.FromSeconds(20);
 
     [Fact]
     public void ASecondTapWhileLoading_IsIgnored()

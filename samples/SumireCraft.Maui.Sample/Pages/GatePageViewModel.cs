@@ -34,9 +34,12 @@ public sealed class GatePageViewModel : INotifyPropertyChanged
     /// </summary>
     public const string UploadsKey = "uploads";
 
-    private static readonly TimeSpan LoadTakes = TimeSpan.FromSeconds(3);
+    // A load and an upload last long enough for a second tap to arrive while they run, even from a UI
+    // test on a slow machine, where one tap has taken over six seconds. A load asks the application's
+    // gate, so it stays under the busy timeout in MauiProgram, or the watchdog would clear the gate.
+    private static readonly TimeSpan LoadTakes = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan RefreshTakes = TimeSpan.FromSeconds(1);
-    private static readonly TimeSpan UploadTakes = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan UploadTakes = TimeSpan.FromSeconds(8);
 
     private readonly IBusyGate _gate;
     private readonly IBusyGate _uploads;
