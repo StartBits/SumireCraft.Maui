@@ -118,22 +118,6 @@ public abstract class InputSideViewTests : SamplePageTests
 
     private protected static bool IsGreen((byte Red, byte Green, byte Blue) c) => c.Green - c.Red > 60 && c.Green - c.Blue > 60;
 
-    // Measures until it is what is wanted, or two seconds have passed: the platform draws a change on
-    // its next frame, not at once.
-    private protected static T Settled<T>(Func<T> measure, Func<T, bool> until)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-        var value = measure();
-
-        while (!until(value) && DateTime.UtcNow < deadline)
-        {
-            Thread.Sleep(100);
-            value = measure();
-        }
-
-        return value;
-    }
-
     private protected By Open()
     {
         if (!IsShowing(Ui.ByAutomationId(FirstEntry)))

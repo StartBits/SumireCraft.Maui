@@ -7,8 +7,8 @@ namespace SumireCraft.Maui.Sample.Pages;
 public sealed class FieldLayoutPageViewModel : INotifyPropertyChanged
 {
     private string? _name;
-    private string? _note;
-    private string? _email;
+    private string? _note = "Leave it at the front desk";
+    private string? _email = "abc.example.com";
     private bool _errorsShown;
 
     public FieldLayoutPageViewModel() => ToggleErrorsCommand = new Command(() => ErrorsShown = !ErrorsShown);

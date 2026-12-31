@@ -136,7 +136,7 @@ emulator has booted, while the sample is still building: the launcher once stopp
 the build, and its "isn't responding" dialog covered every test. On a macOS runner Mac Catalyst
 needs `automationmodetool` alone, not the Accessibility permission (macos-15, and xcode-27 on
 macOS 27.0.1). The runner's screen is one pixel to the point, so a test that reads pixels counts
-how much of a line's colour a column holds (`InputBorderTests.Ink`) rather than how many rows it
+how much of a line's colour a column holds (`Ink.OfLine`) rather than how many rows it
 takes.
 
 The tests drive whichever build is **newest**, looking in `bin/Debug` and `bin/Consumer` and

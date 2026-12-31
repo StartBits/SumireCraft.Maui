@@ -8,10 +8,30 @@
              x:DataType="pages:FieldLayoutPageViewModel"
              Title="SmrFieldLayout">
 
-  <!-- What the tests look for is on a phone's first screen without scrolling: Android leaves
-       whatever is below the screen out of the tree. The wrapped field at the bottom is for reading
-       by hand. -->
-  <ScrollView>
+  <ContentPage.Resources>
+    <!-- An entry that follows the error of the field it is in: the field writes nothing on what it
+         holds, so the entry's own style looks up at the field and takes the colour. An application
+         would put the trigger in its style for every Entry; here it goes under a key, so that it
+         stays off the entry in AbcEntryField, which turns its colours by itself. -->
+    <Style
+      x:Key="FollowsFieldError"
+      TargetType="Entry"
+      BasedOn="{StaticResource Microsoft.Maui.Controls.Entry}">
+      <Style.Triggers>
+        <DataTrigger
+          TargetType="Entry"
+          Binding="{Binding HasError, Source={RelativeSource AncestorType={x:Type smr:SmrFieldLayout}}, x:DataType=smr:SmrFieldLayout}"
+          Value="True">
+          <Setter Property="TextColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </ContentPage.Resources>
+
+  <!-- What the tests look for is on a phone's first screen without scrolling, since Android leaves
+       whatever is below the screen out of the tree; only the wrapped field at the bottom is
+       scrolled to. -->
+  <ScrollView AutomationId="FieldLayoutPageScroll">
     <VerticalStackLayout
       Padding="24"
       Spacing="16">
@@ -23,7 +43,7 @@
         HorizontalTextAlignment="Start" />
 
       <Label
-        Text="A title above the entry and an error below it, laid out by SmrFieldLayout itself. The titles here are indented by a style for the SmrFieldTitle class in SmrStyles.xaml, which reaches every field that keeps that class. Name and Note are required, Note with a mark of its own. Email is a field wrapped in a type of the application's own, which names classes of its own: its bold, indented title comes from a style for AbcEntryFieldTitle instead." />
+        Text="A title above the entry and an error below it, laid out by SmrFieldLayout itself. The titles here are indented by a style for the SmrFieldTitle class in SmrStyles.xaml, which reaches every field that keeps that class. Name and Note are required, Note with a mark of its own. Email is a field wrapped in a type of the application's own, which names classes of its own: its bold, indented title comes from a style for AbcEntryFieldTitle instead. An error turns the text in Name, Note and Email its colour, and Email's line with it." />
 
       <HorizontalStackLayout Spacing="8">
         <Button
@@ -45,6 +65,7 @@
           RequiredMarkDescription="required">
           <Entry
             AutomationId="LayoutNameEntry"
+            Style="{StaticResource FollowsFieldError}"
             Text="{Binding Name}" />
         </smr:SmrFieldLayout>
         <Label
@@ -62,6 +83,7 @@
           RequiredMark=" (required)">
           <Entry
             AutomationId="LayoutNoteEntry"
+            Style="{StaticResource FollowsFieldError}"
             Text="{Binding Note}" />
         </smr:SmrFieldLayout>
         <Label
@@ -85,10 +107,12 @@
 
       <!-- The field wrapped in a type the application owns, Wrapping/AbcEntryField: the page names
            neither SmrFieldLayout nor the entry, and the bold title comes from a style for the class
-           AbcEntryFieldTitle in Wrapping/AbcStyles.xaml. Last on the page, below the markers the
-           tests look for. -->
+           AbcEntryFieldTitle in Wrapping/AbcStyles.xaml, as the colour its error gives the entry
+           comes from one for AbcEntryField. Last on the page, below the markers the tests look
+           for. -->
       <abc:AbcEntryField
         Title="Email"
+        EntryAutomationId="LayoutEmailEntry"
         Text="{Binding Email}"
         ErrorText="{Binding EmailError}"
         IsRequired="True"
