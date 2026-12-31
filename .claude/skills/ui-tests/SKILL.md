@@ -139,6 +139,15 @@ macOS 27.0.1). The runner's screen is one pixel to the point, so a test that rea
 how much of a line's colour a column holds (`InputBorderTests.Ink`) rather than how many rows it
 takes.
 
+When dozens of tests fail at once because nothing can be found, look at the first one's screenshot
+before anything else: the home screen, or the desktop, means the sample stopped, and every test
+after it fails for that alone. Why it stopped is kept when a job fails. On iOS, search
+`artifacts/logs/sample.log` for "Unhandled managed exception", which comes with the file and the
+line. macOS's own report, with the native stack, is under `artifacts/logs/crashes/`, and on Mac
+Catalyst it is all there is: the system's log shows .NET's message as `<private>`. An exception
+thrown in an `async void` event handler stopped the sample on iOS but not on Mac Catalyst (.NET
+MAUI 10.0.20, Xcode 27.2). On Android, read `logcat-crash.txt`.
+
 The tests drive whichever build is **newest**, looking in `bin/Debug` and `bin/Consumer` and
 ignoring `bin/Release`. So building one configuration and then testing is enough, but building two
 and then testing drives the second. `SUMIRE_SAMPLE_WINDOWS`, `SUMIRE_SAMPLE_ANDROID`,

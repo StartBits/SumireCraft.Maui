@@ -257,6 +257,34 @@ jobs:
         env:
           TRX: ios.trx
 
+      # Why the sample stopped, when it did (the ui-tests skill). The simulator's log holds the
+      # .NET exception nothing caught.
+      - name: Save the sample's log
+        if: failure()
+        timeout-minutes: 3
+        run: |
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl spawn booted log show --last 1h --style compact \
+            --predicate 'process == "SumireCraft.Maui.Sample"' > artifacts/logs/sample.log || true
+
+      # macOS's own report of a crash, with the native stack. It is written some time after: 40
+      # seconds here, 27 for Mac Catalyst (runs 52919220574 and 52918066627). So it is waited for,
+      # a minute at most, which a failure that was no crash waits out in full.
+      - name: Save the crash reports
+        if: failure()
+        timeout-minutes: 3
+        run: &save-crash-reports |
+          reports="$HOME/Library/Logs/DiagnosticReports"
+          for _ in $(seq 12); do
+            if ls "$reports"/SumireCraft.Maui.Sample* > /dev/null 2>&1; then
+              mkdir -p artifacts/logs/crashes
+              cp "$reports"/SumireCraft.Maui.Sample* artifacts/logs/crashes/
+              ls artifacts/logs/crashes
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No crash report of the sample."
+
       # Which iOS pack a build loaded, and the Xcode it asked for, is read from the binlog; why a
       # test failed, from its screenshot under TestResults and from Appium's log.
       - name: Upload logs and test results
@@ -332,6 +360,12 @@ jobs:
         run: *check-report
         env:
           TRX: maccatalyst.trx
+
+      # The report alone: the Mac's log holds what .NET says of the exception as <private>.
+      - name: Save the crash reports
+        if: failure()
+        timeout-minutes: 3
+        run: *save-crash-reports
 
       - name: Upload logs and test results
         if: always()
