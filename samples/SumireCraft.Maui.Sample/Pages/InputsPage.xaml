@@ -77,8 +77,8 @@
       </HorizontalStackLayout>
 
       <!-- Beside it, an entry whose text the application moves in through a mapper
-           (Inputs/IndentedEntry): its border keeps that room inside it, and turned off, it has the
-           room back too. Side by side, to stay on a phone's first screen. -->
+           (Inputs/IndentedEntry): its border leaves that room alone, and on Android its text starts as
+           far in with a border as without. Side by side, to stay on a phone's first screen. -->
       <Grid
         ColumnDefinitions="*,*"
         ColumnSpacing="12">
@@ -211,6 +211,47 @@
           Placeholder="Right to left"
           BorderThickness="8,2,2,2"
           BorderColor="Red" />
+      </Grid>
+
+      <!-- Moved in as far as IndentedEntry, each at another time or in another way: once its handler
+           has changed rather than in the mapper (Inputs/LateIndentedEntry), which on Android is after
+           its border is first drawn; with the platform's background taken away
+           (Inputs/BareIndentedEntry); and by the text's start rather than its left, inside a layout
+           laid out right to left (Inputs/StartIndentedEntry). Last on the page: only the Android
+           tests look for them, and drag them into view. -->
+      <inputs:LateIndentedEntry
+        AutomationId="LateIndentedEntry"
+        Placeholder="On an indent, given late"
+        BorderColor="Red">
+        <inputs:LateIndentedEntry.Triggers>
+          <DataTrigger TargetType="inputs:LateIndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
+            <Setter Property="BorderThickness" Value="8" />
+          </DataTrigger>
+        </inputs:LateIndentedEntry.Triggers>
+      </inputs:LateIndentedEntry>
+
+      <inputs:BareIndentedEntry
+        AutomationId="BareIndentedEntry"
+        Placeholder="On an indent, no background"
+        BorderColor="Red">
+        <inputs:BareIndentedEntry.Triggers>
+          <DataTrigger TargetType="inputs:BareIndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
+            <Setter Property="BorderThickness" Value="8" />
+          </DataTrigger>
+        </inputs:BareIndentedEntry.Triggers>
+      </inputs:BareIndentedEntry>
+
+      <Grid FlowDirection="RightToLeft">
+        <inputs:StartIndentedEntry
+          AutomationId="StartIndentedEntry"
+          Placeholder="On an indent at its start"
+          BorderColor="Red">
+          <inputs:StartIndentedEntry.Triggers>
+            <DataTrigger TargetType="inputs:StartIndentedEntry" Binding="{Binding IsToggled, Source={x:Reference BorderSwitch}, x:DataType=Switch}" Value="True">
+              <Setter Property="BorderThickness" Value="8" />
+            </DataTrigger>
+          </inputs:StartIndentedEntry.Triggers>
+        </inputs:StartIndentedEntry>
       </Grid>
 
     </VerticalStackLayout>

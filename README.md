@@ -705,7 +705,7 @@ top left on the other platforms. Everything else is the input it derives from, a
 for every `Entry` -- the Styles.xaml of a new project has one for each of the five -- reaches
 `SmrEntry` too.
 
-Room you make inside an input through its handler's mapper, for an icon say, stays inside the
+Room you make inside an input through its handler's mapper, for an icon say, is kept under a
 border: the padding you give it on Android and Windows, and on iOS and Mac Catalyst the view you put
 at a side of the text field, its `LeftView` or `RightView`, shown when its `LeftViewMode` or
 `RightViewMode` says. Give that view a frame, as `new UIView(new CGRect(0, 0, 24, 16))` does: one
@@ -716,11 +716,13 @@ the view or when it shows, set the view and its mode again together. A view set 
 not taken in at once: until the border changes, the input changes size, or editing begins or ends,
 it sits at the field's edge, under the border.
 
-On Android, give the padding in the mapper, as the handler connects. The library notes the padding
-an input has when it first draws the border. It sets that padding again, with the border's thickness
-added at the left and the right, each time it draws the border anew, as when the input changes size
-or background. When the border is taken away, it sets the padding it noted. Padding you change on
-the native view in the meantime is lost.
+On Android, padding you give the native view, an `EditText`, is kept as you gave it, whether in the
+mapper or at any time after, and whatever border the input has then. Android counts it from the
+input's edge, so the border lies within it, and one thinner than the border runs the text onto the
+border; on Windows, `Padding` counts from inside the border. Each side is taken by itself: at a left
+or a right you leave alone, the library keeps the text off the border by the border's thickness. It
+knows your padding by its differing from what the side had, so one you give that is the same goes on
+following the border.
 
 On iOS and Mac Catalyst the clear button that `ClearButtonVisibility` asks for sits at the side the
 text ends at, where UIKit shows it only while no view of yours is shown there. While it shows, that
@@ -1266,6 +1268,12 @@ What 2.0.0 takes away, and what to write in its place.
     size of what is in it. And when what is marked is hidden with an `IsVisible` of its own, the badge
     hangs from the corner of the room the badge view has, as with nothing inside, rather than from
     where the hidden view would have been. Set `IsVisible` on the `SmrBadgeView` to hide both.
+- **On Android, padding you give an input's native view is left as it is.** 1.x added the border's
+  thickness at the left and the right to padding given in a handler's mapper, and took away padding
+  given later. An `SmrEntry` given 40 pixels at the left in the mapper, under a border 8 pixels thick
+  there, now starts its text 40 in rather than 48: add the thickness yourself, in pixels as the
+  padding is, to keep the text where it was. Padding given in the mapper to an input with a line under
+  its text alone stays as it was.
 - **What needs no .NET MAUI moved to `SumireCraft.Core`, and its namespaces lost their `Maui`.**
   `SumireCraft.Maui.Core` brings that package in, so an application changes no package reference,
   only the names it writes. In C#, replace these in every `using`:

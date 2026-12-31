@@ -15,15 +15,15 @@ namespace SumireCraft.Maui.UITests;
 public abstract class InputBorderTests : SamplePageTests
 {
     private const string PageTitle = "Inputs";
-    private const string PageScroll = "InputsPageScroll";
+    private protected const string PageScroll = "InputsPageScroll";
     private const string ColouredEntry = "ColouredEntry";
     private const string AbcEntry = "AbcEntry";
     private const string ToggledEntry = "ToggledEntry";
     private const string BoxedEntry = "BoxedEntry";
     private const string RightToLeftBoxedEntry = "RightToLeftBoxedEntry";
     private const string PlainEntry = "PlainEntry";
-    private const string IndentedEntry = "IndentedEntry";
-    private const string PlainIndentedEntry = "PlainIndentedEntry";
+    private protected const string IndentedEntry = "IndentedEntry";
+    private protected const string PlainIndentedEntry = "PlainIndentedEntry";
     private const string Editor = "UnderlinedEditor";
 
     // The least room, in points, kept between a border down a side and the text: less than any
@@ -258,25 +258,29 @@ public abstract class InputBorderTests : SamplePageTests
         }
     }
 
-    private int TextStartOf(string input, By scroller) =>
-        TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray));
+    private protected int TextStartOf(string input, By scroller, bool fromTheRight = false) =>
+        TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray), fromTheRight);
 
-    // How many pixels in from the left the text starts, across the middle of an input: past the edge
-    // of the platform's box, if it draws one there, and the light room inside it. Mac Catalyst draws
-    // its grey box a pixel inside the element's frame (macOS 27.2), so light pixels in front of an
-    // edge that begins within EdgeSlack are taken as part of it; an input with no edge there keeps
-    // its text's start from the frame's own.
-    private static int TextStart(Png picture)
+    // How many pixels in from the left, or from the right, the text starts, across the middle of an
+    // input: past the edge of the platform's box or the border, if there is one, and the light room
+    // inside it. Mac Catalyst draws its grey box a pixel inside the element's frame (macOS 27.2), so
+    // light pixels in front of an edge that begins within EdgeSlack are taken as part of it; an input
+    // with no edge there keeps its text's start from the frame's own.
+    private static int TextStart(Png picture, bool fromTheRight = false)
     {
         const int EdgeSlack = 4;
 
-        static bool IsLight((byte Red, byte Green, byte Blue) c) => c.Red > 230 && c.Green > 230 && c.Blue > 230;
+        bool IsLight(int x, int y)
+        {
+            var (red, green, blue) = picture.ColourAt(fromTheRight ? picture.Width - 1 - x : x, y);
+            return red > 230 && green > 230 && blue > 230;
+        }
 
         var start = int.MaxValue;
         for (var y = picture.Height / 3; y < picture.Height * 2 / 3; y++)
         {
             var x = 0;
-            while (x < EdgeSlack && x < picture.Width && IsLight(picture.ColourAt(x, y)))
+            while (x < EdgeSlack && x < picture.Width && IsLight(x, y))
             {
                 x++;
             }
@@ -286,12 +290,12 @@ public abstract class InputBorderTests : SamplePageTests
                 x = 0;
             }
 
-            while (x < picture.Width && !IsLight(picture.ColourAt(x, y)))
+            while (x < picture.Width && !IsLight(x, y))
             {
                 x++;
             }
 
-            while (x < picture.Width && IsLight(picture.ColourAt(x, y)))
+            while (x < picture.Width && IsLight(x, y))
             {
                 x++;
             }
@@ -517,7 +521,7 @@ public abstract class InputBorderTests : SamplePageTests
         Find(ColouredEntry);
     }
 
-    private void SetBordered(bool on) => Set("BorderSwitch", "BorderState", on ? "Bordered" : "Not bordered");
+    private protected void SetBordered(bool on) => Set("BorderSwitch", "BorderState", on ? "Bordered" : "Not bordered");
 
     private void SetBackground(bool on) => Set("BackgroundSwitch", "BackgroundState", on ? "On a background" : "On the page");
 
@@ -563,8 +567,81 @@ public abstract class PickerBorderTests : InputBorderTests
 [Collection(WindowsSampleApp.Collection)]
 public sealed class WindowsInputBorderTests(WindowsSampleApp app) : PickerBorderTests(app);
 
+/// <summary>
+/// The border tests on Android, with the ones on padding the application gives an input. Android
+/// counts an EditText's padding from the input's edge, the border's thickness included, and the
+/// library sets the padding there to keep the text off the border.
+/// </summary>
 [Collection(AndroidSampleApp.Collection)]
-public sealed class AndroidInputBorderTests(AndroidSampleApp app) : PickerBorderTests(app);
+public sealed class AndroidInputBorderTests(AndroidSampleApp app) : PickerBorderTests(app)
+{
+    private const string LateIndentedEntry = "LateIndentedEntry";
+    private const string BareIndentedEntry = "BareIndentedEntry";
+    private const string StartIndentedEntry = "StartIndentedEntry";
+
+    /// <remarks>
+    /// The indented entry was given its padding in the mapper, before its border was first drawn, the
+    /// late one as its handler had changed, after, and the bare one in the mapper with the platform's
+    /// background taken away, which says what the padding was without the application's. Each keeps
+    /// it as it was given, border or none: its text starts where it does in the entry given the same
+    /// padding and no border.
+    /// </remarks>
+    [Theory]
+    [InlineData(IndentedEntry, true)]
+    [InlineData(IndentedEntry, false)]
+    [InlineData(LateIndentedEntry, true)]
+    [InlineData(LateIndentedEntry, false)]
+    [InlineData(BareIndentedEntry, true)]
+    [InlineData(BareIndentedEntry, false)]
+    public void PaddingTheApplicationGave_IsKeptAsItIs(string input, bool bordered)
+    {
+        Open();
+        var scroller = Ui.ByAutomationId(PageScroll);
+
+        try
+        {
+            SetBordered(bordered);
+            var given = TextStartOf(PlainIndentedEntry, scroller);
+            var kept = TextStartOf(input, scroller);
+
+            Assert.True(Math.Abs(kept - given) <= 2, $"{input}'s text starts {kept} pixels in, and with the same padding and no border {given}.");
+        }
+        finally
+        {
+            Ui.ScrollToTop(scroller);
+            SetBordered(true);
+        }
+    }
+
+    /// <remarks>
+    /// The entry was given its padding at its text's start (<c>SetPaddingRelative</c>), before Android
+    /// knew it would lie in a layout laid out right to left: it is kept at the start all the same,
+    /// which is the right there. It is as much as the entry it is compared with was given at the left,
+    /// and the two texts begin with different letters, whose own room differs by a few pixels.
+    /// </remarks>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PaddingGivenAtTheTextsStart_IsKeptThereLaidOutRightToLeft(bool bordered)
+    {
+        Open();
+        var scroller = Ui.ByAutomationId(PageScroll);
+
+        try
+        {
+            SetBordered(bordered);
+            var given = TextStartOf(PlainIndentedEntry, scroller);
+            var kept = TextStartOf(StartIndentedEntry, scroller, fromTheRight: true);
+
+            Assert.True(Math.Abs(kept - given) <= 8, $"The text starts {kept} pixels in from the right, and with the same padding at the left of another entry {given}.");
+        }
+        finally
+        {
+            Ui.ScrollToTop(scroller);
+            SetBordered(true);
+        }
+    }
+}
 
 [Collection(IosSampleApp.Collection)]
 public sealed class IosInputBorderTests(IosSampleApp app) : PickerBorderTests(app);
