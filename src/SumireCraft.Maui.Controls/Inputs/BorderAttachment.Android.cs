@@ -18,9 +18,13 @@ internal sealed partial class BorderAttachment
     // The background drawn here last, to tell it from one .NET MAUI put in since.
     private Drawable? _drawn;
 
-    // The padding the input had before its border was drawn, in pixels: the room the Material
-    // background kept between the input's edge and its text.
-    private (int Left, int Top, int Right, int Bottom)? _padding;
+    // Tells the padding the application gave the input, which is left alone, from the room the
+    // Material background keeps between the input's edge and its text.
+    private InputPadding? _padding;
+
+    // Whether that padding is counted from the text's start and end, as the application gave it with
+    // SetPaddingRelative, rather than from the left and the right.
+    private bool _fromTheStart;
 
     partial void Apply(object platformView, BorderLook look)
     {
@@ -35,9 +39,13 @@ internal sealed partial class BorderAttachment
             _original ??= current;
         }
 
-        // Android draws the sides where it is told, so a border laid out right to left is told so.
+        // Android draws the sides where it is told, so a border laid out right to left is told so. The
+        // left of the one it is given as is the text's start.
+        var given = look;
         look = look.LaidOut(((IVisualElementController)_view).EffectiveFlowDirection);
-        var (left, top, right, bottom) = _padding ??= (edit.PaddingLeft, edit.PaddingTop, edit.PaddingRight, edit.PaddingBottom);
+        _padding ??= new InputPadding(RoomOf(context, current));
+        var sides = edit.IsPaddingRelative ? given.Thickness : look.Thickness;
+        var padding = NextPadding(edit, _padding, Pixels(context, sides.Left), Pixels(context, sides.Right));
         var color = look.Color?.ToPlatform() ?? new Android.Graphics.Color(edit.CurrentTextColor);
         var drawn = new BorderDrawable(FillOf(current), look, color, context.ToPixels(1));
 
@@ -45,12 +53,9 @@ internal sealed partial class BorderAttachment
         // border down a side takes that room by its thickness, and the text moves in by as much. A
         // line under the text, as thin as the Material line, lies where that line did, in room of its
         // own below the text; a thick border at the top or the bottom is left to come nearer the text.
+        // A side the application gave a padding of its own keeps that as it is, border and all.
         edit.Background = drawn;
-        edit.SetPadding(
-            left + Pixels(context, look.Thickness.Left),
-            top,
-            right + Pixels(context, look.Thickness.Right),
-            bottom);
+        SetPadding(edit, padding);
         _drawn = drawn;
     }
 
@@ -72,6 +77,9 @@ internal sealed partial class BorderAttachment
     {
         if (platformView is EditText edit)
         {
+            // Read before the background goes back, which brings the Material background's own padding.
+            Sides? padding = _padding is { } known ? NextPadding(edit, known, 0, 0) : null;
+
             if (ReferenceEquals(edit.Background, _drawn))
             {
                 edit.Background = _original;
@@ -86,19 +94,20 @@ internal sealed partial class BorderAttachment
                 }
             }
 
-            // The Material background brings its own padding back with it, but not the padding the
-            // input had if that was not the Material background's -- one an application set through
-            // a handler, say -- and .NET MAUI keeps the padding as it is when it puts a background
-            // of its own in. So the padding the input had is given back whoever's background it has.
-            if (_padding is { } padding)
+            // The Material background brings its own padding back with it, over one the application
+            // gave the input, and .NET MAUI keeps the padding as it is when it puts a background of
+            // its own in, the border's room included. So the padding is set whoever's background the
+            // input has.
+            if (padding is { } sides)
             {
-                edit.SetPadding(padding.Left, padding.Top, padding.Right, padding.Bottom);
+                SetPadding(edit, sides);
             }
         }
 
         _original = null;
         _drawn = null;
         _padding = null;
+        _fromTheStart = false;
     }
 
     // The application's background, which comes first in the layers .NET MAUI draws an input with
@@ -110,6 +119,57 @@ internal sealed partial class BorderAttachment
         LayerDrawable { NumberOfLayers: > 0 } layers => layers.GetDrawable(0),
         _ => null,
     };
+
+    // The padding to give the input under a border this thick at each side, counted the way the
+    // application counts its own.
+    private Sides NextPadding(EditText edit, InputPadding padding, int borderLeft, int borderRight)
+    {
+        if (edit.IsPaddingRelative != _fromTheStart)
+        {
+            _fromTheStart = edit.IsPaddingRelative;
+            if (edit.LayoutDirection == Android.Views.LayoutDirection.Rtl)
+            {
+                padding.Turn();
+            }
+        }
+
+        var now = _fromTheStart
+            ? new Sides(edit.PaddingStart, edit.PaddingTop, edit.PaddingEnd, edit.PaddingBottom)
+            : new Sides(edit.PaddingLeft, edit.PaddingTop, edit.PaddingRight, edit.PaddingBottom);
+
+        return padding.Next(now, borderLeft, borderRight);
+    }
+
+    // Padding given from the text's start is given back that way, for Android to move across when the
+    // input turns out to lie in a layout laid out right to left, or is turned round later.
+    private void SetPadding(EditText edit, Sides padding)
+    {
+        if (_fromTheStart)
+        {
+            edit.SetPaddingRelative(padding.Left, padding.Top, padding.Right, padding.Bottom);
+        }
+        else
+        {
+            edit.SetPadding(padding.Left, padding.Top, padding.Right, padding.Bottom);
+        }
+    }
+
+    // The room the platform keeps for the text, which is what an input's padding is until someone sets
+    // another. .NET MAUI's background, over the Material line, says the Material line's (.NET MAUI
+    // 10.0.20). A background that keeps none, or none at all where the application took it away, says
+    // nothing, and the input's padding may be the application's already: a new input is asked instead.
+    private static Sides RoomOf(Android.Content.Context context, Drawable? background)
+    {
+        using var room = new Android.Graphics.Rect();
+        if (background?.GetPadding(room) == true)
+        {
+            return new Sides(room.Left, room.Top, room.Right, room.Bottom);
+        }
+
+        using var plain = new AndroidX.AppCompat.Widget.AppCompatEditText(context);
+
+        return new Sides(plain.PaddingLeft, plain.PaddingTop, plain.PaddingRight, plain.PaddingBottom);
+    }
 
     private static int Pixels(Android.Content.Context context, double units) => (int)Math.Round(context.ToPixels(units));
 }

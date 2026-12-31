@@ -24,6 +24,10 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
   on the corner of the room the margin takes, and lets a view with a `MaximumWidthRequest` or a
   `MaximumHeightRequest` alone grow up to it, as .NET MAUI does without a badge. With what it marks
   hidden, the badge hangs from the corner of the room there is, as with nothing inside.
+- On Android, padding an application gives the native view of `SmrEntry` or of the other four inputs
+  is left as it was given, whenever that is, border or none. Padding given in a handler's mapper no
+  longer has the border's thickness added at the left and the right, and padding given later is no
+  longer taken away.
 - What needs no .NET MAUI moved from `SumireCraft.Maui.Core` to `SumireCraft.Core`, so that a
   project without .NET MAUI can use it, and its namespaces lost their `Maui`:
   - `SumireCraft.Badges`: `BadgeCounter`.
