@@ -32,9 +32,10 @@ internal sealed partial class ChooserFieldHandler
 
     partial void ShowFont()
     {
-        // The size .NET MAUI gives an Entry that has none, rather than the larger one it gives a Button.
+        // The size .NET MAUI gives an Entry that has none here, larger than the font manager's own: 17
+        // points against 14, seen on iOS with .NET MAUI 10.0.20.
         var fonts = MauiContext!.Services.GetRequiredService<IFontManager>();
-        PlatformView.ShowFont(fonts.GetFont(((ITextStyle)VirtualView).Font));
+        PlatformView.ShowFont(fonts.GetFont(((ITextStyle)VirtualView).Font, UIFont.LabelFontSize));
     }
 
     partial void ShowText()

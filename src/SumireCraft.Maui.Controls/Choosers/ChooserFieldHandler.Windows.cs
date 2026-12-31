@@ -175,9 +175,8 @@ internal sealed partial class ChooserFieldHandler
     // bare until the pointer is over it (SubtleFillColor...) and for text (TextFillColor...). Written
     // out for each theme, because a resource named here would be looked up in the application's theme,
     // which need not be the one the field is shown in. High contrast is given nothing, which
-    // should leave the button WinUI's own there, in the colours the reader chose: with no dictionary
-    // for it, WinUI falls back on "Default", the dark theme's white. That is how WinUI looks a resource
-    // up; it has not been seen on a screen.
+    // leaves the button WinUI's own there, in the colours the reader chose (seen in Windows 11's
+    // "Desert"): with no dictionary for it, WinUI would fall back on "Default", the dark theme's white.
     private static WinResourceDictionary CreateBareLook() => (WinResourceDictionary)XamlReader.Load(
         """
         <ResourceDictionary
