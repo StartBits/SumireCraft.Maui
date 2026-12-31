@@ -148,7 +148,8 @@ internal sealed partial class BorderAttachment
         _ => null,
     };
 
-    private static void ReadThemeAgain(FrameworkElement element)
+    // SmrChooserField's handler has its button do the same.
+    internal static void ReadThemeAgain(FrameworkElement element)
     {
         if (!element.IsLoaded)
         {

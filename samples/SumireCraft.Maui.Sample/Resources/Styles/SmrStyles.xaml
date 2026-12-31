@@ -7,7 +7,30 @@
 -->
 <ResourceDictionary
   xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+  xmlns:smr="https://sumirecraft.startbits.com">
+
+  <!-- What Styles.xaml gives every Entry, for a chooser field to look the same beside one: no style
+       for an Entry or a Button reaches it. AbcCityField takes it too. -->
+  <Style TargetType="smr:SmrChooserField" ApplyToDerivedTypes="True">
+    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}" />
+    <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray500}}" />
+    <Setter Property="FontFamily" Value="OpenSansRegular" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="MinimumHeightRequest" Value="44" />
+    <Setter Property="VisualStateManager.VisualStateGroups">
+      <VisualStateGroupList>
+        <VisualStateGroup x:Name="CommonStates">
+          <VisualState x:Name="Normal" />
+          <VisualState x:Name="Disabled">
+            <VisualState.Setters>
+              <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateGroupList>
+    </Setter>
+  </Style>
 
   <!-- The title of every field that keeps the class SmrFieldTitle, restyled once for the whole
        application without writing a template: a little larger than an entry's text and a little

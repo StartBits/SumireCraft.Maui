@@ -16,6 +16,7 @@ Documentation and API reference: [sumirecraft.startbits.com](https://sumirecraft
 | | [SmrFieldLayout](#smrfieldlayout) -- a title above an input or beside it, and its error below | Every form repeats a title label, the input and an error label by hand, and their spacing drifts from page to page. This holds the error's line so nothing below jumps, and is restyled from App.xaml. |
 | | [SmrDateTimeInput](#smrdatetimeinput) -- a date and a time that can each stay empty | One `DateTime` bound to a `DatePicker` and a `TimePicker` loses a part each time the other writes, and cannot say that only the date was entered. `DateTimeInput` holds the two apart, and each picker takes its own. |
 | | [SmrEntry and the other inputs](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker) -- an input whose box you draw | An `Entry` is a rounded box on iOS, a box with an accent on Windows and a line on Android. `BorderThickness`, `CornerRadius` and `BorderColor` draw it, and the four other inputs, alike on every platform: a line under the text, or a border all round. |
+| | [SmrChooserField](#smrchooserfield) -- a field pressed to choose a value, on a screen of your own | A `Picker` opens the platform's own list. For a page with a search box, or a popup, you are left with a `Button` that does not look like an input, or a label a screen reader and the keyboard pass by. |
 | **Input** | [SmrTapBehavior](#smrtapbehavior) -- a different command for one tap, a double tap, or five | A single-tap recognizer fires on the way to a double tap. This reads the whole burst once, is safe in a `Style`, and its bindings resolve. |
 | **Reliability** | [Exception reporting](#exceptions) -- one place to send every exception you catch | .NET MAUI catches nothing on an application's behalf. Log it, show it, or forward it to your crash reporter, from one place. |
 | | [Safety net](#the-safety-net) (opt-in) -- reports what nothing caught, as far as .NET hears of it | A throw on a background task can take the process down without a trace. |
@@ -84,7 +85,8 @@ public static MauiApp CreateMauiApp()
 }
 ```
 
-`UseSumireCraft()` calls `UseSumireCraftCore()` internally, so there is no need to call both.
+`UseSumireCraft()` calls `UseSumireCraftCore()` internally, so there is no need to call both. It also
+registers what draws an [SmrChooserField](#smrchooserfield), which .NET MAUI cannot show without it.
 If you reference only `SumireCraft.Maui.Core`, use `UseSumireCraftCore()`.
 
 ```csharp
@@ -781,6 +783,65 @@ that box away, so this is one of the few places the library reaches the platform
 border takes the place of the Material line under the text, on iOS and Mac Catalyst a text field's
 box is taken away and a layer drawn over it, and on Windows the control's own border is set, in
 every state the control has.
+
+### SmrChooserField
+
+A field that shows a value and is pressed to choose another. What opens is yours: a page, a popup, a
+picker from another library. Where the platform's own list will do, use a `Picker` or an `SmrPicker`.
+
+```xml
+<smr:SmrChooserField Text="{Binding City}"
+                     Placeholder="Choose a city"
+                     BorderThickness="0,0,0,1"
+                     Command="{Binding ChooseCityCommand}" />
+```
+
+It needs `UseSumireCraft()` in `MauiProgram.cs` ([Usage](#usage)): without that call .NET MAUI throws
+as the page opens.
+
+| Property | Default | What it does |
+| --- | --- | --- |
+| `Text` | `null` | What stands for the value chosen. The field only shows it, and never changes it. |
+| `Placeholder` | `null` | Shown while there is no `Text`, and read by a screen reader then. |
+| `Command`, `CommandParameter` | `null` | Runs when the field is pressed. While it cannot run, the field is disabled, as a `Button` is. |
+| `BorderThickness`, `CornerRadius`, `BorderColor` | `null` | The border, given as an [`SmrEntry`](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker)'s is. `null` for the first two is no border. |
+| `Padding` | `null` | The room between the border and the text. `null` keeps the text in line with that of an `SmrEntry` with the same border. |
+| `TextColor`, `PlaceholderColor` | `null` | `null` is the platform's own colour. |
+| `FontFamily`, `FontSize`, `FontAttributes`, `FontAutoScalingEnabled` | as an `Entry`'s | The font. |
+
+- **It has no border until you give it one.** An `SmrEntry` with none given is drawn in the
+  platform's own box; there is no such box for a field like this, so give both a border where they
+  stand side by side. A background colour fills the border's shape.
+- **It holds no list.** A value that is no longer in your list is shown like any other.
+- **It is one line high.** Longer text ends in an ellipsis.
+- **It is a button to a screen reader and to the keyboard**, `Command` or none.
+- **A press shows in the platform's own way**, faintly over the field. On Windows it does not show
+  over a background you gave.
+- **Your styles for `Entry` and `Button` do not reach it**, since it derives from neither. Write one
+  for `SmrChooserField`, the font included.
+
+A field that always opens the same screen can be a type of your own, which overrides `OnClicked`:
+
+```csharp
+public class AbcCityField : SmrChooserField
+{
+    protected override async void OnClicked()
+    {
+        try
+        {
+            await Navigation.PushAsync(new CitiesPage(city => Text = city));
+        }
+        catch (Exception exception)
+        {
+            SumireCraftExceptions.Report(exception, ExceptionOrigin.Command, nameof(AbcCityField));
+        }
+    }
+}
+```
+
+Nothing awaits an `async void` method, so an exception that leaves it can stop the application; the
+`catch` sends it to your [exception handlers](#exceptions) instead. `Command` runs in
+`base.OnClicked()`, so a field that does not call it leaves `Command` alone.
 
 ### Wrapping a widget in a type of your own
 

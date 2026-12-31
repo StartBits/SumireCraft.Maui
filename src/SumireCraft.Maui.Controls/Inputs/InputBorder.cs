@@ -6,6 +6,8 @@ namespace SumireCraft.Maui.Controls;
 // The border of the library's five inputs, worked out and drawn the same way for each. Each input
 // declares its own three bindable properties, made here, because XAML looks for what converts a
 // value written as text on the type that declares the property: one declared here would have none.
+// SmrChooserField's three are made here too, but its handler draws them: it says so by passing
+// drawnHere as false.
 internal static class InputBorder
 {
     // The inputs whose box is the library's now, each with what draws it. Held weakly, so that an
@@ -16,14 +18,14 @@ internal static class InputBorder
     private const DynamicallyAccessedMemberTypes Declared =
         DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicProperties;
 
-    public static BindableProperty CreateBorderThicknessProperty([DynamicallyAccessedMembers(Declared)] Type declaringType) => BindableProperty.Create(
-        nameof(IBorderedInput.BorderThickness), typeof(Thickness?), declaringType, null, validateValue: IsThickness, propertyChanged: OnShapeChanged);
+    public static BindableProperty CreateBorderThicknessProperty([DynamicallyAccessedMembers(Declared)] Type declaringType, bool drawnHere = true) => BindableProperty.Create(
+        nameof(IBorderedInput.BorderThickness), typeof(Thickness?), declaringType, null, validateValue: IsThickness, propertyChanged: drawnHere ? OnShapeChanged : null);
 
-    public static BindableProperty CreateCornerRadiusProperty([DynamicallyAccessedMembers(Declared)] Type declaringType) => BindableProperty.Create(
-        nameof(IBorderedInput.CornerRadius), typeof(CornerRadius?), declaringType, null, validateValue: IsCornerRadius, propertyChanged: OnShapeChanged);
+    public static BindableProperty CreateCornerRadiusProperty([DynamicallyAccessedMembers(Declared)] Type declaringType, bool drawnHere = true) => BindableProperty.Create(
+        nameof(IBorderedInput.CornerRadius), typeof(CornerRadius?), declaringType, null, validateValue: IsCornerRadius, propertyChanged: drawnHere ? OnShapeChanged : null);
 
-    public static BindableProperty CreateBorderColorProperty([DynamicallyAccessedMembers(Declared)] Type declaringType) => BindableProperty.Create(
-        nameof(IBorderedInput.BorderColor), typeof(Color), declaringType, null, propertyChanged: OnColorChanged);
+    public static BindableProperty CreateBorderColorProperty([DynamicallyAccessedMembers(Declared)] Type declaringType, bool drawnHere = true) => BindableProperty.Create(
+        nameof(IBorderedInput.BorderColor), typeof(Color), declaringType, null, propertyChanged: drawnHere ? OnColorChanged : null);
 
     // The border the input is drawn with now, or null while it has the platform's box: a thickness
     // with no radius has square corners, and a radius with no thickness is one all round.
@@ -46,7 +48,7 @@ internal static class InputBorder
         Attachments.TryGetValue(view, out var attachment) ? attachment.Look : null;
 
     // No side thinner than nothing, and every one a number.
-    private static bool IsThickness(BindableObject bindable, object? value) =>
+    internal static bool IsThickness(BindableObject bindable, object? value) =>
         value is not Thickness t || (IsLength(t.Left) && IsLength(t.Top) && IsLength(t.Right) && IsLength(t.Bottom));
 
     private static bool IsCornerRadius(BindableObject bindable, object? value) =>

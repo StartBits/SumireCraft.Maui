@@ -63,10 +63,10 @@ public class InputPaddingTests
     public void PaddingGivenAtEverySide_IsKeptAtEverySide()
     {
         var padding = new InputPadding(Platform);
-        var now = padding.Next(Platform, 8, 8);
+        padding.Next(Platform, 8, 8);
         var given = new Sides(1, 2, 3, 4);
 
-        now = padding.Next(given, 8, 8);
+        var now = padding.Next(given, 8, 8);
         Assert.Equal(given, now);
 
         Assert.Equal(given, padding.Next(now, 0, 0));

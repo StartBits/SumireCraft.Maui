@@ -134,6 +134,12 @@ internal abstract class SampleUi(AppiumDriver driver)
     public abstract By ByText(string text);
 
     /// <summary>
+    /// Finds a button by the text it displays, which is what a screen reader reads for it: something
+    /// that shows the text and is no button to the platform is not found.
+    /// </summary>
+    public abstract By ByButtonText(string text);
+
+    /// <summary>
     /// Finds a view by what a screen reader is given to read for it, its
     /// <c>SemanticProperties.Description</c>.
     /// </summary>
@@ -246,6 +252,8 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
     // text box holds its contents as a value rather than a name, so nothing has to be excluded.
     public override By ByText(string text) => By.XPath($"//*[@Name='{text}']");
 
+    public override By ByButtonText(string text) => By.XPath($"//Button[@Name='{text}']");
+
     // The tree holds what is off screen as well, but with nowhere for it: a zero size and a
     // position that means nothing. So the wheel is turned over the scroll view until the target
     // has a size and sits in the upper two thirds of the scroll view, or will scroll no further.
@@ -311,6 +319,8 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
     // typed would match the box it was typed into as well.
     public override By ByText(string text) =>
         By.XPath($"//*[@text='{text}' and not(self::android.widget.EditText)]");
+
+    public override By ByButtonText(string text) => By.XPath($"//android.widget.Button[@text='{text}']");
 
     // A description is the view's content description, which TalkBack reads instead of its text.
     public override By ByDescription(string description) => By.XPath($"//*[@content-desc='{description}']");
@@ -392,6 +402,8 @@ internal abstract class AppleUi(AppiumDriver driver) : SampleUi(driver)
         By.XPath(
             $"//*[@label='{text}' and not(self::XCUIElementTypeTextField) " +
             "and not(ancestor-or-self::XCUIElementTypeKeyboard)]");
+
+    public override By ByButtonText(string text) => By.XPath($"//XCUIElementTypeButton[@label='{text}']");
 }
 
 internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)

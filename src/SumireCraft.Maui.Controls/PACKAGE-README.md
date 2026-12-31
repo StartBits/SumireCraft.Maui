@@ -13,6 +13,8 @@ Fills the gaps .NET MAUI leaves to every application -- without taking a decisio
 - **SmrEntry**, **SmrEditor**, **SmrPicker**, **SmrDatePicker** and **SmrTimePicker** -- .NET
   MAUI's inputs with a box you draw, alike on every platform: a line under the text, or a border all
   round with rounded corners, in the text's colour unless given one.
+- **SmrChooserField** -- a field that shows a value and is pressed to choose another, on a page or a
+  popup of your own. It takes the same border, and is a button to a screen reader and the keyboard.
 - **SmrDateTimeInput** -- binds a date picker and a time picker to one `DateTimeInput`: a value whose
   date and time are entered separately and can each stay empty. `SmrDatePicker` and `SmrTimePicker`
   take it in a property of their own; a picker from another library is told once in a style which
