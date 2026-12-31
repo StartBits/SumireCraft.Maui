@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.Maui.Handlers;
 using SumireCraft.Exceptions;
 using SumireCraft.Gates;
 using SumireCraft.Maui.Controls;
@@ -247,6 +248,57 @@ public class AppBuilderExtensionsTests
         Assert.NotNull(provider.GetRequiredService<IExceptionSink>());
     }
 
+    // A widget drawn by a handler of its own does not work until that handler is registered. An
+    // application's own type derived from one is found by its base.
+
+    [Theory]
+    [InlineData(typeof(SmrChooserField))]
+    [InlineData(typeof(AbcChooserField))]
+    public void UseSumireCraft_RegistersTheHandlerOfAWidgetThatHasOne(Type widget)
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.UseSumireCraft();
+
+        Assert.Equal(typeof(ChooserFieldHandler), HandlerOf(builder, widget));
+    }
+
+    [Fact]
+    public void UseSumireCraft_LeavesAHandlerTheApplicationRegisteredInPlace()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.ConfigureMauiHandlers(static handlers => handlers.AddHandler<SmrChooserField, LabelHandler>());
+        builder.UseSumireCraft();
+
+        Assert.Equal(typeof(LabelHandler), HandlerOf(builder, typeof(SmrChooserField)));
+    }
+
+    // What the README says of an application that leaves the call out: this is what .NET MAUI asks as a
+    // page is shown.
+    [Fact]
+    public void WithoutUseSumireCraft_AWidgetThatHasAHandlerThrows()
+    {
+        var builder = MauiApp.CreateBuilder();
+        using var provider = builder.Services.BuildServiceProvider();
+        var handlers = provider.GetRequiredService<IMauiHandlersFactory>();
+
+        // The exception's own type is internal to .NET MAUI.
+        var exception = Assert.ThrowsAny<Exception>(() => handlers.GetHandler<SmrChooserField>());
+
+        Assert.Contains(nameof(SmrChooserField), exception.Message, StringComparison.Ordinal);
+    }
+
+    // Whichever of the two is called first: a shared extension of the application's may have called
+    // UseSumireCraftCore() already.
+    [Fact]
+    public void UseSumireCraft_AfterUseSumireCraftCore_StillRegistersTheHandlers()
+    {
+        var builder = MauiApp.CreateBuilder(useDefaults: false);
+        builder.UseSumireCraftCore();
+        builder.UseSumireCraft();
+
+        Assert.Equal(typeof(ChooserFieldHandler), HandlerOf(builder, typeof(SmrChooserField)));
+    }
+
     // A second call is easy to make without meaning to: an application calls UseSumireCraft() while
     // a shared extension of its own calls UseSumireCraftCore(). Registering twice would put two
     // nets on the process-wide events and two watchdogs on the gate, and every failure would be
@@ -343,6 +395,15 @@ public class AppBuilderExtensionsTests
         options.InstallSafetyNet = true;
         options.BusyTimeout = TimeSpan.FromSeconds(8);
     }
+
+    private static Type? HandlerOf(MauiAppBuilder builder, Type widget)
+    {
+        using var provider = builder.Services.BuildServiceProvider();
+
+        return provider.GetRequiredService<IMauiHandlersFactory>().GetHandlerType(widget);
+    }
+
+    private sealed class AbcChooserField : SmrChooserField;
 
     private sealed class RecordingHandler : IExceptionHandler
     {

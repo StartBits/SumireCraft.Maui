@@ -40,6 +40,10 @@
     <smr:SmrTimePicker
       BorderThickness="0,0,0,1" />
 
+    <smr:SmrChooserField
+      Text="Chooser field"
+      BorderThickness="0,0,0,1" />
+
   </VerticalStackLayout>
 
 </ContentPage>

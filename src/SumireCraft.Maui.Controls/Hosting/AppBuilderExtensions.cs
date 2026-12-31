@@ -25,10 +25,10 @@ public static class AppBuilderExtensions
     /// could only be dropped.
     /// </para>
     /// <para>
-    /// No control in this package needs registering yet, so for now this method does no more than
-    /// <c>UseSumireCraftCore()</c>. Call it all the same: a control built on a platform handler
-    /// registers that handler here, so an application that calls this method keeps working as
-    /// controls of that kind are added.
+    /// A control built on a platform handler does not work until that handler is registered, which is
+    /// done here: <see cref="SmrChooserField"/> is one. The others need no registering, but an
+    /// application that calls this method keeps working as controls of that kind are added. A handler
+    /// the application registered for such a control before this call is left in place.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -45,6 +45,7 @@ public static class AppBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.UseSumireCraftCore(configure);
+        builder.ConfigureMauiHandlers(static handlers => handlers.TryAddHandler<SmrChooserField, ChooserFieldHandler>());
 
         return builder;
     }

@@ -184,8 +184,8 @@ public abstract class InputBorderTests : SamplePageTests
         try
         {
             SetBordered(false);
-            var toggled = TextStart(Png.Read(Find(ToggledEntry).GetScreenshot().AsByteArray));
-            var plain = TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(PlainEntry), scroller).GetScreenshot().AsByteArray));
+            var toggled = Ink.TextStart(Png.Read(Find(ToggledEntry).GetScreenshot().AsByteArray));
+            var plain = Ink.TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(PlainEntry), scroller).GetScreenshot().AsByteArray));
 
             Assert.True(Math.Abs(toggled - plain) <= 2, $"With its border taken away, the entry's text starts {toggled} pixels in, and the plain entry's {plain}.");
         }
@@ -259,52 +259,7 @@ public abstract class InputBorderTests : SamplePageTests
     }
 
     private protected int TextStartOf(string input, By scroller, bool fromTheRight = false) =>
-        TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray), fromTheRight);
-
-    // How many pixels in from the left, or from the right, the text starts, across the middle of an
-    // input: past the edge of the platform's box or the border, if there is one, and the light room
-    // inside it. Mac Catalyst draws its grey box a pixel inside the element's frame (macOS 27.2), so
-    // light pixels in front of an edge that begins within EdgeSlack are taken as part of it; an input
-    // with no edge there keeps its text's start from the frame's own.
-    private static int TextStart(Png picture, bool fromTheRight = false)
-    {
-        const int EdgeSlack = 4;
-
-        bool IsLight(int x, int y)
-        {
-            var (red, green, blue) = picture.ColourAt(fromTheRight ? picture.Width - 1 - x : x, y);
-            return red > 230 && green > 230 && blue > 230;
-        }
-
-        var start = int.MaxValue;
-        for (var y = picture.Height / 3; y < picture.Height * 2 / 3; y++)
-        {
-            var x = 0;
-            while (x < EdgeSlack && x < picture.Width && IsLight(x, y))
-            {
-                x++;
-            }
-
-            if (x == EdgeSlack || x == picture.Width)
-            {
-                x = 0;
-            }
-
-            while (x < picture.Width && !IsLight(x, y))
-            {
-                x++;
-            }
-
-            while (x < picture.Width && IsLight(x, y))
-            {
-                x++;
-            }
-
-            start = Math.Min(start, x);
-        }
-
-        return start;
-    }
+        Ink.TextStart(Png.Read(Ui.BringIntoView(Ui.ByAutomationId(input), scroller).GetScreenshot().AsByteArray), fromTheRight);
 
     /// <remarks>
     /// The entry's border is magenta all round, with corners rounded by more than its thickness: its

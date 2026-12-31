@@ -198,10 +198,10 @@ Consumers should never need to call both. If they do, only the first call on a b
 nothing is registered twice. A later call that passes options throws, the way a `BusyTimeout` of
 zero does: those options could only be dropped, and no logger exists yet at that point to say so.
 
-`UseSumireCraft()` registers nothing of its own yet, and it stays anyway. A widget built on a
-platform handler does not work until that handler is registered, and the registration belongs
-here. Had applications been told to call `UseSumireCraftCore()` alone, the first such widget would
-need a call they never made, and they would find out only at run time.
+`UseSumireCraft()` registers the handler of `SmrChooserField`, the first widget here built on one. A
+widget built on a platform handler does not work until that handler is registered, and the
+registration belongs here: an application told to call `UseSumireCraftCore()` alone would find out
+only at run time.
 
 Widgets built on handlers go in `Controls` with the rest. An application picks a widget for what it
 does, not for how it is built, and a second package would need a second entry point. A widget gets
@@ -229,7 +229,7 @@ assets/                             the pictures in README.md, taken on Android 
 build/                              version numbers, pack settings, dependency bounds and platform routing rules
 src/Directory.Build.props|targets   settings for the published libraries only (IsAotCompatible, trim analyzer)
 src/SumireCraft.Maui.Core/          Exceptions/ , Extensions/ , Gates/ , Hosting/ , Lifetime/
-src/SumireCraft.Maui.Controls/      <Widget>/ (Badges/ , DateTimes/ , Fields/ , Inputs/ , Taps/) , Hosting/
+src/SumireCraft.Maui.Controls/      <Widget>/ (Badges/ , Choosers/ , DateTimes/ , Fields/ , Inputs/ , Taps/) , Hosting/
 src/SumireCraft.Core/               Badges/ , DateTimes/ , Exceptions/ , Gates/ , Lifetime/ , Taps/
 samples/Directory.Build.props       settings for applications only (Mac Catalyst runtime identifiers and minimum)
 samples/SumireCraft.Maui.Sample/    the application the UI tests drive, and examples (not packed)

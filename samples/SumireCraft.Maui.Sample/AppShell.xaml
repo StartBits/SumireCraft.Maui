@@ -54,6 +54,12 @@
     ContentTemplate="{DataTemplate pages:InputsPage}" />
 
   <ShellContent
+    AutomationId="ChooserFieldMenuItem"
+    Title="SmrChooserField"
+    Route="chooserfield"
+    ContentTemplate="{DataTemplate pages:ChooserFieldPage}" />
+
+  <ShellContent
     AutomationId="GateMenuItem"
     Title="BusyGate"
     Route="gate"

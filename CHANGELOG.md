@@ -12,6 +12,13 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 
 ## [2.0.0]
 
+### Added
+
+- `SmrChooserField`: a field that shows a value, or a placeholder while there is none, and is pressed
+  to choose another on a screen of the application's own. It has the border of `SmrEntry`, and is a
+  button to a screen reader and to the keyboard. It needs `UseSumireCraft()`, which registers what
+  draws it.
+
 ### Changed
 
 - The XAML namespace of `SumireCraft.Maui.Controls` is `https://sumirecraft.startbits.com`, the

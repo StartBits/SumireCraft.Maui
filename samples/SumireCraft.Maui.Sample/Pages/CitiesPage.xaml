@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SumireCraft.Maui.Sample.Pages.CitiesPage"
+             Title="Cities">
+
+  <VerticalStackLayout
+    Padding="24"
+    Spacing="16">
+
+    <Button
+      AutomationId="ChooseKyoto"
+      Text="Kyoto"
+      Clicked="OnCityClicked" />
+
+    <Button
+      AutomationId="ChooseSapporo"
+      Text="Sapporo"
+      Clicked="OnCityClicked" />
+
+    <!-- The field takes whatever it is given: empty shows its placeholder again. -->
+    <Button
+      AutomationId="ChooseNone"
+      Text="None of them"
+      Clicked="OnNoneClicked" />
+
+  </VerticalStackLayout>
+
+</ContentPage>

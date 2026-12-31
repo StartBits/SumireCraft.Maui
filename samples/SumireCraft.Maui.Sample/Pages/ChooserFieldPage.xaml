@@ -1,0 +1,140 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://sumirecraft.startbits.com"
+             xmlns:abc="clr-namespace:SumireCraft.Maui.Sample.Wrapping"
+             x:Class="SumireCraft.Maui.Sample.Pages.ChooserFieldPage"
+             Title="SmrChooserField">
+
+  <ScrollView AutomationId="ChooserFieldPageScroll">
+    <VerticalStackLayout
+      Padding="24"
+      Spacing="12">
+
+      <Label
+        AutomationId="ChooserFieldPageTitle"
+        Text="SmrChooserField"
+        Style="{StaticResource Headline}"
+        HorizontalTextAlignment="Start" />
+
+      <Label
+        Text="A field that shows a value and is pressed to choose another. What opens is the application's own: here, a page of cities." />
+
+      <!-- The page's code gives the first its command, which opens the page of cities; the second is a
+           type of the application's own that opens it by itself (Wrapping/AbcCityField). -->
+      <smr:SmrChooserField
+        x:Name="CityField"
+        AutomationId="CityField"
+        Placeholder="Choose a city"
+        BorderThickness="0,0,0,1"
+        BorderColor="Purple" />
+
+      <abc:AbcCityField
+        AutomationId="AbcCityField"
+        Placeholder="Choose another city"
+        BorderThickness="0,0,0,1" />
+
+      <!-- A command that cannot run disables its field, as it does a Button. -->
+      <HorizontalStackLayout Spacing="8">
+        <Switch
+          x:Name="AllowSwitch"
+          AutomationId="AllowSwitch"
+          IsToggled="True"
+          Toggled="OnAllowToggled" />
+        <Label
+          x:Name="PressCountLabel"
+          AutomationId="PressCount"
+          Text="Pressed 0 times"
+          VerticalTextAlignment="Center" />
+      </HorizontalStackLayout>
+
+      <!-- What the field is in hears taps of its own, and none of the field's. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <Grid.GestureRecognizers>
+          <TapGestureRecognizer Tapped="OnTappedRoundTheField" />
+        </Grid.GestureRecognizers>
+        <smr:SmrChooserField
+          x:Name="CountingField"
+          AutomationId="CountingField"
+          Text="Press to count" />
+        <Label
+          x:Name="TapCountLabel"
+          Grid.Column="1"
+          AutomationId="TapCount"
+          Text="Tapped 0 times"
+          VerticalTextAlignment="Center" />
+      </Grid>
+
+      <!-- Each beside an entry with the same border and the same text, which starts in the same place
+           in both: under a line, and in a box. The first two are given no font, by styles here that say
+           nothing in place of the application's, and have .NET MAUI's own. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <Grid.Resources>
+          <Style TargetType="Entry" />
+          <Style TargetType="smr:SmrChooserField" />
+        </Grid.Resources>
+        <smr:SmrEntry
+          AutomationId="LinedEntry"
+          Text="Osaka"
+          BorderThickness="0,0,0,1"
+          BorderColor="Red" />
+        <smr:SmrChooserField
+          Grid.Column="1"
+          AutomationId="LinedField"
+          Text="Osaka"
+          BorderThickness="0,0,0,1"
+          BorderColor="Red" />
+      </Grid>
+
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <smr:SmrEntry
+          AutomationId="BoxedEntry"
+          Text="Osaka"
+          BorderThickness="2"
+          CornerRadius="8"
+          BorderColor="Red" />
+        <smr:SmrChooserField
+          Grid.Column="1"
+          AutomationId="BoxedField"
+          Text="Osaka"
+          BorderThickness="2"
+          CornerRadius="8"
+          BorderColor="Red" />
+      </Grid>
+
+      <!-- On a background of its own, which fills the border's shape, and laid out right to left: the
+           thickness and the padding given for the left are at the right, where the text starts. -->
+      <smr:SmrChooserField
+        AutomationId="RightToLeftField"
+        FlowDirection="RightToLeft"
+        Text="Osaka"
+        TextColor="Black"
+        BorderThickness="8,2,2,2"
+        CornerRadius="8"
+        BorderColor="Magenta"
+        BackgroundColor="#F3EDF7"
+        Padding="32,10,8,10" />
+
+      <!-- One line, however long its text. -->
+      <smr:SmrChooserField
+        AutomationId="LongField"
+        Text="Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch, a village in Wales with a railway station"
+        BorderThickness="2"
+        CornerRadius="8"
+        BorderColor="Red" />
+
+      <!-- Nothing given but its text: no border and no background. -->
+      <smr:SmrChooserField
+        AutomationId="PlainField"
+        Text="Nothing round this" />
+
+    </VerticalStackLayout>
+  </ScrollView>
+
+</ContentPage>
