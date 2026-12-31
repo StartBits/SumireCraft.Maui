@@ -17,6 +17,14 @@ public abstract class FieldLayoutTests : SamplePageTests
     private const string BelowReserved = "LayoutBelowReserved";
     private const string BelowClosed = "LayoutBelowClosed";
     private const string ErrorsState = "LayoutErrorsState";
+    private const string WrappedEntry = "LayoutEmailEntry";
+    private const string PageScroll = "FieldLayoutPageScroll";
+
+    // The least red a line of text drawn in it must hold, in pixels of the colour, and as much of a
+    // line as a line one point thick must hold (InputBorderTests has where that is from). Text and a
+    // line in another colour hold none at all.
+    private const double SomeText = 20;
+    private const double SomeLine = 0.3;
 
     private protected FieldLayoutTests(SampleAppFixture app)
         : base(app)
@@ -110,6 +118,56 @@ public abstract class FieldLayoutTests : SamplePageTests
             IsShowing(Ui.ByDescription(NameTitleDescription)),
             $"No title was described as \"{NameTitleDescription}\".");
     }
+
+    /// <remarks>
+    /// The Note field holds a plain entry, and a style of the page's gives that entry a trigger on the
+    /// field's <c>HasError</c>: the field itself writes nothing on what it holds.
+    /// </remarks>
+    [Fact]
+    public void AnEntryStyledToFollowItsFieldsError_TakesTheErrorsColourAndGivesItBack()
+    {
+        Open();
+        SetErrors(shown: false);
+        Assert.Equal(0, RedText(NoteEntry, until: ink => ink == 0));
+
+        SetErrors(shown: true);
+        var shown = RedText(NoteEntry, until: ink => ink >= SomeText);
+        Assert.True(shown >= SomeText, $"With an error, the entry's text holds {shown:0.0} pixels of the error's colour.");
+
+        SetErrors(shown: false);
+        Assert.Equal(0, RedText(NoteEntry, until: ink => ink == 0));
+    }
+
+    /// <remarks>
+    /// The Email field is the application's own type with its entry inside, which stands on a violet
+    /// line. The field turns the entry's text and its line the colour a style gives the field, and
+    /// both go back to the entry's own.
+    /// </remarks>
+    [Fact]
+    public void AFieldWrappedWithItsEntry_TurnsTheTextAndTheLineTheErrorsColourAndBack()
+    {
+        Open();
+        SetErrors(shown: false);
+        Assert.Equal(0, RedText(WrappedEntry, until: ink => ink == 0));
+        Assert.True(VioletLine() >= SomeLine, "The entry has no violet line before the error.");
+
+        SetErrors(shown: true);
+        var text = RedText(WrappedEntry, until: ink => ink >= SomeText);
+        var line = OnScreen(WrappedEntry, PageScroll, entry => Settled(() => Ink.OfLine(entry, 179, 38, 30), until: ink => ink >= SomeLine));
+        Assert.True(text >= SomeText, $"With an error, the entry's text holds {text:0.0} pixels of the error's colour.");
+        Assert.True(line >= SomeLine, $"With an error, the entry's line holds {line:0.00} of a line of the error's colour.");
+
+        SetErrors(shown: false);
+        Assert.Equal(0, RedText(WrappedEntry, until: ink => ink == 0));
+        Assert.True(VioletLine() >= SomeLine, "The entry's violet line did not come back.");
+    }
+
+    // How much of the error's red, #B3261E, an entry's text holds.
+    private double RedText(string input, Func<double, bool> until) =>
+        OnScreen(input, PageScroll, entry => Settled(() => Ink.OfText(entry, 179, 38, 30), until));
+
+    private double VioletLine() =>
+        OnScreen(WrappedEntry, PageScroll, entry => Settled(() => Ink.OfLine(entry, 132, 103, 224), until: ink => ink >= SomeLine));
 
     // How far below a field's entry the marker under that field sits.
     private int Below(string entry, string marker) => Find(marker).Location.Y - Find(entry).Location.Y;

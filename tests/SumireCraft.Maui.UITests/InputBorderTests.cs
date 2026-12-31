@@ -31,9 +31,9 @@ public abstract class InputBorderTests : SamplePageTests
     // least, 3.8 points to the edge of the text's room, which a letter's own edge reads as 2.7.
     private const double LeastGap = 2;
 
-    // As much of a line as a line one point thick must hold, measured by Ink. The least seen is 0.5,
-    // an orange line on a GitHub-hosted Mac's screen of one pixel to the point, where Mac Catalyst's
-    // point is 0.77 pixels; where no line is drawn, nothing at all is.
+    // As much of a line as a line one point thick must hold, measured by Ink.OfLine. The least seen
+    // is 0.5, an orange line on a GitHub-hosted Mac's screen of one pixel to the point, where Mac
+    // Catalyst's point is 0.77 pixels; where no line is drawn, nothing at all is.
     private const double SomeLine = 0.3;
 
     private protected InputBorderTests(SampleAppFixture app)
@@ -63,7 +63,7 @@ public abstract class InputBorderTests : SamplePageTests
     {
         Open();
 
-        var ink = OnScreen(input, element => Ink(element, red, green, blue));
+        var ink = OnScreen(input, element => Ink.OfLine(element, red, green, blue));
         Assert.True(ink >= SomeLine, $"{input} has no line of ({red}, {green}, {blue}) at its bottom: {ink:0.00} of one.");
     }
 
@@ -83,7 +83,7 @@ public abstract class InputBorderTests : SamplePageTests
             editor.SendKeys(string.Join("\n", Enumerable.Range(1, 12)));
             Ui.DismissKeyboard();
 
-            var ink = Ink(Find(Editor), 255, 140, 0);
+            var ink = Ink.OfLine(Find(Editor), 255, 140, 0);
             Assert.True(ink >= SomeLine, $"The editor's line went with its text as it scrolled: {ink:0.00} of one at its bottom.");
         }
         finally
@@ -104,13 +104,13 @@ public abstract class InputBorderTests : SamplePageTests
     {
         Open();
         var entry = Find(AbcEntry);
-        var before = Ink(entry, 132, 103, 224);
+        var before = Ink.OfLine(entry, 132, 103, 224);
 
         try
         {
             entry.Click();
 
-            var after = Settled(() => Ink(Find(AbcEntry), 132, 103, 224), until: ink => ink > before * 1.5);
+            var after = Settled(() => Ink.OfLine(Find(AbcEntry), 132, 103, 224), until: ink => ink > before * 1.5);
             Assert.True(after > before * 1.5, $"The line held {before:0.00} of a line before the entry had the focus, and {after:0.00} with it.");
         }
         finally
@@ -443,61 +443,8 @@ public abstract class InputBorderTests : SamplePageTests
     // (123, 166, 123). A pixel that holds at least a third of the colour counts.
     private protected static Func<(byte, byte, byte), bool> Line(int red, int green, int blue)
     {
-        var share = Share(red, green, blue);
+        var share = Ink.Share(red, green, blue);
         return c => share(c) >= 1.0 / 3;
-    }
-
-    // How much of the colour given a pixel on a white page holds, from nothing to all of it. What the
-    // pixel takes away from white points the same way as what the colour does, and its length is the
-    // share; black text and a grey placeholder point elsewhere, and count nothing. Next to nothing
-    // counts nothing too, where which way it points means little.
-    private static Func<(byte, byte, byte), double> Share(int red, int green, int blue)
-    {
-        double[] colour = [255 - red, 255 - green, 255 - blue];
-        var colourLength = Math.Sqrt((colour[0] * colour[0]) + (colour[1] * colour[1]) + (colour[2] * colour[2]));
-
-        return c =>
-        {
-            double[] pixel = [255 - c.Item1, 255 - c.Item2, 255 - c.Item3];
-            var pixelLength = Math.Sqrt((pixel[0] * pixel[0]) + (pixel[1] * pixel[1]) + (pixel[2] * pixel[2]));
-            if (pixelLength < colourLength / 20)
-            {
-                return 0;
-            }
-
-            var dot = (colour[0] * pixel[0]) + (colour[1] * pixel[1]) + (colour[2] * pixel[2]);
-            return dot / (colourLength * pixelLength) >= 0.98 ? pixelLength / colourLength : 0;
-        };
-    }
-
-    // How much of a line of the colour given the lowest band of it in the bottom third of the element
-    // holds, down a column through its middle, in rows of the colour itself. On a screen of one pixel
-    // to the point, as a GitHub-hosted Mac's is, Mac Catalyst draws a line one point thick across 0.77
-    // of a pixel, often over two rows, each too pale for Line: orange there reads as (255, 209, 186)
-    // and (255, 223, 208), 0.5 of a line between them. The sum still says that a line is there, and a
-    // line twice as thick holds more: 1.56 there against 0.63. It does not say how thick a line is in
-    // points, since what a screen shows of a blend is not in proportion to it.
-    private protected static double Ink(AppiumElement element, int red, int green, int blue)
-    {
-        var picture = Png.Read(element.GetScreenshot().AsByteArray);
-        var share = Share(red, green, blue);
-        var x = picture.Width / 2;
-        var y = picture.Height - 1;
-        var top = picture.Height * 2 / 3;
-
-        while (y > top && share(picture.ColourAt(x, y)) == 0)
-        {
-            y--;
-        }
-
-        var ink = 0.0;
-        while (y >= 0 && share(picture.ColourAt(x, y)) is var held and > 0)
-        {
-            ink += held;
-            y--;
-        }
-
-        return ink;
     }
 
     // How many rows of the line's colour make the lowest band of it in the bottom third of the
@@ -551,40 +498,12 @@ public abstract class InputBorderTests : SamplePageTests
     private protected int BandOnScreen(string input, Func<(byte, byte, byte), bool> isLine) =>
         OnScreen(input, element => Band(element, isLine));
 
-    // A measure of an input that may be below the fold, as a window's short height leaves it on
-    // Windows: a picture of an element off the screen cannot be taken there. Scrolled back after.
-    private protected T OnScreen<T>(string input, Func<AppiumElement, T> measure)
-    {
-        var scroller = Ui.ByAutomationId(PageScroll);
-        try
-        {
-            return measure(Ui.BringIntoView(Ui.ByAutomationId(input), scroller));
-        }
-        finally
-        {
-            Ui.ScrollToTop(scroller);
-        }
-    }
+    private protected T OnScreen<T>(string input, Func<AppiumElement, T> measure) => OnScreen(input, PageScroll, measure);
 
     // Measures until it has changed from what it was, or two seconds have passed: a platform draws a
     // change on its next frame, not at once.
     private static int Settled(Func<int> measure, int changedFrom) =>
         Settled(measure, until: value => value != changedFrom);
-
-    // The same, until the measure is what is wanted.
-    private static T Settled<T>(Func<T> measure, Func<T, bool> until)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
-        var value = measure();
-
-        while (!until(value) && DateTime.UtcNow < deadline)
-        {
-            Thread.Sleep(100);
-            value = measure();
-        }
-
-        return value;
-    }
 
     private protected void Open()
     {

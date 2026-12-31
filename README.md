@@ -353,7 +353,7 @@ xmlns:smr="https://sumirecraft.startbits.com"
 
 The field reads no validation of its own. The error is whatever text `ErrorText` is given -- by your
 view model, a validation library, or anything else -- and `HasError` says whether there is one, for
-a trigger on the content to follow.
+a trigger on the content to follow, as *Colouring the input on an error* below shows.
 
 The title and the error take the height of their text, and the content whatever is left, so a field
 given a height of its own grows its content, an `Editor` say. A missing title leaves no line behind,
@@ -436,6 +436,28 @@ in its constructor, so that your styles name your own classes (see
 [Wrapping a widget](#wrapping-a-widget-in-a-type-of-your-own)). An implicit style for
 `SmrFieldLayout` that sets them reaches fields of that type alone, not those of a type derived from
 it, unless it says `ApplyToDerivedTypes="True"`.
+
+**Colouring the input on an error.** The field colours its error and nothing else: what it holds may
+be an `Entry`, an `SmrEntry` or another library's control, and how that looks is that control's own
+style to say. The style looks up at the field, with a trigger on its `HasError`:
+
+```xml
+<!-- In your style for every Entry -->
+<Style.Triggers>
+    <DataTrigger TargetType="Entry"
+                 Binding="{Binding HasError, Source={RelativeSource AncestorType={x:Type smr:SmrFieldLayout}}, x:DataType=smr:SmrFieldLayout}"
+                 Value="True">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+    </DataTrigger>
+</Style.Triggers>
+```
+
+The entry's own colour comes back when the error goes. In a style for every `Entry`, the trigger
+reaches `SmrEntry` too, and a border that has no `BorderColor` follows the text's colour; where your
+style for `SmrEntry` gives a `BorderColor`, give that style the same trigger, setting `BorderColor`. A
+picker or another library's control takes a trigger like it in a style of its own. A field with its
+input built in can turn the colours itself instead, as
+[Wrapping a widget](#wrapping-a-widget-in-a-type-of-your-own) shows.
 
 A screen reader reads the title, the content and the error in the order they are drawn, and does
 not stop on the blank line kept for an error. The field writes nothing on the content, so a name or
@@ -813,6 +835,55 @@ on `AbcEntryField` too, so a page can still write it, and replacing the library 
 writing again whatever of it your pages use. The entry is the field's, not the page's: what a page is to set
 on it, `Placeholder` or `Keyboard` say, is one more property on the field, passed on the way `Text`
 is. `AutomationId` is no exception; written on the field, it names the field, not the entry.
+
+Such a field knows its entry, so it can turn the entry's colours on an error itself, and take the
+colour from a style. With an `SmrEntry` inside, add to the type above:
+
+```csharp
+public static readonly BindableProperty ErrorColorProperty = BindableProperty.Create(
+    nameof(ErrorColor), typeof(Color), typeof(AbcEntryField), defaultValueCreator: static _ => Colors.Red);
+
+public Color ErrorColor
+{
+    get => (Color)GetValue(ErrorColorProperty);
+    set => SetValue(ErrorColorProperty, value);
+}
+```
+
+```csharp
+// In the constructor, where entry is a new SmrEntry given a BorderThickness, here or in a style
+entry.Triggers.Add(new DataTrigger(typeof(SmrEntry))
+{
+    Binding = BindingBase.Create(static (AbcEntryField field) => field.HasError, source: this),
+    Value = true,
+    Setters =
+    {
+        new Setter
+        {
+            Property = Entry.TextColorProperty,
+            Value = BindingBase.Create(static (AbcEntryField field) => field.ErrorColor, source: this),
+        },
+        new Setter
+        {
+            Property = SmrEntry.BorderColorProperty,
+            Value = BindingBase.Create(static (AbcEntryField field) => field.ErrorColor, source: this),
+        },
+    },
+});
+ErrorLabel.SetBinding(Label.TextColorProperty, static (AbcEntryField field) => field.ErrorColor, source: this);
+```
+
+```xml
+<!-- In Styles.xaml or App.xaml -->
+<Style TargetType="abc:AbcEntryField">
+    <Setter Property="ErrorColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+</Style>
+```
+
+One colour then goes to the error, the entry's text and its border, whatever `BorderColor` the entry
+was given, and the entry's own colours come back when the error goes. It wins over a trigger in your
+style for every `Entry`, and the error's text takes it too, rather than the colour of a style for its
+class.
 
 ## Exceptions
 

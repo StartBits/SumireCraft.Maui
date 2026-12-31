@@ -103,6 +103,41 @@ public abstract class SamplePageTests : IDisposable
         Assert.Equal(expected, actual);
     }
 
+    /// <summary>
+    /// Measures an input that may be below the fold, and scrolls back after: on Windows, whose
+    /// window's height can leave it there, a picture of an element off the screen cannot be taken.
+    /// </summary>
+    private protected T OnScreen<T>(string automationId, string scrollerId, Func<AppiumElement, T> measure)
+    {
+        var scroller = Ui.ByAutomationId(scrollerId);
+        try
+        {
+            return measure(Ui.BringIntoView(Ui.ByAutomationId(automationId), scroller));
+        }
+        finally
+        {
+            Ui.ScrollToTop(scroller);
+        }
+    }
+
+    /// <summary>
+    /// Measures until the measure is what is wanted, or two seconds have passed: a platform draws a
+    /// change on its next frame, not at once.
+    /// </summary>
+    private protected static T Settled<T>(Func<T> measure, Func<T, bool> until)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        var value = measure();
+
+        while (!until(value) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+            value = measure();
+        }
+
+        return value;
+    }
+
     private void AttachScreenshot()
     {
         try

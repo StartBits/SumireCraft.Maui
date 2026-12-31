@@ -34,6 +34,12 @@
     </Setter>
   </Style>
 
+  <!-- The colour AbcEntryField gives its error, and its entry's text and line while there is one:
+       Material 3's error red, in the light theme and the dark. -->
+  <Style TargetType="abc:AbcEntryField">
+    <Setter Property="ErrorColor" Value="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}" />
+  </Style>
+
   <!-- The title of AbcEntryField, which names this class in place of SmrFieldTitle. The style for
        SmrFieldTitle does not reach it, so this one says the indent again. -->
   <Style TargetType="Label" Class="AbcEntryFieldTitle">
