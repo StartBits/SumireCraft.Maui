@@ -150,6 +150,12 @@ internal abstract class SampleUi(AppiumDriver driver)
     public virtual By ByDescription(string description) => ByText(description);
 
     /// <summary>
+    /// Finds what a screen reader would stop on to read a text, and not the text where it is only drawn
+    /// as part of something else.
+    /// </summary>
+    public virtual By ByTextReadOut(string text) => ByText(text);
+
+    /// <summary>
     /// Finds a button on an alert by the text the application gave it.
     /// </summary>
     public virtual By ByAlertButton(string text) => ByText(text);
@@ -367,6 +373,8 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
     // A description is the view's content description, which TalkBack reads instead of its text.
     public override By ByDescription(string description) => By.XPath($"//*[@content-desc='{description}']");
 
+    public override By ByTextReadOut(string text) => By.XPath($"//*[@text='{text}' or @content-desc='{text}']");
+
     public override bool HasKeyboard(AppiumElement element) => element.GetAttribute("focused") == "true";
 
     // Compared without regard to case. A dialog button may be styled to draw its text in
@@ -448,6 +456,10 @@ internal abstract class AppleUi(AppiumDriver driver) : SampleUi(driver)
             "and not(ancestor-or-self::XCUIElementTypeKeyboard)]");
 
     public override By ByButtonText(string text) => By.XPath($"//XCUIElementTypeButton[@label='{text}']");
+
+    // XCTest lists the labels inside a button too, as texts that VoiceOver goes past: it takes the button
+    // as a whole. An accessory it would stop on is listed as the button it is.
+    public override By ByTextReadOut(string text) => ByButtonText(text);
 }
 
 internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)

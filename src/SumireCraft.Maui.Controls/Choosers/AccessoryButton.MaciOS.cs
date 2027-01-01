@@ -24,6 +24,9 @@ internal sealed class AccessoryButton : UIButton
 
     private bool _canRun;
 
+    // Whether only a screen reader still has it.
+    private bool _showsNothing;
+
     /// <summary>
     /// Makes an accessory that shows nothing yet.
     /// </summary>
@@ -44,6 +47,9 @@ internal sealed class AccessoryButton : UIButton
     public int Number { get; }
 
     /// <inheritdoc/>
+    public override bool CanBecomeFocused => !_showsNothing && base.CanBecomeFocused;
+
+    /// <inheritdoc/>
     public override bool Highlighted
     {
         get => base.Highlighted;
@@ -60,6 +66,7 @@ internal sealed class AccessoryButton : UIButton
     public double Show(AccessoryLook look, UIFont font)
     {
         _canRun = look.CanRun;
+        _showsNothing = false;
 
         // Of one that is only looked at, the touches are the field's.
         UserInteractionEnabled = look.IsPressable;
@@ -80,6 +87,26 @@ internal sealed class AccessoryButton : UIButton
         SetNeedsLayout();
 
         return _picture.Width;
+    }
+
+    /// <summary>
+    /// Leaves the accessory to a screen reader alone, as one that cannot be pressed, until it is shown again.
+    /// </summary>
+    public void ShowNothing()
+    {
+        // It still takes a press, and does nothing with it: the reader's would go on to the field.
+        _canRun = false;
+        _showsNothing = true;
+        SetTitle(string.Empty, UIControlState.Normal);
+        AccessibilityTraits = UIAccessibilityTrait.Button | UIAccessibilityTrait.NotEnabled;
+    }
+
+    // Called when a screen reader leaves the accessory.
+    /// <inheritdoc/>
+    public override void AccessibilityElementDidLoseFocus()
+    {
+        base.AccessibilityElementDidLoseFocus();
+        (Superview as ChooserButton)?.SendReaderLeft(this);
     }
 
     /// <summary>

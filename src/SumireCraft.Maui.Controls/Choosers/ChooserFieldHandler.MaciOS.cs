@@ -74,7 +74,8 @@ internal sealed partial class ChooserFieldHandler
             look.LaidOut(flow),
             look.Color?.ToPlatform() ?? Now(UIColor.Label),
             (look with { Thickness = room }).LaidOut(flow).Thickness,
-            flow.HasFlag(EffectiveFlowDirection.RightToLeft));
+            flow.HasFlag(EffectiveFlowDirection.RightToLeft),
+            VirtualView.HasAccessories);
     }
 
     private UIFont FontFor(Microsoft.Maui.Font font) =>

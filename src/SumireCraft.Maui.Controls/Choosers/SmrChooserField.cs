@@ -314,6 +314,9 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     /// </summary>
     public IList<SmrAccessory> Accessories => _accessories ??= new AccessoryCollection(this);
 
+    // Whether the field has accessories at all, those that do not show now among them.
+    internal bool HasAccessories => _accessories is { Count: > 0 };
+
     // What the platform shows of the accessories now, given the size it gives text that has none.
     internal IReadOnlyList<AccessoryLook> ShownAccessories(double defaultFontSize)
     {

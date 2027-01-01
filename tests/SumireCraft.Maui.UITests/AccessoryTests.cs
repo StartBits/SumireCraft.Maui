@@ -163,7 +163,7 @@ public abstract class AccessoryTests : SamplePageTests
         Assert.True(IsShowing(Ui.ByDescription("Clear")), "Nothing is called what the clear mark is called by itself.");
 
         Empty();
-        Assert.False(IsShowing(Ui.ByText("\u25BC")) || IsShowing(Ui.ByDescription("\u25BC")), "The triangle is read out.");
+        Assert.False(IsShowing(Ui.ByTextReadOut("\u25BC")), "The triangle is read out.");
     }
 
     /// <remarks>
