@@ -353,13 +353,50 @@ jobs:
       - name: Run the Mac Catalyst UI tests
         id: uitests
         timeout-minutes: 45
-        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.MacCatalyst*" --report-xunit-trx --report-xunit-trx-filename maccatalyst.trx
+        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.MacCatalyst*" --filter-not-class "*.MacCatalystKeyboardTests" --report-xunit-trx --report-xunit-trx-filename maccatalyst.trx
 
       - name: Check that the tests ran
         if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
         run: *check-report
         env:
           TRX: maccatalyst.trx
+
+      # The keyboard tests have a run of their own. Without keyboard navigation UIKit is sent the Tab
+      # key and moves nothing; with it on, the ring round an entry covers the line another test
+      # measures (run 53132700188). Appium and the driver's agent are stopped and started afresh: what
+      # an earlier run leaves can take the next session and never answer it (the ui-tests skill).
+      - name: Turn keyboard navigation on
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        run: |
+          defaults write -g AppleKeyboardUIMode -int 2
+          pkill -f appium/index.js || true
+          pkill -f WebDriverAgentRunner || true
+          pkill -f 'SumireCraft.Maui.Sample.app/' || true
+          for i in $(seq 1 30); do
+            curl -s http://127.0.0.1:4723/status > /dev/null || break
+            sleep 1
+          done
+          if curl -s http://127.0.0.1:4723/status > /dev/null; then
+            echo "::error::Appium did not stop."
+            exit 1
+          fi
+          mv artifacts/logs/appium.log artifacts/logs/appium-before-keyboard.log
+
+      - name: Start Appium again
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        run: *start-appium
+
+      - name: Run the keyboard tests
+        id: keyboardtests
+        if: ${{ !cancelled() && steps.uitests.outcome != 'skipped' }}
+        timeout-minutes: 15
+        run: dotnet test --project tests/SumireCraft.Maui.UITests/SumireCraft.Maui.UITests.csproj -- --filter-class "*.MacCatalystKeyboardTests" --report-xunit-trx --report-xunit-trx-filename maccatalyst-keyboard.trx
+
+      - name: Check that the keyboard tests ran
+        if: ${{ !cancelled() && steps.keyboardtests.outcome != 'skipped' }}
+        run: *check-report
+        env:
+          TRX: maccatalyst-keyboard.trx
 
       # The report alone: the Mac's log holds what .NET says of the exception as <private>.
       - name: Save the crash reports
