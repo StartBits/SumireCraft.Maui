@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Globalization;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.iOS;
@@ -656,6 +657,21 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
 
 internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
 {
+    /// <summary>
+    /// The Tab key, by the name the driver has for it.
+    /// </summary>
+    public const string Tab = "XCUIKeyboardKeyTab";
+
+    /// <summary>
+    /// The space bar, by the name the driver has for it.
+    /// </summary>
+    public const string Space = "XCUIKeyboardKeySpace";
+
+    // XCTest's own numbers: an application running in front, which is 3 once Finder is in front of it
+    // (Mac2 5.3.2, macOS 27.3), and the Shift key.
+    private const long InFront = 4;
+    private const int Shift = 1 << 1;
+
     // An alert is an AppKit sheet, not a UIKit view, and AppKit says it differently: the title and
     // the message are the value of a static text, and a button's text is its title. The page's own
     // text is still a label.
@@ -687,6 +703,24 @@ internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
             $"({x}, {y}) is outside the sample's window, which is {window.Size} at {window.Location}.");
 
         Click(x, y);
+    }
+
+    /// <summary>
+    /// Presses a key, which goes to whatever has the keyboard in the sample.
+    /// </summary>
+    /// <remarks>
+    /// The key is the real keyboard's. So nothing is pressed while another application is in front: it
+    /// could be the maintainer's, with a question in it that the key would answer.
+    /// </remarks>
+    public void PressKey(string key, bool shift = false)
+    {
+        var state = Driver.ExecuteScript(
+            "macos: queryAppState",
+            new Dictionary<string, object> { ["bundleId"] = "com.companyname.sumirecraft.maui.sample" });
+        Assert.True(Convert.ToInt64(state, CultureInfo.InvariantCulture) == InFront, "The sample is not in front.");
+
+        var press = new Dictionary<string, object> { ["key"] = key, ["modifierFlags"] = shift ? Shift : 0 };
+        Driver.ExecuteScript("macos: keys", new Dictionary<string, object> { ["keys"] = new[] { press } });
     }
 
     private void Click(int x, int y) =>

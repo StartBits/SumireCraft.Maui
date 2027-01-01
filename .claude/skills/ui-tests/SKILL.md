@@ -46,8 +46,11 @@ standard input and output (WinCore 6.2.2).
 On Windows the address is the only guard there is. WinCore runs any PowerShell a session sends it
 -- `windows: powerShell`, and the `prerun` and `postrun` capabilities -- with no
 `--allow-insecure` needed, as the driver before it required (WinCore 6.2.2). So whoever reaches
-the port runs commands as the maintainer. A test calls no driver extension beyond `windows: scroll`
-and `macos: click` without the maintainer's word, and never sets `prerun` or `postrun`.
+the port runs commands as the maintainer. A test calls no driver extension beyond `windows: scroll`,
+`macos: click`, `macos: keys` and `macos: queryAppState` without the maintainer's word, and never
+sets `prerun` or `postrun`. `macos: keys` types on the real keyboard, into whatever is in front, so
+a test sends one through `MacCatalystUi.PressKey` alone, which asks `macos: queryAppState` first
+whether that is the sample.
 
 On a Mac, for iOS (on a simulator that is already running) and Mac Catalyst:
 
@@ -256,7 +259,9 @@ menu instead of on what it is about: one tap that went nowhere on iOS once faile
 After a failure, `SamplePageTests` takes the screenshot and then calls `CloseWhatTheTestLeftOpen`,
 which a feature's tests override to close what they open (`ObserveHandlerTests` presses Back on
 the pages left, `ExceptionTests` puts the alert away). A feature whose tests open something over
-the pages overrides it too.
+the pages overrides it too. The Mac
+Catalyst keyboard tests are the exception to the one run: each ends the sample and starts it again
+(`SampleAppFixture.Close`), because what they look for shows only on a page nobody has touched.
 
 ## Red first, on Android
 
@@ -392,6 +397,15 @@ then written from what Android showed and from how the platforms differ, and CI 
   its element first, so a test presses a button nobody can see. A page that can be pushed onto
   itself numbers its identifiers by depth (`ObservedPage`). Give them in code, not in XAML: an
   `AutomationId` can be set only once, and a second setting throws.
+- Mac Catalyst: the driver does not say what has the keyboard. `amHasKeyboardInputFocus` is false for
+  every element and the active element is none, while UIKit moved the focus at each Tab (Mac2 5.3.2,
+  macOS 27.3). So `MacCatalystKeyboardTests` looks for the ring UIKit draws. A field's ring runs round
+  its accessories too, so a picture of an accessory changes while the field has the keyboard. How
+  many Tabs reach the first field of a page just opened varies, and a click of the mouse does not
+  move the keyboard.
+- Mac Catalyst: to drive one build and then another, in two runs of the tests, stop Appium and the
+  agent in between and start Appium again. With the same Appium left running, the next session was
+  never answered. Sessions one after another within one run are fine.
 - Built with Xcode 27 or later, an iOS or Mac Catalyst application that does not adopt the UIScene
   lifecycle stops at launch with `EXC_BREAKPOINT` in
   `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. The sample's `SceneDelegate` and
@@ -482,11 +496,17 @@ names the command and does not run it.
   wherever it runs, and so its own permission prompts and System Settings too. So it is on for a
   test run alone, and off straight after. The maintainer may run the tests from a terminal of
   their own, such as Terminal.app, or Claude may run them in the background as above; either way,
-  while it is on, Claude drives the sample alone: no `osascript` or System Events, and no
-  `macos: click` outside the sample's window. When the run is over, Claude reminds the maintainer
+  while it is on, Claude drives the sample alone: no `osascript` or System Events, no
+  `macos: click` outside the sample's window, and no `macos: keys` but through
+  `MacCatalystUi.PressKey`. When the run is over, Claude reminds the maintainer
   to switch it off and to check with `automationmodetool` that it is. If a test is ever found to
   need another permission, Claude names it to the maintainer with what it allows and why, and
   nothing broader is given.
+- The Mac Catalyst keyboard tests need Keyboard navigation on, in System Settings under Keyboard:
+  without it UIKit is sent the Tab key and moves nothing. They are skipped while it is off, which
+  `defaults read -g AppleKeyboardUIMode` says with a 0, or with an error where it was never set
+  (macOS 27.3). The workflow turns it on for its
+  runner.
 - When `xcode-select -p` names anything but the Xcode, put it back:
   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`, from inside the

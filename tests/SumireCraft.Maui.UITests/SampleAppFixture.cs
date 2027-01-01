@@ -1,3 +1,4 @@
+using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.iOS;
@@ -7,7 +8,8 @@ using OpenQA.Selenium.Appium.Windows;
 namespace SumireCraft.Maui.UITests;
 
 /// <summary>
-/// One run of the sample application, shared by every test in a collection.
+/// One run of the sample application, shared by every test in a collection, save those that
+/// <see cref="Close"/> it to have the sample as it starts.
 /// </summary>
 /// <remarks>
 /// The session opens on first use rather than in the constructor. Whether there is anything to
@@ -72,17 +74,38 @@ public abstract class SampleAppFixture : IDisposable
 
     public void Dispose()
     {
-        if (_driver is null)
+        Close();
+
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Ends this run of the sample, for a test that has to have it as it starts. Whatever asks for it
+    /// next starts another.
+    /// </summary>
+    internal void Close()
+    {
+        if (_driver is not { } driver)
         {
             return;
         }
 
-        _driver.Quit();
-        _driver.Dispose();
+        // Let go of first: a session that is gone already would otherwise be handed to every test after.
         _driver = null;
         _ui = null;
 
-        GC.SuppressFinalize(this);
+        try
+        {
+            driver.Quit();
+        }
+        catch (WebDriverException)
+        {
+            // The sample or the driver's agent stopped by itself, and there is nothing left to end.
+        }
+        finally
+        {
+            driver.Dispose();
+        }
     }
 
     protected abstract AppiumDriver Start();

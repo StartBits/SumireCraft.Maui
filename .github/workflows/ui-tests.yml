@@ -318,6 +318,10 @@ jobs:
       - name: Allow UI automation
         run: sudo automationmodetool enable-automationmode-without-authentication
 
+      # Without it UIKit is sent the Tab key and moves nothing, and the keyboard tests are skipped.
+      - name: Turn keyboard navigation on
+        run: defaults write -g AppleKeyboardUIMode -int 2
+
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
