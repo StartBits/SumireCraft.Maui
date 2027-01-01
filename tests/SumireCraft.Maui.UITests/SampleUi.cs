@@ -155,6 +155,16 @@ internal abstract class SampleUi(AppiumDriver driver)
     public virtual By ByAlertButton(string text) => ByText(text);
 
     /// <summary>
+    /// Whether what is typed goes to an element, for the platforms whose driver has keys to press.
+    /// </summary>
+    /// <remarks>
+    /// On Windows it is so only while the sample's window is the one in front: with another there, the
+    /// element that had the keyboard says it has not (seen on Windows 11).
+    /// </remarks>
+    public virtual bool HasKeyboard(AppiumElement element) =>
+        throw new NotSupportedException("No test here types without saying into what.");
+
+    /// <summary>
     /// Scrolls until something below the fold is on screen, so that its position can be read.
     /// </summary>
     /// <param name="target">What has to be on screen.</param>
@@ -179,6 +189,25 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// </summary>
     public virtual void DismissKeyboard()
     {
+    }
+
+    /// <summary>
+    /// Presses a place on the screen, in the units elements are placed in: for what is no element of
+    /// its own, such as a picture that is only looked at.
+    /// </summary>
+    /// <remarks>
+    /// A finger put down and lifted: W3C actions, as the drag of <see cref="DragUp"/> is, rather than a
+    /// driver extension.
+    /// </remarks>
+    public virtual void TapAt(int x, int y)
+    {
+        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
+        var tap = new ActionSequence(finger);
+        tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
+        tap.AddAction(finger.CreatePointerDown(MouseButton.Touch));
+        tap.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
+        tap.AddAction(finger.CreatePointerUp(MouseButton.Touch));
+        Driver.PerformActions([tap]);
     }
 
     // How many times DragUp has dragged the page up since it was last at its top.
@@ -254,6 +283,9 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
 
     public override By ByButtonText(string text) => By.XPath($"//Button[@Name='{text}']");
 
+    public override bool HasKeyboard(AppiumElement element) =>
+        string.Equals(element.GetAttribute("HasKeyboardFocus"), "true", StringComparison.OrdinalIgnoreCase);
+
     // The tree holds what is off screen as well, but with nowhere for it: a zero size and a
     // position that means nothing. So the wheel is turned over the scroll view until the target
     // has a size and sits in the upper two thirds of the scroll view, or will scroll no further.
@@ -283,6 +315,16 @@ internal sealed class WindowsUi(AppiumDriver driver) : SampleUi(driver)
     }
 
     public override void ScrollToTop(By scroller) => TurnWheel(scroller, 60);
+
+    public override void TapAt(int x, int y)
+    {
+        var mouse = new PointerInputDevice(PointerKind.Mouse, "mouse");
+        var click = new ActionSequence(mouse);
+        click.AddAction(mouse.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
+        click.AddAction(mouse.CreatePointerDown(MouseButton.Left));
+        click.AddAction(mouse.CreatePointerUp(MouseButton.Left));
+        Driver.PerformActions([click]);
+    }
 
     /// <param name="clicks">Wheel clicks; negative scrolls down, as a wheel turned towards you does.</param>
     private void TurnWheel(By scroller, int clicks)
@@ -324,6 +366,8 @@ internal sealed class AndroidUi(AppiumDriver driver) : SampleUi(driver)
 
     // A description is the view's content description, which TalkBack reads instead of its text.
     public override By ByDescription(string description) => By.XPath($"//*[@content-desc='{description}']");
+
+    public override bool HasKeyboard(AppiumElement element) => element.GetAttribute("focused") == "true";
 
     // Compared without regard to case. A dialog button may be styled to draw its text in
     // capitals, and whether the driver then reports the text as written or as drawn depends on the
@@ -596,19 +640,6 @@ internal sealed class IosUi(AppiumDriver driver) : AppleUi(driver)
 
         return null;
     }
-
-    // A finger put down and lifted where the done button is drawn: W3C actions, as BringIntoView's
-    // drag is, rather than a driver extension.
-    private void TapAt(int x, int y)
-    {
-        var finger = new PointerInputDevice(PointerKind.Touch, "finger");
-        var tap = new ActionSequence(finger);
-        tap.AddAction(finger.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
-        tap.AddAction(finger.CreatePointerDown(MouseButton.Touch));
-        tap.AddAction(finger.CreatePause(TimeSpan.FromMilliseconds(100)));
-        tap.AddAction(finger.CreatePointerUp(MouseButton.Touch));
-        Driver.PerformActions([tap]);
-    }
 }
 
 internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
@@ -631,12 +662,21 @@ internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
     {
         var toggle = Find(MenuToggle);
 
-        Driver.ExecuteScript(
-            "macos: click",
-            new Dictionary<string, object>
-            {
-                ["x"] = toggle.Location.X + (toggle.Size.Width / 2),
-                ["y"] = toggle.Location.Y + (toggle.Size.Height / 2),
-            });
+        Click(toggle.Location.X + (toggle.Size.Width / 2), toggle.Location.Y + (toggle.Size.Height / 2));
     }
+
+    // The click is the real mouse's, and lands on whatever is there: a place outside the sample's window
+    // is some other application's.
+    public override void TapAt(int x, int y)
+    {
+        var window = Find(By.XPath("//XCUIElementTypeWindow"));
+        Assert.True(
+            new Rectangle(window.Location, window.Size).Contains(x, y),
+            $"({x}, {y}) is outside the sample's window, which is {window.Size} at {window.Location}.");
+
+        Click(x, y);
+    }
+
+    private void Click(int x, int y) =>
+        Driver.ExecuteScript("macos: click", new Dictionary<string, object> { ["x"] = x, ["y"] = y });
 }

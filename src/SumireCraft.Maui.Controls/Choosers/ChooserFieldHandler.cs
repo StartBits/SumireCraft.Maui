@@ -1,10 +1,6 @@
 using Microsoft.Maui.Handlers;
-#if ANDROID
-using PlatformButton = AndroidX.AppCompat.Widget.AppCompatButton;
-#elif IOS || MACCATALYST
+#if ANDROID || IOS || MACCATALYST || WINDOWS
 using PlatformButton = SumireCraft.Maui.Controls.ChooserButton;
-#elif WINDOWS
-using PlatformButton = Microsoft.Maui.Platform.MauiButton;
 #else
 using PlatformButton = object;
 #endif
@@ -33,20 +29,22 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
 {
     private static readonly PropertyMapper<SmrChooserField, ChooserFieldHandler> FieldMapper = new(ViewMapper)
     {
-        [nameof(SmrChooserField.Text)] = static (handler, _) => handler.Show(text: true),
+        [nameof(SmrChooserField.Text)] = static (handler, _) => handler.Show(text: true, accessories: true),
         [nameof(SmrChooserField.Placeholder)] = static (handler, _) => handler.Show(text: true),
         [nameof(SmrChooserField.PlaceholderColor)] = static (handler, _) => handler.Show(text: true),
-        [nameof(SmrChooserField.FontFamily)] = static (handler, _) => handler.Show(font: true),
-        [nameof(SmrChooserField.FontSize)] = static (handler, _) => handler.Show(font: true),
+        [nameof(SmrChooserField.FontFamily)] = static (handler, _) => handler.Show(font: true, accessories: true),
+        [nameof(SmrChooserField.FontSize)] = static (handler, _) => handler.Show(font: true, accessories: true),
         [nameof(SmrChooserField.FontAttributes)] = static (handler, _) => handler.Show(font: true),
-        [nameof(SmrChooserField.FontAutoScalingEnabled)] = static (handler, _) => handler.Show(font: true),
+        [nameof(SmrChooserField.FontAutoScalingEnabled)] = static (handler, _) => handler.Show(font: true, accessories: true),
         [nameof(SmrChooserField.BorderThickness)] = static (handler, _) => handler.Show(box: true),
         [nameof(SmrChooserField.CornerRadius)] = static (handler, _) => handler.Show(box: true),
         [nameof(SmrChooserField.BorderColor)] = static (handler, _) => handler.Show(box: true),
         [nameof(SmrChooserField.Padding)] = static (handler, _) => handler.Show(box: true),
 
-        // A border with no colour of its own takes the text's.
-        [nameof(SmrChooserField.TextColor)] = static (handler, _) => handler.Show(text: true, box: true),
+        [nameof(SmrChooserField.Accessories)] = static (handler, _) => handler.Show(accessories: true),
+
+        // A border with no colour of its own takes the text's, and so does an accessory.
+        [nameof(SmrChooserField.TextColor)] = static (handler, _) => handler.Show(text: true, accessories: true, box: true),
 
         // .NET MAUI's own would put a plain background in place of the one drawn here.
         [nameof(IView.Background)] = static (handler, _) => handler.Show(fill: true, box: true),
@@ -55,16 +53,27 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         [nameof(IView.IsEnabled)] = static (handler, field) =>
         {
             MapIsEnabled(handler, field);
-            handler.Show(text: true, box: true);
+            handler.Show(text: true, accessories: true, box: true);
         },
 
-        // The border's sides and the padding's turn with it.
+        // On Apple's platforms the button steps back behind its accessories, and what it was given to be
+        // read is handed on as it is laid out.
+        [nameof(IView.Semantics)] = static (handler, field) =>
+        {
+            MapSemantics(handler, field);
+            handler.Show(box: handler._accessories.Count > 0);
+        },
+
+        // The border's sides, the padding's and the accessories turn with it.
         [nameof(IView.FlowDirection)] = static (handler, field) =>
         {
             MapFlowDirection(handler, field);
             handler.Show(box: true);
         },
     };
+
+    // What the platform shows of the accessories.
+    private IReadOnlyList<AccessoryLook> _accessories = [];
 
     // Whether the properties are being mapped for the first time, all of them one after another.
     private bool _connecting;
@@ -81,7 +90,7 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         _connecting = true;
         base.SetVirtualView(view);
         _connecting = false;
-        Show(font: true, text: true, fill: true, box: true);
+        Show(font: true, text: true, fill: true, accessories: true, box: true);
     }
 
 #if !(ANDROID || IOS || MACCATALYST || WINDOWS)
@@ -132,12 +141,13 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         {
             if (((IElementHandler)this).PlatformView is not null)
             {
+                ShowAccessories();
                 Show(text: true, box: true);
             }
         });
     }
 
-    private void Show(bool font = false, bool text = false, bool fill = false, bool box = false)
+    private void Show(bool font = false, bool text = false, bool fill = false, bool accessories = false, bool box = false)
     {
         if (_connecting)
         {
@@ -159,10 +169,32 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
             ShowFill();
         }
 
+        if (accessories && TakeAccessories())
+        {
+            ShowAccessories();
+            box = true;
+        }
+
         if (box)
         {
             ShowBox();
         }
+    }
+
+    // Looks at what the field's accessories are now. Says whether that is another than the platform shows.
+    private bool TakeAccessories()
+    {
+        var size = 0.0;
+        GetDefaultFontSize(MauiContext!.Services.GetRequiredService<IFontManager>(), ref size);
+        var now = VirtualView.ShownAccessories(size);
+        if (now.SequenceEqual(_accessories))
+        {
+            return false;
+        }
+
+        _accessories = now;
+
+        return true;
     }
 
     // Each of these is implemented by a platform's part of this type where the platform needs it, and
@@ -184,6 +216,13 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
     // Fills the button with the field's background, where that is apart from its border.
     partial void ShowFill();
 
-    // Draws the border, and keeps the text off it.
+    // Gets the size the platform gives a field's text that has none.
+    static partial void GetDefaultFontSize(IFontManager fonts, ref double size);
+
+    // Shows the accessories there are now, in place of those shown before. ShowBox comes after it, and
+    // keeps the text off them.
+    partial void ShowAccessories();
+
+    // Draws the border, and keeps the text off it and the accessories inside it.
     partial void ShowBox();
 }

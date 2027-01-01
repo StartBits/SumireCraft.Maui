@@ -60,6 +60,12 @@
     ContentTemplate="{DataTemplate pages:ChooserFieldPage}" />
 
   <ShellContent
+    AutomationId="AccessoryMenuItem"
+    Title="SmrAccessory"
+    Route="accessory"
+    ContentTemplate="{DataTemplate pages:AccessoryPage}" />
+
+  <ShellContent
     AutomationId="GateMenuItem"
     Title="BusyGate"
     Route="gate"

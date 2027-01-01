@@ -806,6 +806,7 @@ as the page opens.
 | `Command`, `CommandParameter` | `null` | Runs when the field is pressed. While it cannot run, the field is disabled, as a `Button` is. |
 | `BorderThickness`, `CornerRadius`, `BorderColor` | `null` | The border, given as an [`SmrEntry`](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker)'s is. `null` for the first two is no border. |
 | `Padding` | `null` | The room between the border and the text. `null` keeps the text in line with that of an `SmrEntry` with the same border. |
+| `Accessories` | none | Small pictures after the text, such as a triangle or a clear mark ([below](#smraccessory)). |
 | `TextColor`, `PlaceholderColor` | `null` | `null` is the platform's own colour. |
 | `FontFamily`, `FontSize`, `FontAttributes`, `FontAutoScalingEnabled` | as an `Entry`'s | The font. |
 
@@ -842,6 +843,73 @@ public class AbcCityField : SmrChooserField
 Nothing awaits an `async void` method, so an exception that leaves it can stop the application; the
 `catch` sends it to your [exception handlers](#exceptions) instead. `Command` runs in
 `base.OnClicked()`, so a field that does not call it leaves `Command` alone.
+
+#### SmrAccessory
+
+A small picture at the end of an `SmrChooserField`, written inside it. With a `Command` it is a
+button of its own, to a finger, the keyboard and a screen reader; with none it is only looked at: a
+press on it is the field's, and a screen reader is not told of it. Two come ready made, the triangle
+and the clear mark. Here the triangle shows until something is chosen, and then the mark in its place:
+
+```xml
+<smr:SmrChooserField Text="{Binding City}"
+                     Placeholder="Choose a city"
+                     Command="{Binding ChooseCityCommand}">
+    <smr:SmrClearAccessory Command="{Binding ClearCityCommand}" />
+    <smr:SmrDropDownAccessory Visibility="WhileEmpty" />
+</smr:SmrChooserField>
+```
+
+| Property | Default | What it does |
+| --- | --- | --- |
+| `Glyph` | `null` | The picture, as text: a character, or a glyph of an icon font named in `FontFamily`. An image file cannot be used yet. |
+| `FontFamily`, `FontSize`, `Color` | the field's | `Color` is the field's `TextColor`, so it turns red with the text when an error does that. |
+| `Visibility` | `Always` | `WhileEmpty` and `WhileFilled` go by whether the field has a `Text`. `Never` takes it off one field among many that share a type or a style. |
+| `Command`, `CommandParameter` | `null` | Runs when it is pressed. While it cannot run, the accessory is dimmed and a press on it does nothing. |
+| `Width` | as wide as it needs | `Padding` included. Without one, an accessory that can be pressed is no narrower than 44. |
+| `Padding` | `8,0` | The room round the picture, where a press is the accessory's. |
+| `Margin` | `0` | The room outside that, where a press is the field's. |
+
+- **They stand in the order you write them**, the last outermost, and at the left in a field laid out
+  right to left. They lie against the border, in place of the field's own `Padding` at that end.
+- **They never make the field higher.** One too large for it is cut.
+- **A disabled field shows none.**
+- **Say what one is for.** A screen reader reads `SemanticProperties.Description`, so give one to
+  every accessory with a command.
+
+The two that come ready made are accessories with defaults of their own, which you can change as you
+would any property:
+
+| | Picture | Shown | To a screen reader |
+| --- | --- | --- | --- |
+| `SmrDropDownAccessory` | ▼, smaller than the text | `Always` | nothing: the field is a button already |
+| `SmrClearAccessory` | ×, larger than the text | `WhileFilled` | a button called "Clear" |
+
+Both are 44 wide, so neither moves as they take turns, until a large text makes the × wider. Without
+`WhileEmpty` the ▼ stays, and a × written before it stands next to it. In another language, give the
+clear mark your own word once, in a style:
+
+```xml
+<Style TargetType="smr:SmrClearAccessory">
+    <Setter Property="SemanticProperties.Description" Value="Effacer" />
+</Style>
+```
+
+**The clear mark clears nothing by itself**, not even the text, because the field does not know what
+the text stands for. Its `Command` clears your value, or, in a field of your own, `OnClearClicked`
+does. In the `AbcCityField` above the text is the value:
+
+```csharp
+public class AbcCityField : SmrChooserField
+{
+    public AbcCityField() => Accessories.Add(new SmrClearAccessory());
+
+    protected override void OnClearClicked() => Text = null;
+}
+```
+
+A style for `SmrAccessory` reaches these two, and types of your own, when it says
+`ApplyToDerivedTypes="True"`.
 
 ### Wrapping a widget in a type of your own
 

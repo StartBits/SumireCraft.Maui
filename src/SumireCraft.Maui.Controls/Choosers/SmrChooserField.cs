@@ -23,6 +23,11 @@ namespace SumireCraft.Maui.Controls;
 /// the platform's own text colour. A background colour fills the same shape.
 /// </para>
 /// <para>
+/// <see cref="Accessories"/> are small pictures after the text, such as a triangle or a
+/// <see cref="SmrClearAccessory"/>, written inside the field in XAML. They take up width and never
+/// height.
+/// </para>
+/// <para>
 /// A field of the application's own derives from this one and overrides <see cref="OnClicked"/> to
 /// open its screen.
 /// </para>
@@ -40,6 +45,7 @@ namespace SumireCraft.Maui.Controls;
 ///     Command="{Binding ChooseCityCommand}" />
 /// ]]></code>
 /// </example>
+[ContentProperty(nameof(Accessories))]
 public class SmrChooserField : View, IBorderedInput, ITextStyle
 {
     /// <summary>
@@ -127,7 +133,11 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
         BindableProperty.Create(nameof(CommandParameter), typeof(object), typeof(SmrChooserField), propertyChanged: OnCommandParameterChanged);
 
     // Hears whether the command can run.
-    private CommandListener? _listener;
+    private CommandListener<SmrChooserField>? _listener;
+
+    // Made when it is first asked for, which can be before this type's constructor has run: .NET MAUI gives
+    // a view its application's styles in a constructor of its own.
+    private AccessoryCollection? _accessories;
 
     /// <summary>
     /// Gets or sets the text shown, which stands for the value chosen.
@@ -239,7 +249,8 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     /// </summary>
     /// <remarks>
     /// It is counted from inside the border, and laid out right to left its left is at the right, as
-    /// the border's is.
+    /// the border's is. <see cref="Accessories"/> lie against the border, so while any show they take
+    /// the place of the room at the text's end.
     /// </remarks>
     [TypeConverter(typeof(Microsoft.Maui.Converters.ThicknessTypeConverter))]
     public Thickness? Padding
@@ -298,6 +309,61 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     }
 
     /// <summary>
+    /// Gets the accessories after the text, each further out than the one before it. Few fields have room
+    /// for more than two.
+    /// </summary>
+    public IList<SmrAccessory> Accessories => _accessories ??= new AccessoryCollection(this);
+
+    // What the platform shows of the accessories now, given the size it gives text that has none.
+    internal IReadOnlyList<AccessoryLook> ShownAccessories(double defaultFontSize)
+    {
+        if (_accessories is not { Count: > 0 } || !IsEnabled)
+        {
+            return [];
+        }
+
+        var shown = new List<AccessoryLook>(_accessories.Count);
+        foreach (var accessory in _accessories)
+        {
+            if (accessory.ShowsIn(this))
+            {
+                shown.Add(accessory.LookIn(this, defaultFontSize));
+            }
+        }
+
+        return shown;
+    }
+
+    // What the platform calls when an accessory is pressed.
+    internal void SendAccessoryClicked(int number)
+    {
+        if (IsEnabled && _accessories?.FirstOrDefault(accessory => accessory.Number == number) is { } pressed && pressed.ShowsIn(this))
+        {
+            pressed.SendClicked();
+        }
+    }
+
+    internal void SendClearClicked() => OnClearClicked();
+
+    // Shows the accessories again, and where they may take another width measures the field again.
+    internal void OnAccessoriesChanged(bool resized)
+    {
+        Handler?.UpdateValue(nameof(Accessories));
+        if (resized)
+        {
+            InvalidateMeasure();
+        }
+    }
+
+    /// <summary>
+    /// Called when a <see cref="SmrClearAccessory"/> with no command of its own is pressed: does
+    /// nothing.
+    /// </summary>
+    protected virtual void OnClearClicked()
+    {
+    }
+
+    /// <summary>
     /// Called when the field is pressed: runs <see cref="Command"/>.
     /// </summary>
     /// <remarks>
@@ -329,6 +395,7 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
             case nameof(BorderThickness):
             case nameof(CornerRadius):
             case nameof(Padding):
+            case nameof(IsEnabled) when _accessories is { Count: > 0 }:
                 InvalidateMeasure();
                 break;
         }
@@ -338,42 +405,10 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     {
         var field = (SmrChooserField)bindable;
         field._listener?.Stop();
-        field._listener = newValue is ICommand command ? new CommandListener(field, command) : null;
+        field._listener = newValue is ICommand command ? new CommandListener<SmrChooserField>(field, command, static field => field.RefreshIsEnabledProperty()) : null;
         field.RefreshIsEnabledProperty();
     }
 
     private static void OnCommandParameterChanged(BindableObject bindable, object? oldValue, object? newValue) =>
         ((SmrChooserField)bindable).RefreshIsEnabledProperty();
-
-    // Hears a command for its field, and holds the field weakly: a command lives in a view model,
-    // which can outlive the page by far, and most commands hold whoever listens to them strongly. The
-    // field holds the listener, for those that hold their listeners weakly instead, as .NET MAUI's
-    // Command does. Once the field is gone, the listener stays with the command until it next speaks.
-    private sealed class CommandListener
-    {
-        private readonly WeakReference<SmrChooserField> _field;
-
-        private readonly ICommand _command;
-
-        public CommandListener(SmrChooserField field, ICommand command)
-        {
-            _field = new WeakReference<SmrChooserField>(field);
-            _command = command;
-            _command.CanExecuteChanged += OnCanExecuteChanged;
-        }
-
-        public void Stop() => _command.CanExecuteChanged -= OnCanExecuteChanged;
-
-        private void OnCanExecuteChanged(object? sender, EventArgs e)
-        {
-            if (_field.TryGetTarget(out var field))
-            {
-                field.RefreshIsEnabledProperty();
-            }
-            else
-            {
-                Stop();
-            }
-        }
-    }
 }

@@ -9,13 +9,13 @@ namespace SumireCraft.Maui.Controls;
 
 /// <summary>
 /// The button a <see cref="SmrChooserField"/> is on iOS and Mac Catalyst: a line of text at its start,
-/// and a border of the library's.
+/// the field's accessories at its end, and a border of the library's.
 /// </summary>
 /// <remarks>
 /// It holds nothing of the field's but what it draws. A native object that held the field would keep
 /// both alive for good.
 /// </remarks>
-internal sealed class ChooserButton : UIButton
+internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
 {
     // How much of the text is left while the button is pressed, as a button of the system's own type
     // has it. This type fades nothing by itself.
@@ -33,6 +33,22 @@ internal sealed class ChooserButton : UIButton
     // What is kept free of text at each side, the border included.
     private Thickness _room;
 
+    private bool _rightToLeft;
+
+    private List<(AccessoryButton Button, AccessoryBox Box, bool IsPressable)> _accessories = [];
+
+    // What the keyboard stops on for the field itself once an accessory can be pressed. UIKit stops on
+    // nothing inside a view that takes the focus, so the field gives it up to this, which stands beside
+    // the accessories.
+    private UIButton? _focus;
+
+    // What a screen reader is given for the field itself once an accessory can be pressed. It stays the
+    // same one, as the accessories' buttons do: a reader loses its place when what it is on is replaced.
+    private UIAccessibilityElement? _field;
+
+    // What a screen reader has been given in the button's place.
+    private NSObject[] _offered = [];
+
     /// <summary>
     /// Makes a button that shows nothing yet.
     /// </summary>
@@ -43,6 +59,19 @@ internal sealed class ChooserButton : UIButton
         TitleLabel.LineBreakMode = UILineBreakMode.TailTruncation;
         Layer.AddSublayer(_border);
     }
+
+    /// <summary>
+    /// Raised with an accessory's number when it is pressed.
+    /// </summary>
+    public event Action<int>? AccessoryClicked;
+
+    /// <summary>
+    /// Gets how much of the width the accessories take.
+    /// </summary>
+    public double AccessoryRoom => AccessoryRow.RoomOf([.. _accessories.Select(accessory => accessory.Box)]);
+
+    /// <inheritdoc/>
+    public override bool CanBecomeFocused => _focus is null && base.CanBecomeFocused;
 
     /// <inheritdoc/>
     public override bool Highlighted
@@ -67,6 +96,7 @@ internal sealed class ChooserButton : UIButton
         SetTitleColor(color, UIControlState.Normal);
         SetTitleColor(color, UIControlState.Highlighted);
         SetTitleColor(color, UIControlState.Disabled);
+        SetNeedsLayout();
     }
 
     /// <summary>
@@ -79,14 +109,69 @@ internal sealed class ChooserButton : UIButton
     }
 
     /// <summary>
-    /// Draws the border given in the colour given, and keeps the room given free of text. Both are
-    /// given as they lie on the screen, whichever way the field is laid out.
+    /// Shows the accessories given in place of those shown, each in the font it is given.
     /// </summary>
-    public void ShowBox(BorderLook look, UIColor color, Thickness room)
+    public void ShowAccessories(IReadOnlyList<AccessoryLook> looks, Func<AccessoryLook, UIFont> fontFor)
+    {
+        if (_focus is null && looks.Any(look => look.IsPressable))
+        {
+            _focus = new UIButton(UIButtonType.Custom) { IsAccessibilityElement = false };
+            _focus.TouchUpInside += OnFocusPressed;
+            InsertSubview(_focus, 0);
+        }
+
+        var before = _accessories.ToDictionary(accessory => accessory.Button.Number, accessory => accessory.Button);
+        _accessories = [];
+        foreach (var look in looks)
+        {
+            if (!before.Remove(look.Number, out var button))
+            {
+                button = new AccessoryButton(look.Number);
+                AddSubview(button);
+            }
+
+            _accessories.Add((button, look.BoxWith(button.Show(look, fontFor(look))), look.IsPressable));
+        }
+
+        foreach (var gone in before.Values)
+        {
+            // A clear mark goes once it is pressed: the keyboard comes from it to the field.
+            var focused = gone.Focused;
+            gone.RemoveFromSuperview();
+            if (focused && _focus is not null)
+            {
+                UIFocusSystem.Create(this)?.RequestFocusUpdate(_focus);
+            }
+        }
+
+        SetNeedsLayout();
+    }
+
+    /// <summary>
+    /// Called by an accessory when it is pressed.
+    /// </summary>
+    public void SendAccessoryClicked(int number) => AccessoryClicked?.Invoke(number);
+
+    /// <inheritdoc/>
+    public override UIView? HitTest(CGPoint point, UIEvent? uievent)
+    {
+        // A touch on what stands in for the field is one on the field.
+        var hit = base.HitTest(point, uievent);
+
+        return hit is not null && hit == _focus ? this : hit;
+    }
+
+    /// <summary>
+    /// Draws the border given in the colour given, and keeps the room given free of text. Both are
+    /// given as they lie on the screen, whichever way the field is laid out. The accessories are not,
+    /// and are turned here.
+    /// </summary>
+    public void ShowBox(BorderLook look, UIColor color, Thickness room, bool rightToLeft)
     {
         _look = look;
         _color = color;
         _room = room;
+        _rightToLeft = rightToLeft;
         SetNeedsLayout();
     }
 
@@ -139,5 +224,74 @@ internal sealed class ChooserButton : UIButton
         }
 
         CATransaction.Commit();
+
+        PlaceAccessories();
+        DescribeToScreenReaders();
+    }
+
+    private static void OnFocusPressed(object? sender, EventArgs e) =>
+        (((UIView?)sender)?.Superview as ChooserButton)?.SendActionForControlEvents(UIControlEvent.TouchUpInside);
+
+    private void PlaceAccessories()
+    {
+        var border = _look.Thickness;
+        var inside = new Rect(
+            border.Left,
+            border.Top,
+            Math.Max(0, Bounds.Width - border.HorizontalThickness),
+            Math.Max(0, Bounds.Height - border.VerticalThickness));
+        var places = AccessoryRow.Place([.. _accessories.Select(accessory => accessory.Box)], inside, _rightToLeft);
+        for (var i = 0; i < places.Count; i++)
+        {
+            var (bounds, middle) = places[i];
+            _accessories[i].Button.Place(
+                new CGRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
+                new CGPoint(middle.X - bounds.X, middle.Y - bounds.Y));
+        }
+
+        if (_focus is not null)
+        {
+            // Beside the accessories and not under them, with the ring round the whole field.
+            _focus.Enabled = Enabled;
+            _focus.Frame = BesideAccessories();
+            using var outline = UIBezierPath.FromPath(
+                BorderGeometry.Fill(new RectF(0, 0, (float)Bounds.Width, (float)Bounds.Height), _look, 1).AsCGPath());
+            outline.ApplyTransform(CGAffineTransform.MakeTranslation(-_focus.Frame.X, 0));
+            _focus.FocusEffect = UIFocusHaloEffect.Create(outline);
+        }
+    }
+
+    // The field but for the end its accessories take.
+    private CGRect BesideAccessories()
+    {
+        var taken = _accessories.Count == 0 ? 0 : AccessoryRoom + (_rightToLeft ? _look.Thickness.Left : _look.Thickness.Right);
+
+        return new CGRect(_rightToLeft ? taken : 0, 0, Math.Max(0, Bounds.Width - taken), Bounds.Height);
+    }
+
+    // UIKit takes a button for one element, and hides what is inside it. With an accessory that can be
+    // pressed the button steps back, and offers the field and each of those in its place.
+    private void DescribeToScreenReaders()
+    {
+        NSObject[] offered = [];
+        var pressable = _accessories.Where(accessory => accessory.IsPressable).Select(accessory => accessory.Button).ToArray();
+        if (pressable.Length > 0)
+        {
+            _field ??= new UIAccessibilityElement(this) { AccessibilityTraits = (ulong)UIAccessibilityTrait.Button };
+            _field.AccessibilityLabel = AccessibilityLabel ?? CurrentTitle;
+            _field.AccessibilityHint = AccessibilityHint;
+            _field.AccessibilityIdentifier = AccessibilityIdentifier;
+            _field.AccessibilityFrameInContainerSpace = BesideAccessories();
+            offered = [_field, .. pressable];
+        }
+
+        if (offered.SequenceEqual(_offered))
+        {
+            return;
+        }
+
+        _offered = offered;
+        IsAccessibilityElement = offered.Length == 0;
+        this.SetAccessibilityElements(offered.Length == 0 ? null : NSArray.FromNSObjects(offered));
     }
 }

@@ -1,11 +1,12 @@
 using Android.Content.Res;
 using Android.Graphics.Drawables;
 using Android.Text;
+using Android.Util;
 using Android.Views;
-using AndroidX.AppCompat.Widget;
 using Microsoft.Maui.Platform;
 using AColor = Android.Graphics.Color;
 using Attribute = Android.Resource.Attribute;
+using Paint = Android.Graphics.Paint;
 using TextAlignment = Android.Views.TextAlignment;
 
 namespace SumireCraft.Maui.Controls;
@@ -34,9 +35,9 @@ internal sealed partial class ChooserFieldHandler
     }
 
     /// <inheritdoc/>
-    protected override AppCompatButton CreatePlatformView()
+    protected override ChooserButton CreatePlatformView()
     {
-        var button = new AppCompatButton(Context, null, 0)
+        var button = new ChooserButton(Context)
         {
             Clickable = true,
             Focusable = true,
@@ -51,11 +52,21 @@ internal sealed partial class ChooserFieldHandler
         return button;
     }
 
-    partial void ConnectButton(AppCompatButton button) => button.Click += OnClick;
+    partial void ConnectButton(ChooserButton button)
+    {
+        button.Click += OnClick;
+        button.AccessoryClicked += OnAccessoryClicked;
+    }
 
-    partial void DisconnectButton(AppCompatButton button) => button.Click -= OnClick;
+    partial void DisconnectButton(ChooserButton button)
+    {
+        button.Click -= OnClick;
+        button.AccessoryClicked -= OnAccessoryClicked;
+    }
 
-    partial void ShowFont() => PlatformView.UpdateFont(VirtualView, MauiContext!.Services.GetRequiredService<IFontManager>());
+    static partial void GetDefaultFontSize(IFontManager fonts, ref double size) => size = fonts.DefaultFontSize;
+
+    partial void ShowFont() => PlatformView.UpdateFont(VirtualView, Fonts);
 
     partial void ShowText()
     {
@@ -73,6 +84,20 @@ internal sealed partial class ChooserFieldHandler
 
     // ShowFill is left out here: the background is drawn with the border.
 
+    partial void ShowAccessories()
+    {
+        var first = PlatformView.ShowAccessories(
+            [.. _accessories.Select(Draw)],
+            new AColor(ThemeColors(Attribute.ColorControlHighlight).DefaultColor));
+
+        // .NET MAUI's own accessibility delegate, which carries the field's description, wraps the one
+        // that is there when it is made, so it is made again round the accessories'.
+        if (first)
+        {
+            UpdateValue(nameof(IView.Semantics));
+        }
+    }
+
     partial void ShowBox()
     {
         var given = InputBorder.LookOf(VirtualView) ?? default;
@@ -87,14 +112,38 @@ internal sealed partial class ChooserFieldHandler
         // Counted from the text's start and end, for Android to turn with the layout, and given after
         // the background, which can bring a padding of its own.
         var padding = VirtualView.Padding ?? EntryPadding(given.Thickness);
+        if (_accessories.Count > 0)
+        {
+            padding.Right = PlatformView.AccessoryRoom;
+        }
+
         PlatformView.SetPaddingRelative(
             Pixels(given.Thickness.Left + padding.Left),
             Pixels(given.Thickness.Top + padding.Top),
             Pixels(given.Thickness.Right + padding.Right),
             Pixels(given.Thickness.Bottom + padding.Bottom));
+        PlatformView.PlaceInside(look.Thickness, ((IVisualElementController)VirtualView).EffectiveFlowDirection.HasFlag(EffectiveFlowDirection.RightToLeft));
     }
 
+    private IFontManager Fonts => MauiContext!.Services.GetRequiredService<IFontManager>();
+
     private void OnClick(object? sender, EventArgs e) => VirtualView.SendClicked();
+
+    private void OnAccessoryClicked(int number) => VirtualView.SendAccessoryClicked(number);
+
+    private DrawnAccessory Draw(AccessoryLook look)
+    {
+        var size = Fonts.GetFontSize(look.Font);
+        var paint = new Paint
+        {
+            AntiAlias = true,
+            Color = look.Color?.ToPlatform() ?? new AColor(ThemeColors(Attribute.TextColorPrimary).DefaultColor),
+            TextSize = TypedValue.ApplyDimension(size.Unit, size.Value, Context.Resources!.DisplayMetrics),
+        };
+        paint.SetTypeface(Fonts.GetTypeface(look.Font));
+
+        return new DrawnAccessory(look, paint, look.BoxWith(Context.FromPixels(paint.MeasureText(look.Glyph))));
+    }
 
     // An SmrEntry's border down a side moves its text in by as much. One above or below the text lies in
     // the room that is there anyway.
