@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using OpenQA.Selenium;
@@ -170,6 +171,12 @@ internal abstract class SampleUi(AppiumDriver driver)
     /// </remarks>
     public virtual bool HasKeyboard(AppiumElement element) =>
         throw new NotSupportedException("No test here types without saying into what.");
+
+    /// <summary>
+    /// Why the line of an input that has the focus cannot be read from a picture, or
+    /// <see langword="null"/> where it can.
+    /// </summary>
+    public virtual string? WhyTheFocusedLineIsHidden => null;
 
     /// <summary>
     /// Scrolls until something below the fold is on screen, so that its position can be read.
@@ -672,6 +679,11 @@ internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
     private const long InFront = 4;
     private const int Shift = 1 << 1;
 
+    public override string? WhyTheFocusedLineIsHidden =>
+        KeyboardNavigationIsOn()
+            ? "Turn Keyboard navigation off in System Settings, under Keyboard: the ring it draws round an entry covers the line."
+            : null;
+
     // An alert is an AppKit sheet, not a UIKit view, and AppKit says it differently: the title and
     // the message are the value of a static text, and a button's text is its title. The page's own
     // text is still a label.
@@ -703,6 +715,24 @@ internal sealed class MacCatalystUi(AppiumDriver driver) : AppleUi(driver)
             $"({x}, {y}) is outside the sample's window, which is {window.Size} at {window.Location}.");
 
         Click(x, y);
+    }
+
+    /// <summary>
+    /// Whether this Mac has Keyboard navigation on. With it off, UIKit is sent the Tab key and moves
+    /// nothing; with it on, a ring is drawn round whatever has the focus, an entry too.
+    /// </summary>
+    public static bool KeyboardNavigationIsOn()
+    {
+        var start = new ProcessStartInfo("/usr/bin/defaults", ["read", "-g", "AppleKeyboardUIMode"])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        using var defaults = Process.Start(start)!;
+        var mode = defaults.StandardOutput.ReadToEnd().Trim();
+        defaults.WaitForExit();
+
+        return mode is not ("" or "0");
     }
 
     /// <summary>

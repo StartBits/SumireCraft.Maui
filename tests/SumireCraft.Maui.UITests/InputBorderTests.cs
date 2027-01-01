@@ -102,6 +102,8 @@ public abstract class InputBorderTests : SamplePageTests
     [Fact]
     public void AVisualStateForTheFocus_ThickensTheLine()
     {
+        Assert.SkipWhen(Ui.WhyTheFocusedLineIsHidden is not null, Ui.WhyTheFocusedLineIsHidden ?? string.Empty);
+
         Open();
         var entry = Find(AbcEntry);
         var before = Ink.OfLine(entry, 132, 103, 224);

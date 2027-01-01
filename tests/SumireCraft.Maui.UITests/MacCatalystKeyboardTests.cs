@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 
 namespace SumireCraft.Maui.UITests;
@@ -72,25 +71,10 @@ public sealed class MacCatalystKeyboardTests(MacCatalystSampleApp app) : SampleP
     private static MacCatalystSampleApp StartedAgain(MacCatalystSampleApp app)
     {
         app.SkipUnlessReady();
-        Assert.SkipUnless(KeyboardNavigationIsOn(), "Turn Keyboard navigation on in System Settings, under Keyboard.");
+        Assert.SkipUnless(MacCatalystUi.KeyboardNavigationIsOn(), "Turn Keyboard navigation on in System Settings, under Keyboard.");
         app.Close();
 
         return app;
-    }
-
-    // With it off, UIKit is sent the key and moves nothing.
-    private static bool KeyboardNavigationIsOn()
-    {
-        var start = new ProcessStartInfo("/usr/bin/defaults", ["read", "-g", "AppleKeyboardUIMode"])
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        using var defaults = Process.Start(start)!;
-        var mode = defaults.StandardOutput.ReadToEnd().Trim();
-        defaults.WaitForExit();
-
-        return mode is not ("" or "0");
     }
 
     private void Open()

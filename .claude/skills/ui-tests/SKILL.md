@@ -505,8 +505,10 @@ names the command and does not run it.
 - The Mac Catalyst keyboard tests need Keyboard navigation on, in System Settings under Keyboard:
   without it UIKit is sent the Tab key and moves nothing. They are skipped while it is off, which
   `defaults read -g AppleKeyboardUIMode` says with a 0, or with an error where it was never set
-  (macOS 27.3). The workflow turns it on for its
-  runner.
+  (macOS 27.3). With it on, a ring round the entry that has the focus covers its line (seen on a
+  runner, macOS 27.0.1), so `AVisualStateForTheFocus_ThickensTheLine` is skipped instead. One
+  setting cannot run them all: the workflow runs the keyboard tests by themselves, last, and turns
+  it on for them alone.
 - When `xcode-select -p` names anything but the Xcode, put it back:
   `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - Install the workload as `sudo TMPDIR=/tmp dotnet workload install maui`, from inside the
