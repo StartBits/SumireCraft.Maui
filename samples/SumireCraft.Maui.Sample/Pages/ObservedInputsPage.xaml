@@ -42,7 +42,10 @@
 
     <smr:SmrChooserField
       Text="Chooser field"
-      BorderThickness="0,0,0,1" />
+      BorderThickness="0,0,0,1">
+      <smr:SmrClearAccessory />
+      <smr:SmrDropDownAccessory />
+    </smr:SmrChooserField>
 
   </VerticalStackLayout>
 

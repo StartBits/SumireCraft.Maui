@@ -18,6 +18,10 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
   to choose another on a screen of the application's own. It has the border of `SmrEntry`, and is a
   button to a screen reader and to the keyboard. It needs `UseSumireCraft()`, which registers what
   draws it.
+- `SmrAccessory`: a small picture at the end of an `SmrChooserField`, a character or a glyph of an icon
+  font, which is a button of its own when it has a command. `SmrDropDownAccessory` is a triangle that
+  says the field opens something, and `SmrClearAccessory` a clear mark, shown while the field has a
+  text; what it clears is the application's.
 
 ### Changed
 

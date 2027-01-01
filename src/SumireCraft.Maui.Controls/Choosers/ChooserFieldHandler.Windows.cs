@@ -7,18 +7,17 @@ using Brush = Microsoft.UI.Xaml.Media.Brush;
 using SolidColorBrush = Microsoft.UI.Xaml.Media.SolidColorBrush;
 using Thickness = Microsoft.Maui.Thickness;
 using WinCornerRadius = Microsoft.UI.Xaml.CornerRadius;
-using WinHorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment;
 using WinResourceDictionary = Microsoft.UI.Xaml.ResourceDictionary;
 using WinStyle = Microsoft.UI.Xaml.Style;
 using WinThickness = Microsoft.UI.Xaml.Thickness;
 
 namespace SumireCraft.Maui.Controls;
 
-// On Windows the field is .NET MAUI's button with one TextBlock in it. WinUI's template draws a button's
-// background and border, and swaps their brushes for theme resources as the pointer moves over it, it
-// is pressed or disabled. Those resources are given in the button's own resources: bare until the
-// pointer is over it, unless the application gave a background, and the border in one colour
-// throughout.
+// On Windows the field is .NET MAUI's button with one TextBlock in it (ChooserButton). WinUI's template
+// draws a button's background and border, and swaps their brushes for theme resources as the pointer
+// moves over it, it is pressed or disabled. Those resources are given in the button's own resources:
+// bare until the pointer is over it, unless the application gave a background, and the border in one
+// colour throughout.
 internal sealed partial class ChooserFieldHandler
 {
     private static readonly string[] FillKeys =
@@ -45,34 +44,33 @@ internal sealed partial class ChooserFieldHandler
     private SolidColorBrush? _line;
 
     /// <inheritdoc/>
-    protected override MauiButton CreatePlatformView()
+    protected override ChooserButton CreatePlatformView()
     {
-        var button = new MauiButton
-        {
-            Content = _text,
-            HorizontalContentAlignment = WinHorizontalAlignment.Stretch,
-        };
+        var button = new ChooserButton(_text);
         button.Resources.MergedDictionaries.Add(CreateBareLook());
 
         return button;
     }
 
-    partial void ConnectButton(MauiButton button)
+    partial void ConnectButton(ChooserButton button)
     {
         button.Click += OnClick;
+        button.AccessoryClicked += OnAccessoryClicked;
         button.Tapped += OnTapped;
         button.DoubleTapped += OnDoubleTapped;
     }
 
-    partial void DisconnectButton(MauiButton button)
+    partial void DisconnectButton(ChooserButton button)
     {
         button.Click -= OnClick;
+        button.AccessoryClicked -= OnAccessoryClicked;
         button.Tapped -= OnTapped;
         button.DoubleTapped -= OnDoubleTapped;
     }
 
-    partial void ShowFont() =>
-        _text.UpdateFont(((ITextStyle)VirtualView).Font, MauiContext!.Services.GetRequiredService<IFontManager>());
+    static partial void GetDefaultFontSize(IFontManager fonts, ref double size) => size = fonts.DefaultFontSize;
+
+    partial void ShowFont() => _text.UpdateFont(((ITextStyle)VirtualView).Font, Fonts);
 
     partial void ShowText()
     {
@@ -101,6 +99,8 @@ internal sealed partial class ChooserFieldHandler
         }
     }
 
+    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, Fonts);
+
     partial void ShowBox()
     {
         // WinUI mirrors a control laid out right to left by itself, its border, padding and corners
@@ -110,8 +110,7 @@ internal sealed partial class ChooserFieldHandler
         PlatformView.BorderThickness = new WinThickness(thickness.Left, thickness.Top, thickness.Right, thickness.Bottom);
         PlatformView.CornerRadius = new WinCornerRadius(radius.TopLeft, radius.TopRight, radius.BottomRight, radius.BottomLeft);
 
-        var padding = VirtualView.Padding ?? EntryPadding;
-        PlatformView.Padding = new WinThickness(padding.Left, padding.Top, padding.Right, padding.Bottom);
+        PlatformView.GiveRoom(VirtualView.Padding ?? EntryPadding);
 
         if (look.Color is { } color)
         {
@@ -129,7 +128,11 @@ internal sealed partial class ChooserFieldHandler
         }
     }
 
+    private IFontManager Fonts => MauiContext!.Services.GetRequiredService<IFontManager>();
+
     private void OnClick(object sender, RoutedEventArgs e) => VirtualView.SendClicked();
+
+    private void OnAccessoryClicked(int number) => VirtualView.SendAccessoryClicked(number);
 
     // WinUI hands a button's tap on to what the button is in, whose own tap gesture would run beside the
     // field's command. .NET MAUI stops it for its own buttons, through a member no other handler can

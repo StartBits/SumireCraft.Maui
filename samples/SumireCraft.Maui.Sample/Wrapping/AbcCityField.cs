@@ -6,7 +6,8 @@ namespace SumireCraft.Maui.Sample.Wrapping;
 
 /// <summary>
 /// A field to choose a city with, as an application called Abc would write it: it opens the page of
-/// cities by itself, so a page that uses it says neither how nor with what command.
+/// cities by itself, and has a mark that clears it, so a page that uses it says neither how nor with
+/// what command.
 /// </summary>
 /// <remarks>
 /// The style for every <see cref="SmrChooserField"/> in Resources/Styles/SmrStyles.xaml reaches it,
@@ -23,6 +24,16 @@ public class AbcCityField : SmrChooserField
         typeof(AbcCityField),
         defaultBindingMode: BindingMode.TwoWay,
         propertyChanged: static (bindable, _, city) => ((AbcCityField)bindable).Text = (string?)city);
+
+    /// <summary>
+    /// Gives the field a triangle while no city is chosen, and a mark that clears it in the same place
+    /// once one is.
+    /// </summary>
+    public AbcCityField()
+    {
+        Accessories.Add(new SmrClearAccessory());
+        Accessories.Add(new SmrDropDownAccessory { Visibility = AccessoryVisibility.WhileEmpty });
+    }
 
     /// <summary>
     /// Gets or sets the city chosen. Bound both ways by default, as an entry's text is.
@@ -46,4 +57,7 @@ public class AbcCityField : SmrChooserField
             SumireCraftExceptions.Report(exception, ExceptionOrigin.Command, nameof(AbcCityField));
         }
     }
+
+    /// <inheritdoc/>
+    protected override void OnClearClicked() => City = null;
 }

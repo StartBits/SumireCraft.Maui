@@ -26,17 +26,20 @@ internal sealed partial class ChooserFieldHandler
     {
         _listener.Handler = new WeakReference<ChooserFieldHandler>(this);
         button.TouchUpInside += _listener.OnTouchUpInside;
+        button.AccessoryClicked += _listener.OnAccessoryClicked;
     }
 
-    partial void DisconnectButton(ChooserButton button) => button.TouchUpInside -= _listener.OnTouchUpInside;
-
-    partial void ShowFont()
+    partial void DisconnectButton(ChooserButton button)
     {
-        // The size .NET MAUI gives an Entry that has none here, larger than the font manager's own: 17
-        // points against 14, seen on iOS with .NET MAUI 10.0.20.
-        var fonts = MauiContext!.Services.GetRequiredService<IFontManager>();
-        PlatformView.ShowFont(fonts.GetFont(((ITextStyle)VirtualView).Font, UIFont.LabelFontSize));
+        button.TouchUpInside -= _listener.OnTouchUpInside;
+        button.AccessoryClicked -= _listener.OnAccessoryClicked;
     }
+
+    // The size .NET MAUI gives an Entry that has none here, larger than the font manager's own: 17
+    // points against 14, seen on iOS with .NET MAUI 10.0.20.
+    static partial void GetDefaultFontSize(IFontManager fonts, ref double size) => size = UIFont.LabelFontSize;
+
+    partial void ShowFont() => PlatformView.ShowFont(FontFor(((ITextStyle)VirtualView).Font));
 
     partial void ShowText()
     {
@@ -46,11 +49,18 @@ internal sealed partial class ChooserFieldHandler
 
     partial void ShowFill() => MapBackground(this, VirtualView);
 
+    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, look => FontFor(look.Font));
+
     partial void ShowBox()
     {
         var given = InputBorder.LookOf(VirtualView);
         var flow = ((IVisualElementController)VirtualView).EffectiveFlowDirection;
         var padding = VirtualView.Padding ?? EntryPadding(given);
+        if (_accessories.Count > 0)
+        {
+            padding.Right = PlatformView.AccessoryRoom;
+        }
+
         var look = given ?? default;
         var room = new Thickness(
             look.Thickness.Left + padding.Left,
@@ -63,8 +73,13 @@ internal sealed partial class ChooserFieldHandler
         PlatformView.ShowBox(
             look.LaidOut(flow),
             look.Color?.ToPlatform() ?? Now(UIColor.Label),
-            (look with { Thickness = room }).LaidOut(flow).Thickness);
+            (look with { Thickness = room }).LaidOut(flow).Thickness,
+            flow.HasFlag(EffectiveFlowDirection.RightToLeft),
+            VirtualView.HasAccessories);
     }
+
+    private UIFont FontFor(Microsoft.Maui.Font font) =>
+        MauiContext!.Services.GetRequiredService<IFontManager>().GetFont(font, UIFont.LabelFontSize);
 
     private static Thickness EntryPadding(BorderLook? look)
     {
@@ -88,6 +103,14 @@ internal sealed partial class ChooserFieldHandler
             if (Handler?.TryGetTarget(out var handler) == true)
             {
                 handler.VirtualView.SendClicked();
+            }
+        }
+
+        public void OnAccessoryClicked(int number)
+        {
+            if (Handler?.TryGetTarget(out var handler) == true)
+            {
+                handler.VirtualView.SendAccessoryClicked(number);
             }
         }
     }

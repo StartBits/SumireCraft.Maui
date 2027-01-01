@@ -1,0 +1,155 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://sumirecraft.startbits.com"
+             x:Class="SumireCraft.Maui.Sample.Pages.AccessoryPage"
+             Title="SmrAccessory">
+
+  <Grid RowDefinitions="Auto,*">
+
+    <!-- What was pressed last, counted so that the same press twice is seen to be two. Above what
+         scrolls, to be read wherever the page is. -->
+    <Label
+      x:Name="SaidLabel"
+      AutomationId="Said"
+      Padding="24,12"
+      Text="nothing (0)" />
+
+    <ScrollView
+      Grid.Row="1"
+      AutomationId="AccessoryPageScroll">
+      <VerticalStackLayout
+        Padding="24"
+        Spacing="12">
+
+        <Label
+          Text="Small pictures at the end of an SmrChooserField. One with a command is a button of its own; one without is part of the field." />
+
+        <!-- A triangle while nothing is chosen, and the clear mark in its place once something is: they
+             are as wide as each other, so both pictures stand in the same spot. -->
+        <smr:SmrChooserField
+          x:Name="TurnsField"
+          AutomationId="TurnsField"
+          Placeholder="Choose a city"
+          BorderThickness="0,0,0,1">
+          <smr:SmrClearAccessory
+            x:Name="TurnsClear"
+            AutomationId="TurnsClear" />
+          <smr:SmrDropDownAccessory Visibility="WhileEmpty" />
+        </smr:SmrChooserField>
+
+        <!-- Side by side, and laid out right to left: the first is next to the text. -->
+        <smr:SmrChooserField
+          x:Name="TurnedField"
+          AutomationId="TurnedField"
+          FlowDirection="RightToLeft"
+          Text="Osaka"
+          BorderThickness="1"
+          CornerRadius="8">
+          <smr:SmrClearAccessory
+            x:Name="TurnedClear"
+            AutomationId="TurnedClear" />
+          <smr:SmrAccessory
+            x:Name="TurnedSearch"
+            AutomationId="TurnedSearch"
+            Glyph="&#x2315;"
+            SemanticProperties.Description="Search" />
+        </smr:SmrChooserField>
+
+        <!-- Padding is the accessory's to press, and margin the field's. -->
+        <smr:SmrChooserField
+          x:Name="RoomyField"
+          AutomationId="RoomyField"
+          Text="Osaka"
+          BorderThickness="1"
+          CornerRadius="8">
+          <smr:SmrClearAccessory
+            x:Name="RoomyClear"
+            AutomationId="RoomyClear"
+            Margin="0,0,40,0"
+            Padding="8,0,40,0" />
+        </smr:SmrChooserField>
+
+        <!-- The first switch is whether the accessory's command can run, the second the field's own. -->
+        <HorizontalStackLayout Spacing="8">
+          <Switch
+            x:Name="SearchSwitch"
+            AutomationId="SearchSwitch"
+            Toggled="OnSearchToggled" />
+          <Switch
+            x:Name="FieldSwitch"
+            AutomationId="FieldSwitch"
+            IsToggled="True"
+            Toggled="OnFieldToggled" />
+        </HorizontalStackLayout>
+
+        <smr:SmrChooserField
+          x:Name="SwitchedField"
+          AutomationId="SwitchedField"
+          Text="Osaka"
+          BorderThickness="1"
+          CornerRadius="8">
+          <smr:SmrAccessory
+            x:Name="SwitchedSearch"
+            AutomationId="SwitchedSearch"
+            Glyph="&#x2315;"
+            SemanticProperties.Description="Look up" />
+        </smr:SmrChooserField>
+
+        <!-- A text that would run under them, in the widest window too, which it is cut short of. -->
+        <smr:SmrChooserField
+          AutomationId="CrowdedField"
+          Text="Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch, a village in Wales with a railway station, whose name was made this long in the nineteenth century so that travellers would stop to look at the sign, and which is still the longest of any place in Europe, as the sign itself has told everyone who stopped there since"
+          TextColor="Black"
+          BorderThickness="0,0,0,1">
+          <smr:SmrClearAccessory Color="Red" />
+        </smr:SmrChooserField>
+
+        <!-- However large an accessory, the field is as high as its text, and nothing is drawn
+             outside it. -->
+        <Grid
+          ColumnDefinitions="*,*"
+          ColumnSpacing="12">
+          <smr:SmrChooserField
+            AutomationId="BareField"
+            Text="Osaka"
+            MinimumHeightRequest="0"
+            VerticalOptions="Start"
+            BorderThickness="1" />
+          <VerticalStackLayout Grid.Column="1">
+            <Label
+              AutomationId="AboveLarge"
+              Text="Above" />
+            <smr:SmrChooserField
+              AutomationId="LargeField"
+              Text="Osaka"
+              MinimumHeightRequest="0"
+              BorderThickness="1">
+              <smr:SmrAccessory
+                Glyph="&#x25BC;"
+                FontSize="120"
+                Color="Red" />
+            </smr:SmrChooserField>
+          </VerticalStackLayout>
+        </Grid>
+
+        <!-- Its command can run once, and again after the field is pressed. -->
+        <smr:SmrChooserField
+          x:Name="OnceField"
+          AutomationId="OnceField"
+          Text="Osaka"
+          BorderThickness="1"
+          CornerRadius="8">
+          <smr:SmrAccessory
+            x:Name="OnceSearch"
+            AutomationId="OnceSearch"
+            Glyph="&#x2315;"
+            SemanticProperties.Description="Find once" />
+        </smr:SmrChooserField>
+
+      </VerticalStackLayout>
+    </ScrollView>
+
+  </Grid>
+
+</ContentPage>
