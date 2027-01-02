@@ -99,7 +99,7 @@ internal sealed partial class ChooserFieldHandler
         }
     }
 
-    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, Fonts);
+    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, _leading, Fonts);
 
     partial void ShowBox()
     {

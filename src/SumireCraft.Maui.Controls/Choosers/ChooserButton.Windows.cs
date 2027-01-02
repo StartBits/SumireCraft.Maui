@@ -20,7 +20,7 @@ namespace SumireCraft.Maui.Controls;
 
 /// <summary>
 /// The button a <see cref="SmrChooserField"/> is on Windows: .NET MAUI's, with a line of text in it and
-/// the field's accessories after that.
+/// the field's accessories round that.
 /// </summary>
 /// <remarks>
 /// WinUI lays a button's content out itself, so an accessory that can be pressed is a button inside the
@@ -31,6 +31,9 @@ internal sealed partial class ChooserButton : MauiButton
     // A button that is bare until the pointer is over it, in the colours of the one that clears a
     // TextBox: a style, for it to follow the theme the field is shown in.
     private static WinStyle? _accessoryStyle;
+
+    // How much is left of the colour of a dimmed accessory.
+    private const double Dimmed = 0.38;
 
     private readonly ContentRow _row;
 
@@ -54,14 +57,15 @@ internal sealed partial class ChooserButton : MauiButton
     public event Action<int>? AccessoryClicked;
 
     /// <summary>
-    /// Gives the text the room round it, whose right the accessories take while there are any.
+    /// Gives the text the room round it, whose right the accessories take while there are any, and whose
+    /// left the one before the text.
     /// </summary>
     public void GiveRoom(Thickness room) => _row.GiveRoom(room);
 
     /// <summary>
     /// Shows the accessories given in place of those shown.
     /// </summary>
-    public void ShowAccessories(IReadOnlyList<AccessoryLook> looks, IFontManager fonts)
+    public void ShowAccessories(IReadOnlyList<AccessoryLook> looks, AccessoryLook? leading, IFontManager fonts)
     {
         // The keyboard may be on an accessory that goes, as a clear mark does once pressed. It stays on
         // the accessory while that is still to be had, and comes to the field otherwise: WinUI would
@@ -69,7 +73,9 @@ internal sealed partial class ChooserButton : MauiButton
         var (focused, state) = FocusedAccessory();
 
         _shown.Clear();
-        _row.ShowAccessories([.. looks.Select(look => _shown[look.Number] = Create(look, fonts))]);
+        _row.ShowAccessories(
+            leading is null ? null : Create(leading, fonts),
+            [.. looks.Select(look => _shown[look.Number] = Create(look, fonts))]);
 
         if (focused is not { } number)
         {
@@ -124,6 +130,13 @@ internal sealed partial class ChooserButton : MauiButton
         if (look.Color is { } color)
         {
             picture.Foreground = color.ToPlatform();
+
+            // Given no colour, it has that of the button it is in, which is dim already while the field is
+            // disabled. One that can be pressed is dimmed by the style below.
+            if (look.IsDimmed && !look.IsPressable)
+            {
+                picture.Opacity = Dimmed;
+            }
         }
 
         // As wide as its picture where that is wider than the least it may be.
@@ -243,12 +256,16 @@ internal sealed partial class ChooserButton : MauiButton
         </Style>
         """);
 
-    // The text, and the accessories after it, the last outermost. They are as high as the field and never
-    // make it higher, as on the other platforms. WinUI turns the row round in a field laid out right to
-    // left.
+    // The text, the accessories after it, the last outermost, and the one before it. They are as high as
+    // the field and never make it higher, as on the other platforms. WinUI turns the row round in a field
+    // laid out right to left.
     private sealed partial class ContentRow : Panel
     {
         private readonly TextBlock _text;
+
+        private IReadOnlyList<FrameworkElement> _accessories = [];
+
+        private FrameworkElement? _leading;
 
         private Thickness _room;
 
@@ -265,11 +282,18 @@ internal sealed partial class ChooserButton : MauiButton
         }
 
         // The keyboard goes through them in the order they are given.
-        public void ShowAccessories(IReadOnlyList<FrameworkElement> accessories)
+        public void ShowAccessories(FrameworkElement? leading, IReadOnlyList<FrameworkElement> accessories)
         {
             while (Children.Count > 1)
             {
                 Children.RemoveAt(1);
+            }
+
+            _leading = leading;
+            _accessories = accessories;
+            if (leading is not null)
+            {
+                Children.Add(leading);
             }
 
             foreach (var accessory in accessories)
@@ -280,12 +304,12 @@ internal sealed partial class ChooserButton : MauiButton
 
         protected override WinSize MeasureOverride(WinSize availableSize)
         {
-            var taken = Taken(element =>
+            foreach (var picture in Children.Skip(1))
             {
-                element.Measure(new WinSize(double.PositiveInfinity, double.PositiveInfinity));
+                picture.Measure(new WinSize(double.PositiveInfinity, double.PositiveInfinity));
+            }
 
-                return element.DesiredSize.Width;
-            });
+            var taken = BeforeText + AfterText;
             _text.Measure(new WinSize(Math.Max(0, availableSize.Width - taken), double.PositiveInfinity));
 
             return new WinSize(
@@ -297,28 +321,39 @@ internal sealed partial class ChooserButton : MauiButton
         {
             var right = finalSize.Width;
             var isCut = false;
-            for (var i = Children.Count - 1; i > 0; i--)
+            foreach (var accessory in _accessories.Reverse())
             {
-                // One higher than the field keeps its middle on the field's, and is cut above and below.
-                var (width, high) = (Children[i].DesiredSize.Width, Math.Max(finalSize.Height, Children[i].DesiredSize.Height));
-                right -= width;
-                Children[i].Arrange(new Windows.Foundation.Rect(Math.Max(0, right), (finalSize.Height - high) / 2, width, high));
-                isCut |= high > finalSize.Height;
+                right -= accessory.DesiredSize.Width;
+                Place(accessory, right);
+            }
+
+            if (_leading is not null)
+            {
+                Place(_leading, 0);
             }
 
             Clip = isCut ? new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, finalSize.Width, finalSize.Height) } : null;
 
             var height = _text.DesiredSize.Height;
             var above = Math.Max(0, (finalSize.Height - _room.VerticalThickness - height) / 2);
-            var textWidth = Math.Max(0, finalSize.Width - Taken(element => element.DesiredSize.Width));
-            _text.Arrange(new Windows.Foundation.Rect(_room.Left, _room.Top + above, textWidth, height));
+            var textWidth = Math.Max(0, finalSize.Width - BeforeText - AfterText);
+            _text.Arrange(new Windows.Foundation.Rect(BeforeText, _room.Top + above, textWidth, height));
 
             return finalSize;
+
+            // One higher than the field keeps its middle on the field's, and is cut above and below.
+            void Place(FrameworkElement picture, double left)
+            {
+                var high = Math.Max(finalSize.Height, picture.DesiredSize.Height);
+                picture.Arrange(new Windows.Foundation.Rect(Math.Max(0, left), (finalSize.Height - high) / 2, picture.DesiredSize.Width, high));
+                isCut |= high > finalSize.Height;
+            }
         }
 
-        // The width that is not the text's.
-        private double Taken(Func<UIElement, double> widthOf) =>
-            _room.Left + (Children.Count > 1 ? Children.Skip(1).Sum(widthOf) : _room.Right);
+        // The width that is not the text's, once what is there has been measured.
+        private double BeforeText => _leading?.DesiredSize.Width ?? _room.Left;
+
+        private double AfterText => _accessories.Count > 0 ? _accessories.Sum(accessory => accessory.DesiredSize.Width) : _room.Right;
     }
 
     // .NET MAUI's own hides all that is in a button from a screen reader. This one hides all but the

@@ -43,6 +43,20 @@ public class AccessoryRowTests
         Assert.Equal(new Point(middle, 25), centre);
     }
 
+    // At the field's start, with its margin and padding turned as the others' are.
+    [Theory]
+    [InlineData(false, 8, 28)]
+    [InlineData(true, 144, 168)]
+    public void TheLeadingOne_LiesAgainstTheBorderAtTheStart(bool rightToLeft, double left, double middle)
+    {
+        var box = new AccessoryBox(44, new Thickness(6, 3, 10, 1), new Thickness(10, 8, 14, 4));
+
+        var (bounds, centre) = AccessoryRow.PlaceLeading(box, Inside, rightToLeft);
+
+        Assert.Equal(new Rect(left, 5, 44, 36), bounds);
+        Assert.Equal(new Point(middle, 25), centre);
+    }
+
     [Fact]
     public void TheRoomTaken_IsEveryWidthAndMargin()
     {

@@ -22,6 +22,9 @@ internal sealed record AccessoryLook(
     // anything a finger presses.
     public const double PressableWidth = 44;
 
+    // Whether its picture is paler than its colour: its command cannot run, or the field says so.
+    public bool IsDimmed { get; init; } = !CanRun;
+
     // How wide it is, given how wide the platform finds its picture to be.
     public double WidthWith(double picture) =>
         Width >= 0 ? Width : Math.Max(picture + Padding.HorizontalThickness, IsPressable ? PressableWidth : 0);

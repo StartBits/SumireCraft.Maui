@@ -14,7 +14,7 @@ namespace SumireCraft.Maui.Controls;
 /// </remarks>
 internal sealed class AccessoryButton : UIButton
 {
-    // How much is left of one that is pressed, as of the field's text, and of one whose command cannot run.
+    // How much is left of one that is pressed, as of the field's text, and of a dimmed one.
     private const float Pressed = 0.2f;
     private const float Dimmed = 0.38f;
 
@@ -70,7 +70,7 @@ internal sealed class AccessoryButton : UIButton
 
         // Of one that is only looked at, the touches are the field's.
         UserInteractionEnabled = look.IsPressable;
-        Alpha = look.CanRun ? 1 : Dimmed;
+        Alpha = look.IsDimmed ? Dimmed : 1;
 
         TitleLabel.Font = font;
         SetTitle(look.Glyph, UIControlState.Normal);

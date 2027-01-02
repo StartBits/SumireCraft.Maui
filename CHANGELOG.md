@@ -21,7 +21,8 @@ A release that raises the minimum version of .NET MAUI says so under *Changed*.
 - `SmrAccessory`: a small picture at the end of an `SmrChooserField`, a character or a glyph of an icon
   font, which is a button of its own when it has a command. `SmrDropDownAccessory` is a triangle that
   says the field opens something, and `SmrClearAccessory` a clear mark, shown while the field has a
-  text; what it clears is the application's.
+  text; what it clears is the application's. `SmrChooserField.LeadingAccessory` is one before the
+  text, which is only looked at.
 
 ### Changed
 

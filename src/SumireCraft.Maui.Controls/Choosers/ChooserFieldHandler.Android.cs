@@ -88,6 +88,7 @@ internal sealed partial class ChooserFieldHandler
     {
         var first = PlatformView.ShowAccessories(
             [.. _accessories.Select(Draw)],
+            _leading is null ? null : Draw(_leading),
             new AColor(ThemeColors(Attribute.ColorControlHighlight).DefaultColor));
 
         // .NET MAUI's own accessibility delegate, which carries the field's description, wraps the one
@@ -115,6 +116,11 @@ internal sealed partial class ChooserFieldHandler
         if (_accessories.Count > 0)
         {
             padding.Right = PlatformView.AccessoryRoom;
+        }
+
+        if (_leading is not null)
+        {
+            padding.Left = PlatformView.LeadingRoom;
         }
 
         PlatformView.SetPaddingRelative(
