@@ -32,6 +32,8 @@ public partial class AccessoryPage : ContentPage
         RoomyField.Command = Saying("field pressed");
         RoomyClear.Command = Saying("cleared");
 
+        LeadingField.Command = Saying("field pressed");
+
         _lookUp = new Command(() => Say("looked up"), () => SearchSwitch.IsToggled);
         SwitchedField.Command = Saying("field pressed");
         SwitchedSearch.Command = _lookUp;

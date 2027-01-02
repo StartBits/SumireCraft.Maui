@@ -50,15 +50,10 @@ internal sealed class AccessoryCollection(SmrChooserField field) : Collection<Sm
         field.OnAccessoriesChanged(resized: true);
     }
 
-    // One accessory has one field to take its look from and to tell of a press.
     private void Take(SmrAccessory item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.Parent is not null)
-        {
-            throw new InvalidOperationException("The accessory is in a field already. Each field needs an accessory of its own.");
-        }
-
+        item.ThrowIfInAField();
         item.Number = _next++;
     }
 }

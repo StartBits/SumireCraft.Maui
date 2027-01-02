@@ -6,8 +6,8 @@ using Font = Microsoft.Maui.Font;
 namespace SumireCraft.Maui.Controls;
 
 /// <summary>
-/// A small picture at the end of a <see cref="SmrChooserField"/>, such as one that looks something up.
-/// <see cref="SmrDropDownAccessory"/> is the triangle that says a field opens, and
+/// A small picture in a <see cref="SmrChooserField"/>, after its text or before it, such as one that
+/// looks something up. <see cref="SmrDropDownAccessory"/> is the triangle that says a field opens, and
 /// <see cref="SmrClearAccessory"/> the mark that clears it.
 /// </summary>
 /// <remarks>
@@ -21,8 +21,9 @@ namespace SumireCraft.Maui.Controls;
 /// With none it is only looked at: a press on it is the field's, and a screen reader is not told of it.
 /// </para>
 /// <para>
-/// It goes in <see cref="SmrChooserField.Accessories"/>, and is no view: it shows only there. One
-/// belongs to one field. A disabled field shows none.
+/// It goes in <see cref="SmrChooserField.Accessories"/>, or with no command in
+/// <see cref="SmrChooserField.LeadingAccessory"/>, and is no view: it shows only there. One belongs to
+/// one field. A disabled field shows none but the leading one.
 /// </para>
 /// </remarks>
 /// <example>
@@ -95,7 +96,7 @@ public class SmrAccessory : StyleableElement
     /// Backs the <see cref="Command"/> property.
     /// </summary>
     public static readonly BindableProperty CommandProperty =
-        BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(SmrAccessory), propertyChanged: OnCommandChanged);
+        BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(SmrAccessory), validateValue: MayHaveCommand, propertyChanged: OnCommandChanged);
 
     /// <summary>
     /// Backs the <see cref="CommandParameter"/> property.
@@ -191,6 +192,9 @@ public class SmrAccessory : StyleableElement
     /// Gets or sets what runs when the accessory is pressed. While it cannot run, the accessory is
     /// dimmed, and a press on it does nothing.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The accessory is its field's <see cref="SmrChooserField.LeadingAccessory"/>, which is only looked at.
+    /// </exception>
     public ICommand? Command
     {
         get => (ICommand?)GetValue(CommandProperty);
@@ -234,6 +238,19 @@ public class SmrAccessory : StyleableElement
         AccessoryVisibility.WhileFilled => !string.IsNullOrEmpty(field.Text),
         _ => false,
     };
+
+    // One accessory has one field to take its look from and to tell of a press.
+    internal void ThrowIfInAField()
+    {
+        if (Parent is not null)
+        {
+            throw new InvalidOperationException("The accessory is in a field already. Each field needs an accessory of its own.");
+        }
+    }
+
+    // What the one before the text throws where it is given something to press it for.
+    internal static InvalidOperationException OnlyLookedAt() =>
+        new("The accessory before a field's text is only looked at, and a press on it is the field's. Put one that can be pressed in Accessories.");
 
     // What the field shows of it, given the size the platform gives text that has none.
     internal AccessoryLook LookIn(SmrChooserField field, double defaultFontSize)
@@ -286,6 +303,18 @@ public class SmrAccessory : StyleableElement
                 Tell(resized: false);
                 break;
         }
+    }
+
+    // Throws here for the reason SmrChooserField.MayLead does.
+    private static bool MayHaveCommand(BindableObject bindable, object? value)
+    {
+        var accessory = (SmrAccessory)bindable;
+        if (value is not null && accessory.Parent is SmrChooserField field && field.LeadingAccessory == accessory)
+        {
+            throw OnlyLookedAt();
+        }
+
+        return true;
     }
 
     private static void OnCommandChanged(BindableObject bindable, object? oldValue, object? newValue)

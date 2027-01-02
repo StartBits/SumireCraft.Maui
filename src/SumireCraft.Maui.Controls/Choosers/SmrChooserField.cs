@@ -24,8 +24,8 @@ namespace SumireCraft.Maui.Controls;
 /// </para>
 /// <para>
 /// <see cref="Accessories"/> are small pictures after the text, such as a triangle or a
-/// <see cref="SmrClearAccessory"/>, written inside the field in XAML. They take up width and never
-/// height.
+/// <see cref="SmrClearAccessory"/>, written inside the field in XAML, and
+/// <see cref="LeadingAccessory"/> is one before it. They take up width and never height.
 /// </para>
 /// <para>
 /// A field of the application's own derives from this one and overrides <see cref="OnClicked"/> to
@@ -131,6 +131,16 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     /// </summary>
     public static readonly BindableProperty CommandParameterProperty =
         BindableProperty.Create(nameof(CommandParameter), typeof(object), typeof(SmrChooserField), propertyChanged: OnCommandParameterChanged);
+
+    /// <summary>
+    /// Backs the <see cref="LeadingAccessory"/> property.
+    /// </summary>
+    public static readonly BindableProperty LeadingAccessoryProperty = BindableProperty.Create(
+        nameof(LeadingAccessory),
+        typeof(SmrAccessory),
+        typeof(SmrChooserField),
+        validateValue: MayLead,
+        propertyChanged: OnLeadingAccessoryChanged);
 
     // Hears whether the command can run.
     private CommandListener<SmrChooserField>? _listener;
@@ -250,7 +260,7 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     /// <remarks>
     /// It is counted from inside the border, and laid out right to left its left is at the right, as
     /// the border's is. <see cref="Accessories"/> lie against the border, so while any show they take
-    /// the place of the room at the text's end.
+    /// the place of the room at the text's end, and <see cref="LeadingAccessory"/> of that at its start.
     /// </remarks>
     [TypeConverter(typeof(Microsoft.Maui.Converters.ThicknessTypeConverter))]
     public Thickness? Padding
@@ -314,8 +324,45 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
     /// </summary>
     public IList<SmrAccessory> Accessories => _accessories ??= new AccessoryCollection(this);
 
-    // Whether the field has accessories at all, those that do not show now among them.
+    /// <summary>
+    /// Gets or sets the accessory before the text, such as a picture of what the field is for, or
+    /// <see langword="null"/> for none.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// It is only looked at: a press on it is the field's, a screen reader is not told of it, and one that
+    /// can be pressed -- with a <see cref="SmrAccessory.Command"/>, or a <see cref="SmrClearAccessory"/> --
+    /// is refused with an <see cref="InvalidOperationException"/>. A disabled field keeps it: in the
+    /// colour of the text where it follows that, and dimmed where it does not.
+    /// </para>
+    /// <para>
+    /// A style cannot give it, since it would give every field the same one. A field of the application's
+    /// own makes its own in its constructor.
+    /// </para>
+    /// </remarks>
+    public SmrAccessory? LeadingAccessory
+    {
+        get => (SmrAccessory?)GetValue(LeadingAccessoryProperty);
+        set => SetValue(LeadingAccessoryProperty, value);
+    }
+
+    // Whether the field has accessories after its text at all, those that do not show now among them.
     internal bool HasAccessories => _accessories is { Count: > 0 };
+
+    // What the platform shows of the accessory before the text now, as ShownAccessories does of the others.
+    internal AccessoryLook? ShownLeadingAccessory(double defaultFontSize)
+    {
+        if (LeadingAccessory is not { } leading || !leading.ShowsIn(this))
+        {
+            return null;
+        }
+
+        // In the text's own colour it is as pale as the text already, which an application gives another
+        // colour while the field is disabled.
+        var followsText = leading.Color is null && TextColor is not null;
+
+        return leading.LookIn(this, defaultFontSize) with { IsDimmed = !IsEnabled && !followsText };
+    }
 
     // What the platform shows of the accessories now, given the size it gives text that has none.
     internal IReadOnlyList<AccessoryLook> ShownAccessories(double defaultFontSize)
@@ -410,6 +457,43 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
         field._listener?.Stop();
         field._listener = newValue is ICommand command ? new CommandListener<SmrChooserField>(field, command, static field => field.RefreshIsEnabledProperty()) : null;
         field.RefreshIsEnabledProperty();
+    }
+
+    // Throws rather than answer no, which .NET MAUI would pass over but for a line in the log. Here and
+    // not as the property changes: .NET MAUI takes one that threw then to be changing still, and sets it
+    // no more.
+    private static bool MayLead(BindableObject bindable, object? value)
+    {
+        if (value is SmrAccessory accessory && accessory != ((SmrChooserField)bindable).LeadingAccessory)
+        {
+            accessory.ThrowIfInAField();
+
+            // For a command bound to what the field is bound to, which would arrive only once the field had
+            // taken the accessory.
+            SetInheritedBindingContext(accessory, bindable.BindingContext);
+            if (accessory.IsPressable)
+            {
+                throw SmrAccessory.OnlyLookedAt();
+            }
+        }
+
+        return true;
+    }
+
+    private static void OnLeadingAccessoryChanged(BindableObject bindable, object? oldValue, object? newValue)
+    {
+        var field = (SmrChooserField)bindable;
+        if (oldValue is SmrAccessory old)
+        {
+            field.RemoveLogicalChild(old);
+        }
+
+        if (newValue is SmrAccessory now)
+        {
+            field.AddLogicalChild(now);
+        }
+
+        field.OnAccessoriesChanged(resized: true);
     }
 
     private static void OnCommandParameterChanged(BindableObject bindable, object? oldValue, object? newValue) =>

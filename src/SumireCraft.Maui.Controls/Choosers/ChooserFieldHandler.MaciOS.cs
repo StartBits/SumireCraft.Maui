@@ -49,7 +49,7 @@ internal sealed partial class ChooserFieldHandler
 
     partial void ShowFill() => MapBackground(this, VirtualView);
 
-    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, look => FontFor(look.Font));
+    partial void ShowAccessories() => PlatformView.ShowAccessories(_accessories, _leading, look => FontFor(look.Font));
 
     partial void ShowBox()
     {
@@ -59,6 +59,11 @@ internal sealed partial class ChooserFieldHandler
         if (_accessories.Count > 0)
         {
             padding.Right = PlatformView.AccessoryRoom;
+        }
+
+        if (_leading is not null)
+        {
+            padding.Left = PlatformView.LeadingRoom;
         }
 
         var look = given ?? default;

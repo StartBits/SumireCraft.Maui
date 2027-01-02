@@ -74,8 +74,9 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         },
     };
 
-    // What the platform shows of the accessories.
+    // What the platform shows of the accessories after the text, and of the one before it.
     private IReadOnlyList<AccessoryLook> _accessories = [];
+    private AccessoryLook? _leading;
 
     // Whether the properties are being mapped for the first time, all of them one after another.
     private bool _connecting;
@@ -189,12 +190,14 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         var size = 0.0;
         GetDefaultFontSize(MauiContext!.Services.GetRequiredService<IFontManager>(), ref size);
         var now = VirtualView.ShownAccessories(size);
-        if (now.SequenceEqual(_accessories))
+        var leading = VirtualView.ShownLeadingAccessory(size);
+        if (now.SequenceEqual(_accessories) && leading == _leading)
         {
             return false;
         }
 
         _accessories = now;
+        _leading = leading;
 
         return true;
     }

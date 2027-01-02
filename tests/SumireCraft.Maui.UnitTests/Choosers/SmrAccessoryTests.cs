@@ -214,6 +214,7 @@ public class SmrAccessoryTests
 
         Assert.True(look.IsPressable);
         Assert.False(look.CanRun);
+        Assert.True(look.IsDimmed);
         Assert.True(field.IsEnabled);
 
         field.SendAccessoryClicked(look.Number);
@@ -373,6 +374,198 @@ public class SmrAccessoryTests
         Assert.Same(field, accessory.Parent);
         Assert.Empty(other.Accessories);
         Assert.Single(field.Accessories);
+    }
+
+    // The one before the text, which is only looked at.
+
+    [Fact]
+    public void TheLeadingAccessory_IsShownApartFromTheOthersInTheFieldsColour()
+    {
+        var field = new SmrChooserField
+        {
+            TextColor = Colors.Navy,
+            LeadingAccessory = new SmrAccessory { Glyph = "p" },
+            Accessories = { new SmrAccessory { Glyph = "v" } },
+        };
+
+        var look = Leading(field);
+
+        Assert.NotNull(look);
+        Assert.Equal("p", look.Glyph);
+        Assert.Equal(Colors.Navy, look.Color);
+        Assert.Equal(PlatformSize, look.Font.Size);
+        Assert.False(look.IsPressable);
+        Assert.Equal("v", Assert.Single(Shown(field)).Glyph);
+    }
+
+    [Fact]
+    public void AFieldWithNoLeadingAccessory_ShowsNone()
+    {
+        Assert.Null(Leading(new SmrChooserField { Accessories = { new SmrAccessory { Glyph = "v" } } }));
+    }
+
+    [Fact]
+    public void TheLeadingAccessory_ShowsWhenItsVisibilitySays()
+    {
+        var field = new SmrChooserField { LeadingAccessory = new SmrAccessory { Glyph = "p", Visibility = AccessoryVisibility.WhileFilled } };
+        Assert.Null(Leading(field));
+
+        field.Text = "Tokyo";
+        Assert.NotNull(Leading(field));
+    }
+
+    // It says what the field is for, which a disabled field still shows. Following the text it is as pale as
+    // that, in the colour the application gives a disabled field's text, and would all but go if it were
+    // dimmed as well.
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    public void ADisabledField_KeepsItsLeadingAccessoryDimmedUnlessItFollowsTheText(bool ownColour, bool textColour, bool dimmed)
+    {
+        var field = new SmrChooserField
+        {
+            TextColor = textColour ? Colors.Silver : null,
+            LeadingAccessory = new SmrAccessory { Glyph = "p", Color = ownColour ? Colors.Navy : null },
+            Accessories = { new SmrAccessory { Glyph = "v" } },
+        };
+        Assert.False(Leading(field)!.IsDimmed);
+
+        field.IsEnabled = false;
+
+        Assert.Equal(dimmed, Leading(field)!.IsDimmed);
+        Assert.Empty(Shown(field));
+    }
+
+    // A command there would never run, and saying nothing would leave its author to wonder why.
+    [Fact]
+    public void AnAccessoryThatCanBePressed_IsRefusedBeforeTheText()
+    {
+        var picture = new SmrAccessory { Glyph = "p" };
+        var field = new SmrChooserField { LeadingAccessory = picture };
+
+        Assert.Throws<InvalidOperationException>(() => field.LeadingAccessory = new SmrAccessory { Glyph = "q", Command = new Command(() => { }) });
+        Assert.Throws<InvalidOperationException>(() => field.LeadingAccessory = new SmrClearAccessory());
+        Assert.Throws<InvalidOperationException>(() => picture.Command = new Command(() => { }));
+
+        Assert.Same(picture, field.LeadingAccessory);
+        Assert.Null(picture.Command);
+    }
+
+    [Fact]
+    public void ACommandBoundBeforeTheText_IsRefusedAsItArrives()
+    {
+        var picture = new SmrAccessory { Glyph = "p" };
+        picture.SetBinding(SmrAccessory.CommandProperty, static (Model model) => model.Clear);
+        var field = new SmrChooserField { LeadingAccessory = picture };
+
+        Assert.Throws<InvalidOperationException>(() => field.BindingContext = new Model(new Command(() => { })));
+    }
+
+    // In a field that is bound already the command arrives with the accessory, and is refused before the
+    // field has taken it: the field is then as it was, and takes another.
+    [Fact]
+    public void ACommandBoundBeforeTheTextOfABoundField_IsRefusedWithTheFieldAsItWas()
+    {
+        var picture = new SmrAccessory { Glyph = "p" };
+        picture.SetBinding(SmrAccessory.CommandProperty, static (Model model) => model.Clear);
+        var field = new SmrChooserField { BindingContext = new Model(new Command(() => { })) };
+
+        Assert.Throws<InvalidOperationException>(() => field.LeadingAccessory = picture);
+        Assert.Null(field.LeadingAccessory);
+        Assert.Null(picture.Parent);
+
+        var other = new SmrAccessory { Glyph = "q" };
+        field.LeadingAccessory = other;
+        Assert.Same(other, field.LeadingAccessory);
+    }
+
+    [Fact]
+    public void AnAccessoryInAFieldAlready_IsRefusedBeforeTheText()
+    {
+        var accessory = new SmrAccessory { Glyph = "v" };
+        var picture = new SmrAccessory { Glyph = "p" };
+        var field = new SmrChooserField { LeadingAccessory = picture, Accessories = { accessory } };
+        var other = new SmrChooserField();
+
+        Assert.Throws<InvalidOperationException>(() => field.LeadingAccessory = accessory);
+        Assert.Throws<InvalidOperationException>(() => other.LeadingAccessory = picture);
+        Assert.Throws<InvalidOperationException>(() => other.Accessories.Add(picture));
+
+        // Given again to the field it is in, it stays.
+        field.LeadingAccessory = picture;
+        Assert.Same(picture, field.LeadingAccessory);
+        Assert.Same(field, picture.Parent);
+        Assert.Null(other.LeadingAccessory);
+    }
+
+    [Fact]
+    public void TheLeadingAccessoryReplacedOrTakenOut_LetsGoOfTheField()
+    {
+        var first = new SmrAccessory { Glyph = "p" };
+        var second = new SmrAccessory { Glyph = "q" };
+        var field = new SmrChooserField { LeadingAccessory = first };
+
+        field.LeadingAccessory = second;
+        Assert.Null(first.Parent);
+        Assert.Equal("q", Leading(field)!.Glyph);
+
+        // And may be pressed again, elsewhere.
+        first.Command = new Command(() => { });
+
+        field.LeadingAccessory = null;
+        Assert.Null(second.Parent);
+        Assert.Null(Leading(field));
+    }
+
+    [Fact]
+    public void TheLeadingAccessory_ReachesThePlatformAsItComesChangesAndGoes()
+    {
+        var (field, handler) = OnScreen(new SmrAccessory { Glyph = "v" });
+        var picture = new SmrAccessory { Glyph = "p" };
+        var measures = 0;
+        field.MeasureInvalidated += (_, _) => measures++;
+
+        Action[] changes = [() => field.LeadingAccessory = picture, () => picture.Glyph = "q", () => field.LeadingAccessory = null];
+        foreach (var change in changes)
+        {
+            handler.Updated.Clear();
+            measures = 0;
+            change();
+            Assert.Contains(nameof(SmrChooserField.Accessories), handler.Updated);
+            Assert.True(measures > 0);
+        }
+    }
+
+    [Fact]
+    public void TheLeadingAccessory_IsWrittenInXamlWithStylesAndBindings()
+    {
+        const string Xaml = """
+            <VerticalStackLayout
+                xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                xmlns:smr="https://sumirecraft.startbits.com">
+                <VerticalStackLayout.Resources>
+                    <Style TargetType="smr:SmrAccessory">
+                        <Setter Property="Color" Value="Gray" />
+                    </Style>
+                </VerticalStackLayout.Resources>
+                <smr:SmrChooserField>
+                    <smr:SmrChooserField.LeadingAccessory>
+                        <smr:SmrAccessory Glyph="{Binding}" />
+                    </smr:SmrChooserField.LeadingAccessory>
+                    <smr:SmrDropDownAccessory />
+                </smr:SmrChooserField>
+            </VerticalStackLayout>
+            """;
+        var layout = new VerticalStackLayout().LoadFromXaml(Xaml);
+        var field = (SmrChooserField)layout[0];
+
+        layout.BindingContext = "p";
+
+        Assert.Equal("p", Leading(field)!.Glyph);
+        Assert.Equal(Colors.Gray, Leading(field)!.Color);
+        Assert.IsType<SmrDropDownAccessory>(Assert.Single(field.Accessories));
     }
 
     // The platform hears of every change while the field is on the screen: it is asked to show the
@@ -577,6 +770,8 @@ public class SmrAccessoryTests
     }
 
     private static IReadOnlyList<AccessoryLook> Shown(SmrChooserField field) => field.ShownAccessories(PlatformSize);
+
+    private static AccessoryLook? Leading(SmrChooserField field) => field.ShownLeadingAccessory(PlatformSize);
 
     private static (SmrChooserField Field, RecordingHandler Handler) OnScreen(SmrAccessory accessory)
     {

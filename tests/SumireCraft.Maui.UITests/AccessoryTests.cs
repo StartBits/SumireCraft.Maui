@@ -159,11 +159,75 @@ public abstract class AccessoryTests : SamplePageTests
         Open();
 
         Assert.True(IsShowing(Ui.ByButtonText("Osaka")), "No button shows the field's text.");
+        Assert.True(IsShowing(Ui.ByButtonText("Nara")), "No button shows the text of a field with a picture before it alone.");
         Assert.True(IsShowing(Ui.ByDescription("Search")), "Nothing is called what the application called the accessory.");
         Assert.True(IsShowing(Ui.ByDescription("Clear")), "Nothing is called what the clear mark is called by itself.");
 
         Empty();
         Assert.False(IsShowing(Ui.ByTextReadOut("\u25BC")), "The triangle is read out.");
+        Assert.False(IsShowing(Ui.ByTextReadOut("\u25A0")), "The picture before the text is read out.");
+    }
+
+    /// <remarks>
+    /// The picture is blue and the text black, with light between them. One of the fields has an accessory
+    /// after its text as well.
+    /// </remarks>
+    [Theory]
+    [InlineData("CrowdedField")]
+    [InlineData("LeadingField")]
+    public void TheLeadingAccessory_StandsBeforeTheText(string field)
+    {
+        Open();
+        var picture = OnScreen(field, PageScroll, element => Png.Read(element.GetScreenshot().AsByteArray));
+
+        var blue = Columns(picture, IsBlue).DefaultIfEmpty(-1).ToArray();
+        var text = Columns(picture, IsBlack).DefaultIfEmpty(-1).Min();
+        Assert.True(blue[0] > 0, "There is no picture, or it is cut at the field's start.");
+        Assert.True(blue[^1] < text, $"The picture ends {blue[^1]} pixels in, and the text starts {text} in.");
+    }
+
+    [Fact]
+    public void TheLeadingAccessoryLaidOutRightToLeft_IsAtTheRight()
+    {
+        Open();
+        var picture = Png.Read(Find("TurnedField").GetScreenshot().AsByteArray);
+
+        var start = Columns(picture, IsBlue).DefaultIfEmpty(-1).Min();
+        Assert.True(start > picture.Width * 3 / 4, $"The picture starts {start} pixels in, of {picture.Width}.");
+    }
+
+    [Theory]
+    [InlineData(TurnsField)]
+    [InlineData("LeadingField")]
+    public void APressOnTheLeadingAccessory_IsTheFields(string automationId)
+    {
+        Open();
+        var field = Find(automationId);
+        var picture = Png.Read(field.GetScreenshot().AsByteArray);
+        var blue = Columns(picture, IsBlue).ToArray();
+        Assert.NotEmpty(blue);
+
+        TapAt(field.Location.X + (int)(field.Size.Width * blue.Average() / picture.Width), MiddleOf(field).Y, "field pressed");
+    }
+
+    [Fact]
+    public void ADisabledField_KeepsItsLeadingAccessoryDimmed()
+    {
+        Open();
+        double Blue() => Ink.OfText(Find(SwitchedField), 0, 0, 255);
+        var before = Blue();
+        Assert.True(before > 0, "The picture is not there to begin with.");
+
+        try
+        {
+            Turn("FieldSwitch", () => !Find(SwitchedField).Enabled);
+            var left = Settled(Blue, until: blue => blue < before * 0.6) / before;
+            Assert.True(left is > 0.2 and < 0.6, $"There is {left:P0} of the picture left.");
+        }
+        finally
+        {
+            Turn("FieldSwitch", () => Find(SwitchedField).Enabled);
+        }
     }
 
     /// <remarks>
@@ -179,7 +243,7 @@ public abstract class AccessoryTests : SamplePageTests
         var mark = Columns(picture, colour => red(colour) > 0.5).DefaultIfEmpty(-1).Min();
         Assert.True(mark > picture.Width / 2, $"The mark starts {mark} pixels in, of {picture.Width}.");
 
-        var text = Columns(picture, colour => colour is { Item1: < 100, Item2: < 100, Item3: < 100 }).Max();
+        var text = Columns(picture, IsBlack).Max();
         Assert.True(text > picture.Width / 2 && text < mark, $"The text ends {text} pixels in, and the mark starts {mark} in.");
         Assert.True(Columns(picture, colour => red(colour) > 0.5).Max() < picture.Width - 1, "The mark is cut at the field's end.");
     }
@@ -300,6 +364,10 @@ public abstract class AccessoryTests : SamplePageTests
 
     private static (int X, int Y) MiddleOf(AppiumElement element) =>
         (element.Location.X + (element.Size.Width / 2), element.Location.Y + (element.Size.Height / 2));
+
+    private static bool IsBlack((byte, byte, byte) colour) => colour is { Item1: < 100, Item2: < 100, Item3: < 100 };
+
+    private static bool IsBlue((byte, byte, byte) colour) => Ink.Share(0, 0, 255)(colour) > 0.5;
 
     // The columns that hold a colour somewhere in the middle half of the picture, above a line under it.
     private static IEnumerable<int> Columns(Png picture, Func<(byte, byte, byte), bool> holds) =>

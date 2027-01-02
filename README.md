@@ -807,6 +807,7 @@ as the page opens.
 | `BorderThickness`, `CornerRadius`, `BorderColor` | `null` | The border, given as an [`SmrEntry`](#smrentry-smreditor-smrpicker-smrdatepicker-and-smrtimepicker)'s is. `null` for the first two is no border. |
 | `Padding` | `null` | The room between the border and the text. `null` keeps the text in line with that of an `SmrEntry` with the same border. |
 | `Accessories` | none | Small pictures after the text, such as a triangle or a clear mark ([below](#smraccessory)). |
+| `LeadingAccessory` | `null` | One picture before the text, only looked at ([below](#a-picture-before-the-text)). |
 | `TextColor`, `PlaceholderColor` | `null` | `null` is the platform's own colour. |
 | `FontFamily`, `FontSize`, `FontAttributes`, `FontAutoScalingEnabled` | as an `Entry`'s | The font. |
 
@@ -846,7 +847,7 @@ Nothing awaits an `async void` method, so an exception that leaves it can stop t
 
 #### SmrAccessory
 
-A small picture at the end of an `SmrChooserField`, written inside it. With a `Command` it is a
+A small picture in an `SmrChooserField`, after its text when written inside it. With a `Command` it is a
 button of its own, to a finger, the keyboard and a screen reader; with none it is only looked at: a
 press on it is the field's, and a screen reader is not told of it. Two come ready made, the triangle
 and the clear mark. Here the triangle shows until something is chosen, and then the mark in its place:
@@ -873,7 +874,7 @@ and the clear mark. Here the triangle shows until something is chosen, and then 
 - **They stand in the order you write them**, the last outermost, and at the left in a field laid out
   right to left. They lie against the border, in place of the field's own `Padding` at that end.
 - **They never make the field higher.** One too large for it is cut.
-- **A disabled field shows none.**
+- **A disabled field shows none** but the one [before the text](#a-picture-before-the-text).
 - **Say what one is for.** A screen reader reads `SemanticProperties.Description`, so give one to
   every accessory with a command.
 
@@ -910,6 +911,33 @@ public class AbcCityField : SmrChooserField
 
 A style for `SmrAccessory` reaches these two, and types of your own, when it says
 `ApplyToDerivedTypes="True"`.
+
+##### A picture before the text
+
+`LeadingAccessory` takes one `SmrAccessory`, which says what the field is for:
+
+```xml
+<smr:SmrChooserField Text="{Binding City}"
+                     Placeholder="Choose a city"
+                     Command="{Binding ChooseCityCommand}">
+    <smr:SmrChooserField.LeadingAccessory>
+        <smr:SmrAccessory Glyph="&#xF3C5;" FontFamily="FontAwesomeSolid" Width="36" />
+    </smr:SmrChooserField.LeadingAccessory>
+    <smr:SmrDropDownAccessory />
+</smr:SmrChooserField>
+```
+
+- **It is only looked at.** A press on it is the field's, and neither the keyboard nor a screen reader
+  stops on it. Giving it a `Command`, or an `SmrClearAccessory` in its place, throws an
+  `InvalidOperationException`: one to press goes after the text.
+- **A disabled field keeps it**: in the `TextColor` you give the field then, or dimmed where the
+  picture has a `Color` of its own or neither has one.
+- **Give it a `Width`** where fields stand one above another: pictures differ in width, and the text
+  starts where the picture's room ends.
+- **A style cannot give it**, because every field the style reaches would be given the same one, and an
+  accessory belongs to one field. A field of your own makes one in its constructor:
+  `LeadingAccessory = new SmrAccessory { ... }`. A style for `SmrAccessory` reaches it as it does the
+  others.
 
 ### Wrapping a widget in a type of your own
 

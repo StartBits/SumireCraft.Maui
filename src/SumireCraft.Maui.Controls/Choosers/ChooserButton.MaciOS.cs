@@ -9,7 +9,7 @@ namespace SumireCraft.Maui.Controls;
 
 /// <summary>
 /// The button a <see cref="SmrChooserField"/> is on iOS and Mac Catalyst: a line of text at its start,
-/// the field's accessories at its end, and a border of the library's.
+/// the field's accessories round it, and a border of the library's.
 /// </summary>
 /// <remarks>
 /// It holds nothing of the field's but what it draws. A native object that held the field would keep
@@ -36,6 +36,10 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
     private bool _rightToLeft;
 
     private List<(AccessoryButton Button, AccessoryBox Box, bool IsPressable)> _accessories = [];
+
+    // The one before the text. It is drawn and nothing more: the field beside or under it has its
+    // touches, and neither the keyboard nor a screen reader stops on it.
+    private (AccessoryButton Button, AccessoryBox Box)? _leading;
 
     // What the keyboard stops on for the field itself once it has an accessory. UIKit stops on nothing
     // inside a view that takes the focus, so the field gives it up to this, which stands beside the
@@ -71,9 +75,14 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
     public event Action<int>? AccessoryClicked;
 
     /// <summary>
-    /// Gets how much of the width the accessories take.
+    /// Gets how much of the width the accessories after the text take.
     /// </summary>
     public double AccessoryRoom => AccessoryRow.RoomOf([.. _accessories.Select(accessory => accessory.Box)]);
+
+    /// <summary>
+    /// Gets how much of the width the accessory before the text takes.
+    /// </summary>
+    public double LeadingRoom => _leading is { } leading ? AccessoryRow.RoomOf([leading.Box]) : 0;
 
     /// <inheritdoc/>
     public override bool CanBecomeFocused => _focus is null && base.CanBecomeFocused;
@@ -116,8 +125,10 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
     /// <summary>
     /// Shows the accessories given in place of those shown, each in the font it is given.
     /// </summary>
-    public void ShowAccessories(IReadOnlyList<AccessoryLook> looks, Func<AccessoryLook, UIFont> fontFor)
+    public void ShowAccessories(IReadOnlyList<AccessoryLook> looks, AccessoryLook? leading, Func<AccessoryLook, UIFont> fontFor)
     {
+        ShowLeading(leading, fontFor);
+
         var before = _accessories.ToDictionary(accessory => accessory.Button.Number, accessory => accessory.Button);
         if (_leaving is not null)
         {
@@ -291,6 +302,26 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
         }
     }
 
+    private void ShowLeading(AccessoryLook? look, Func<AccessoryLook, UIFont> fontFor)
+    {
+        if (look is null)
+        {
+            _leading?.Button.RemoveFromSuperview();
+            _leading = null;
+
+            return;
+        }
+
+        var button = _leading?.Button;
+        if (button is null)
+        {
+            button = new AccessoryButton(look.Number);
+            AddSubview(button);
+        }
+
+        _leading = (button, look.BoxWith(button.Show(look, fontFor(look))));
+    }
+
     private void PlaceAccessories()
     {
         var border = _look.Thickness;
@@ -302,10 +333,12 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
         var places = AccessoryRow.Place([.. _accessories.Select(accessory => accessory.Box)], inside, _rightToLeft);
         for (var i = 0; i < places.Count; i++)
         {
-            var (bounds, middle) = places[i];
-            _accessories[i].Button.Place(
-                new CGRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
-                new CGPoint(middle.X - bounds.X, middle.Y - bounds.Y));
+            Place(_accessories[i].Button, places[i]);
+        }
+
+        if (_leading is { } leading)
+        {
+            Place(leading.Button, AccessoryRow.PlaceLeading(leading.Box, inside, _rightToLeft));
         }
 
         if (_focus is not null)
@@ -318,6 +351,14 @@ internal sealed class ChooserButton : UIButton, IUIAccessibilityContainer
             outline.ApplyTransform(CGAffineTransform.MakeTranslation(-_focus.Frame.X, 0));
             _focus.FocusEffect = UIFocusHaloEffect.Create(outline);
         }
+    }
+
+    private static void Place(AccessoryButton button, (Rect Bounds, Point Middle) place)
+    {
+        var (bounds, middle) = place;
+        button.Place(
+            new CGRect(bounds.X, bounds.Y, bounds.Width, bounds.Height),
+            new CGPoint(middle.X - bounds.X, middle.Y - bounds.Y));
     }
 
     // The field but for the end its accessories take.

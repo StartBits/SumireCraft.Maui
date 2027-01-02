@@ -23,7 +23,7 @@
         Spacing="12">
 
         <Label
-          Text="Small pictures at the end of an SmrChooserField. One with a command is a button of its own; one without is part of the field." />
+          Text="Small pictures in an SmrChooserField. One with a command is a button of its own; one without is part of the field, as the one before the text always is." />
 
         <!-- A triangle while nothing is chosen, and the clear mark in its place once something is: they
              are as wide as each other, so both pictures stand in the same spot. -->
@@ -32,6 +32,11 @@
           AutomationId="TurnsField"
           Placeholder="Choose a city"
           BorderThickness="0,0,0,1">
+          <smr:SmrChooserField.LeadingAccessory>
+            <smr:SmrAccessory
+              Glyph="&#x25A0;"
+              Color="Blue" />
+          </smr:SmrChooserField.LeadingAccessory>
           <smr:SmrClearAccessory
             x:Name="TurnsClear"
             AutomationId="TurnsClear" />
@@ -46,6 +51,11 @@
           Text="Osaka"
           BorderThickness="1"
           CornerRadius="8">
+          <smr:SmrChooserField.LeadingAccessory>
+            <smr:SmrAccessory
+              Glyph="&#x25A0;"
+              Color="Blue" />
+          </smr:SmrChooserField.LeadingAccessory>
           <smr:SmrClearAccessory
             x:Name="TurnedClear"
             AutomationId="TurnedClear" />
@@ -70,18 +80,35 @@
             Padding="8,0,40,0" />
         </smr:SmrChooserField>
 
-        <!-- The first switch is whether the accessory's command can run, the second the field's own. -->
-        <HorizontalStackLayout Spacing="8">
+        <!-- The first switch is whether the next field's accessory can run its command, the second whether
+             that field is enabled. Beside them is a field with nothing but the picture before its text. -->
+        <Grid
+          ColumnDefinitions="Auto,Auto,*"
+          ColumnSpacing="8">
           <Switch
             x:Name="SearchSwitch"
             AutomationId="SearchSwitch"
             Toggled="OnSearchToggled" />
           <Switch
+            Grid.Column="1"
             x:Name="FieldSwitch"
             AutomationId="FieldSwitch"
             IsToggled="True"
             Toggled="OnFieldToggled" />
-        </HorizontalStackLayout>
+          <smr:SmrChooserField
+            Grid.Column="2"
+            x:Name="LeadingField"
+            AutomationId="LeadingField"
+            Text="Nara"
+            TextColor="Black"
+            BorderThickness="0,0,0,1">
+            <smr:SmrChooserField.LeadingAccessory>
+              <smr:SmrAccessory
+                Glyph="&#x25A0;"
+                Color="Blue" />
+            </smr:SmrChooserField.LeadingAccessory>
+          </smr:SmrChooserField>
+        </Grid>
 
         <smr:SmrChooserField
           x:Name="SwitchedField"
@@ -89,6 +116,11 @@
           Text="Osaka"
           BorderThickness="1"
           CornerRadius="8">
+          <smr:SmrChooserField.LeadingAccessory>
+            <smr:SmrAccessory
+              Glyph="&#x25A0;"
+              Color="Blue" />
+          </smr:SmrChooserField.LeadingAccessory>
           <smr:SmrAccessory
             x:Name="SwitchedSearch"
             AutomationId="SwitchedSearch"
@@ -102,6 +134,11 @@
           Text="Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch, a village in Wales with a railway station, whose name was made this long in the nineteenth century so that travellers would stop to look at the sign, and which is still the longest of any place in Europe, as the sign itself has told everyone who stopped there since"
           TextColor="Black"
           BorderThickness="0,0,0,1">
+          <smr:SmrChooserField.LeadingAccessory>
+            <smr:SmrAccessory
+              Glyph="&#x25A0;"
+              Color="Blue" />
+          </smr:SmrChooserField.LeadingAccessory>
           <smr:SmrClearAccessory Color="Red" />
         </smr:SmrChooserField>
 

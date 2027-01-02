@@ -1,7 +1,8 @@
 namespace SumireCraft.Maui.Controls;
 
 // Where a field's accessories lie, for the platforms that place them where they are told: in a row at
-// the field's end, the last of them outermost, each as high as the room inside the border.
+// the field's end, the last of them outermost, and one at its start, each as high as the room inside the
+// border.
 internal static class AccessoryRow
 {
     // How much of the field's width they take, their margins included.
@@ -24,17 +25,26 @@ internal static class AccessoryRow
         var fromEnd = 0.0;
         for (var i = boxes.Count - 1; i >= 0; i--)
         {
-            var (width, margin, padding) = boxes[i];
+            var (width, margin, _) = boxes[i];
             fromEnd += margin.Right;
-            var left = rightToLeft ? inside.Left + fromEnd : inside.Right - fromEnd - width;
-            var bounds = new Rect(left, inside.Top + margin.Top, width, Math.Max(0, inside.Height - margin.VerticalThickness));
+            places[i] = Place(boxes[i], rightToLeft ? inside.Left + fromEnd : inside.Right - fromEnd - width, inside, rightToLeft);
             fromEnd += width + margin.Left;
-
-            var across = (padding.Left - padding.Right) / 2;
-            var down = (padding.Top - padding.Bottom) / 2;
-            places[i] = (bounds, new Point(bounds.Center.X + (rightToLeft ? -across : across), bounds.Center.Y + down));
         }
 
         return places;
+    }
+
+    // Where the one before the text lies, at the field's start.
+    public static (Rect Bounds, Point Middle) PlaceLeading(AccessoryBox box, Rect inside, bool rightToLeft) =>
+        Place(box, rightToLeft ? inside.Right - box.Margin.Left - box.Width : inside.Left + box.Margin.Left, inside, rightToLeft);
+
+    private static (Rect Bounds, Point Middle) Place(AccessoryBox box, double left, Rect inside, bool rightToLeft)
+    {
+        var (width, margin, padding) = box;
+        var bounds = new Rect(left, inside.Top + margin.Top, width, Math.Max(0, inside.Height - margin.VerticalThickness));
+        var across = (padding.Left - padding.Right) / 2;
+        var down = (padding.Top - padding.Bottom) / 2;
+
+        return (bounds, new Point(bounds.Center.X + (rightToLeft ? -across : across), bounds.Center.Y + down));
     }
 }
