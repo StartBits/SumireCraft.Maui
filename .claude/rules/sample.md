@@ -10,9 +10,12 @@ write: `Exceptions/AlertExceptionHandler` (an alert is the application's own wor
 languages), `Pages/ExceptionPageViewModel` (commands that catch and report), and `Wrapping/` (an
 application's own types derived from the widgets). `Pages/ShowcasePage` is where the pictures in
 `README.md` are taken; no UI test drives it. Nothing in the sample is packed, so a dependency it
-takes on never reaches a consumer. A derived widget is shown on the same page as the widget it
-derives from, not on a page of its own. How pages are laid out for the UI tests is the `ui-tests`
-skill.
+takes on never reaches a consumer: `Pages/CitiesPopup`, which the chooser fields open, is made
+with Syncfusion's open source `SfPopup`, versioned in `samples/Directory.Packages.props`, and the
+library depends on no popup. That popup is one for each window, because one made for each
+field kept the field alive; its remarks say when. A derived widget is shown on the same page as the
+widget it derives from, not on a page of its own. How pages are laid out for the UI tests is the
+`ui-tests` skill.
 
 The sample's look stops at its icon and splash screen, in the violet `#8467E0`, which is the
 sample's own and need not match the package icon. `Resources/Styles/Colors.xaml` stays as .NET

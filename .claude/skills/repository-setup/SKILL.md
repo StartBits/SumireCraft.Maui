@@ -156,14 +156,14 @@ it:
   settings.
 - **Dependabot alerts** can be counted on for `tools/appium/package-lock.json` alone, so none open
   says nothing about the rest. For NuGet the dependency graph they rest on reads the project files
-  and neither `Directory.Packages.props`, where the versions are: it lists every package as `>= 0`,
-  the root's and the tests' alike, and no transitive one (seen 2026-12-26). For an action they need
-  a version tag, and the workflows name a commit SHA (GitHub Docs, read 2026-12-26), so nothing
-  can be counted on to tell of an advisory against an action. GitHub's *automatic dependency
-  submission*, which would give the graph the NuGet versions, is not used: the weekly audit already
-  checks those packages for advisories. Turning it on would likely do nothing by itself, since it
-  runs only for `nuget` in `dependabot.yml` or a project or `.sln` at the root, and GitHub Docs do
-  not list `.slnx`.
+  and no `Directory.Packages.props`, where the versions are: it lists every package as `>= 0`,
+  the root's and the tests' alike, and no transitive one (seen 2026-12-26, before the sample had a
+  file of its own). For an action they need a version tag, and the workflows name a commit SHA
+  (GitHub Docs, read 2026-12-26), so nothing can be counted on to tell of an advisory against an
+  action. GitHub's *automatic dependency submission*, which would give the graph the NuGet versions,
+  is not used: the weekly audit already checks those packages for advisories. Turning it on would
+  likely do nothing by itself, since it runs only for `nuget` in `dependabot.yml` or a project or
+  `.sln` at the root, and GitHub Docs do not list `.slnx`.
 
   They reach a maintainer by mail only if they watch the repository with
   *Security alerts* ticked (Watch, Custom) and have *Dependabot alerts: New vulnerabilities* set

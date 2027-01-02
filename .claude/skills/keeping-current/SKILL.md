@@ -28,9 +28,9 @@ from the same publisher, and skipping the wait is the maintainer's call.
 Raising a version that `global.json` or the root `Directory.Packages.props` names is a release, so
 it waits for the next release branch -- unless the advisory reaches what the packages ship or the
 workflow that publishes them, which makes it a hotfix (the `releasing` skill). That holds for the
-SDK and for every package there alike. The packages only the tests use are versioned in
-`tests/Directory.Packages.props`, which is not a package path: raising one goes to `main` like any
-change outside the packages.
+SDK and for every package there alike. The packages only the tests or only the sample use are
+versioned in `tests/Directory.Packages.props` and `samples/Directory.Packages.props`, which are not
+package paths: raising one goes to `main` like any change outside the packages.
 
 ## Each kind of tool
 
@@ -102,11 +102,14 @@ change outside the packages.
   `PackageVersion`, so neither Dependabot nor `audit.yml` sees it. It holds for `net10.0` alone,
   is not raised with the SDK, and goes when the packages stop targeting `net10.0`.
 - **Packages in `Directory.Packages.props`.** Those in the root's are raised as a release, and those
-  in `tests/`'s without one, as above; the `package-references` rule says how the files are edited.
-  The minimum .NET MAUI version the packages ask for is a promise to app authors, not a tool, and
-  is never raised for an advisory. `audit.yml` is what hears of an advisory against a package in
-  either file, once a week: GitHub's dependency graph reads neither, so Dependabot's alerts cannot
-  be counted on for them (*Dependabot alerts* in the `repository-setup` skill).
+  in `tests/`'s and `samples/`'s without one, as above; the `package-references` rule says how the
+  files are edited. `Syncfusion.Maui.Toolkit`, the sample's, is raised only along with .NET MAUI, as
+  `samples/Directory.Packages.props` explains; should an advisory reach it before then, the sample's
+  popup is taken out or made with something else, whichever the maintainer says. The minimum .NET
+  MAUI version the packages ask for is a promise to app authors, not a tool, and is never raised for
+  an advisory. `audit.yml` is what hears of an advisory against a package in any of the three, once
+  a week: GitHub's dependency graph reads none of them, so Dependabot's alerts cannot be counted on
+  for them (*Dependabot alerts* in the `repository-setup` skill).
 - **The GitHub Actions.** Dependabot's weekly pull request, read as an outside change (the
   `releasing` and `outside-changes` skills); each new SHA is checked against its action's own
   repository, as *Security* in `CLAUDE.md` says. It brings a newer version, a week old, and does not

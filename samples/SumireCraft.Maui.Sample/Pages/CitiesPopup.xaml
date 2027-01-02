@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popup:SfPopup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:popup="clr-namespace:Syncfusion.Maui.Toolkit.Popup;assembly=Syncfusion.Maui.Toolkit"
+               x:Class="SumireCraft.Maui.Sample.Pages.CitiesPopup"
+               ShowHeader="False"
+               ShowFooter="False"
+               WidthRequest="200"
+               AutoSizeMode="Height">
+
+  <popup:SfPopup.ContentTemplate>
+    <DataTemplate>
+      <VerticalStackLayout
+        Padding="16"
+        Spacing="8">
+
+        <Button
+          AutomationId="ChooseKyoto"
+          Text="Kyoto"
+          Clicked="OnCityClicked" />
+
+        <Button
+          AutomationId="ChooseSapporo"
+          Text="Sapporo"
+          Clicked="OnCityClicked" />
+
+        <!-- The field takes whatever it is given: empty shows its placeholder again. -->
+        <Button
+          AutomationId="ChooseNone"
+          Text="None of them"
+          Clicked="OnNoneClicked" />
+
+      </VerticalStackLayout>
+    </DataTemplate>
+  </popup:SfPopup.ContentTemplate>
+
+</popup:SfPopup>

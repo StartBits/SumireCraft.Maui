@@ -12,14 +12,15 @@ public partial class ChooserFieldPage : ContentPage
     {
         InitializeComponent();
 
-        CityField.Command = new Command(async () =>
-            await Navigation.PushAsync(new CitiesPage(city => CityField.Text = city)));
+        CityField.Command = new Command(() => CitiesPopup.OpenUnder(CityField, city => CityField.Text = city));
 
         _count = new Command(
             () => PressCountLabel.Text = $"Pressed {++_presses} times",
             () => AllowSwitch.IsToggled);
         CountingField.Command = _count;
     }
+
+    private async void OnOpenLeavingPageClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new LeavingPage());
 
     private void OnTappedRoundTheField(object? sender, TappedEventArgs e) => TapCountLabel.Text = $"Tapped {++_taps} times";
 

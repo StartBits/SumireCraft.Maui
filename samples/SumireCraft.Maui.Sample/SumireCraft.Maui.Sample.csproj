@@ -64,10 +64,12 @@
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
-	<!-- Versions are managed centrally in Directory.Packages.props at the repository root -->
+	<!-- Versions are managed centrally in Directory.Packages.props, at the repository root and, for what
+	     only the sample uses, in samples\ -->
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+		<PackageReference Include="Syncfusion.Maui.Toolkit" />
 	</ItemGroup>
 
 	<!-- The one thing the Consumer configuration changes: the library arrives as a package rather

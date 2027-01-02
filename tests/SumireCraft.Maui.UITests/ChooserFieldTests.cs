@@ -15,6 +15,7 @@ public abstract class ChooserFieldTests : SamplePageTests
     private const string PageTitle = "SmrChooserField";
     private const string PageScroll = "ChooserFieldPageScroll";
     private const string CityField = "CityField";
+    private const string CityPlaceholder = "Choose a city";
     private const string AbcCityField = "AbcCityField";
     private const string CountingField = "CountingField";
     private const string PressCount = "PressCount";
@@ -22,6 +23,7 @@ public abstract class ChooserFieldTests : SamplePageTests
     private const string BoxedField = "BoxedField";
     private const string RightToLeftField = "RightToLeftField";
     private const string LongField = "LongField";
+    private const string LeavingField = "LeavingField";
 
     private protected ChooserFieldTests(SampleAppFixture app)
         : base(app)
@@ -29,12 +31,13 @@ public abstract class ChooserFieldTests : SamplePageTests
     }
 
     /// <remarks>
-    /// The first field's command opens the page, the second is a type of the application's own that
-    /// opens it by itself. Either shows its placeholder until something is chosen, and a screen reader
-    /// is given a button by what the field shows. With the choice taken back, the placeholder is back.
+    /// The first field's command opens a popup, another library's, and the second is a type of the
+    /// application's own that opens it by itself. Either shows its placeholder until something is
+    /// chosen, and a screen reader is given a button by what the field shows. With the choice taken
+    /// back, the placeholder is back.
     /// </remarks>
     [Theory]
-    [InlineData(CityField, "Choose a city")]
+    [InlineData(CityField, CityPlaceholder)]
     [InlineData(AbcCityField, "Choose another city")]
     public void APress_OpensWhatTheApplicationOpensAndShowsWhatWasChosen(string field, string placeholder)
     {
@@ -53,6 +56,79 @@ public abstract class ChooserFieldTests : SamplePageTests
         }
 
         ExpectButton(placeholder);
+    }
+
+    /// <remarks>
+    /// A press outside the popup closes it and chooses nothing, so the field shows what it showed. The
+    /// popup opens again after it.
+    /// </remarks>
+    [Fact]
+    public void APopupClosedWithoutAChoice_LeavesTheFieldAsItWas()
+    {
+        Open();
+
+        try
+        {
+            Choose(CityField, "ChooseKyoto");
+            ExpectButton("Kyoto");
+
+            Find(CityField).Click();
+            var last = Find("ChooseNone");
+            Thread.Sleep(Waits.PageSettle);
+            Ui.TapAt(last.Location.X + (last.Size.Width / 2), last.Location.Y + (last.Size.Height * 4));
+            ExpectClosed("ChooseNone");
+            ExpectButton("Kyoto");
+        }
+        finally
+        {
+            // A popup still open covers the field, and looking for it would hide that the popup did not
+            // close; CloseWhatTheTestLeftOpen chooses none in it then.
+            if (!IsShowing(Ui.ByAutomationId("ChooseNone")))
+            {
+                Choose(CityField, "ChooseNone");
+            }
+        }
+
+        ExpectButton(CityPlaceholder);
+    }
+
+    /// <remarks>
+    /// The page goes by itself ten seconds after the press, with the popup over it. The popup was there
+    /// before, is not over the page below after, and opens again there.
+    /// </remarks>
+    [Fact]
+    public void APageThatGoesWithItsPopupOpen_TakesThePopupAlong()
+    {
+        Open();
+
+        var scroller = Ui.ByAutomationId(PageScroll);
+        Ui.BringIntoView(Ui.ByAutomationId("OpenLeavingPage"), scroller).Click();
+        Find(LeavingField);
+        Thread.Sleep(Waits.PageSettle);
+        Find(LeavingField).Click();
+        Find("ChooseNone");
+
+        // The popup first: a field it covers may not be in the tree while the page is still there.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (IsShowing(Ui.ByAutomationId("ChooseNone")) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(500);
+        }
+
+        ExpectClosed("ChooseNone");
+        Thread.Sleep(Waits.PageSettle);
+        Assert.False(IsShowing(Ui.ByAutomationId(LeavingField)), "The popup closed and its page did not go.");
+
+        Ui.ScrollToTop(scroller);
+        try
+        {
+            Choose(CityField, "ChooseKyoto");
+            ExpectButton("Kyoto");
+        }
+        finally
+        {
+            Choose(CityField, "ChooseNone");
+        }
     }
 
     /// <remarks>
@@ -230,6 +306,13 @@ public abstract class ChooserFieldTests : SamplePageTests
             none.Click();
             Thread.Sleep(Waits.PageSettle);
         }
+
+        // The page goes by itself only once its field was pressed.
+        if (FindNow(Ui.ByAutomationId("LeavingPageBack")) is { } back)
+        {
+            back.Click();
+            Thread.Sleep(Waits.PageSettle);
+        }
     }
 
     // How wide the text of an input with nothing down its sides is.
@@ -273,7 +356,12 @@ public abstract class ChooserFieldTests : SamplePageTests
     private void ExpectButton(string text) =>
         Assert.True(Settled(() => IsShowing(Ui.ByButtonText(text)), until: shown => shown), $"No button shows \"{text}\".");
 
-    // Presses the field, picks on the page it opens, and waits for that page to have gone.
+    private void ExpectClosed(string choice) =>
+        Assert.False(
+            Settled(() => IsShowing(Ui.ByAutomationId(choice)), until: showing => !showing),
+            "What the field opened is still there.");
+
+    // Presses the field, picks on what it opens, and waits for that to have gone.
     private void Choose(string field, string choice)
     {
         Find(field).Click();
@@ -281,6 +369,7 @@ public abstract class ChooserFieldTests : SamplePageTests
         Thread.Sleep(Waits.PageSettle);
         Find(choice).Click();
         Thread.Sleep(Waits.PageSettle);
+        ExpectClosed(choice);
     }
 
     private void Turn(bool on)

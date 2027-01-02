@@ -31,7 +31,8 @@
     <PackageVersion Include="SumireCraft.Maui.Core" Version="$(SumireCoreVersion)" />
   </ItemGroup>
 
-  <!-- The packages only the tests use are in tests/Directory.Packages.props, outside the package
-       paths, so that raising one is not a release. -->
+  <!-- The packages only the tests use are in tests/Directory.Packages.props, and those only the sample
+       uses in samples/Directory.Packages.props, outside the package paths, so that raising one is not
+       a release. -->
 
 </Project>
