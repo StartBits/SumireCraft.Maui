@@ -5,6 +5,7 @@ using SumireCraft.Maui.Controls;
 using SumireCraft.Maui.Sample.Exceptions;
 using SumireCraft.Maui.Sample.Inputs;
 using SumireCraft.Maui.Sample.Pages;
+using Syncfusion.Maui.Toolkit.Hosting;
 
 namespace SumireCraft.Maui.Sample;
 
@@ -25,6 +26,9 @@ public static class MauiProgram
                 options.InstallSafetyNet = true;
                 options.BusyTimeout = TimeSpan.FromSeconds(10);
             })
+            // For the popup the fields on the ChooserField page open, which is Syncfusion's and no part
+            // of SumireCraft.
+            .ConfigureSyncfusionToolkit()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

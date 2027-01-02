@@ -552,8 +552,9 @@ a `feature/` or `fix/` branch cut from `main`. An open release branch takes it b
 in. Documentation of something not yet published is the exception: it travels with that change
 through the release branch, because the README GitHub shows is read as describing what is
 published. The list is cautious: the root `Directory.Packages.props` and `global.json` count even
-when only a test or the sample needed the change. The packages only the tests use are versioned in
-`tests/Directory.Packages.props` instead, off the list, so raising one of them is not a release.
+when only a test or the sample needed the change. The packages only the tests or only the sample
+use are versioned in `tests/Directory.Packages.props` and `samples/Directory.Packages.props`
+instead, off the list, so raising one of them is not a release.
 
 A release raises the patch for fixes alone, the minor for a feature, and the major only for a
 breaking change, as the README's *Supported versions* promises.

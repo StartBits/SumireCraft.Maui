@@ -1,11 +1,10 @@
-using SumireCraft.Exceptions;
 using SumireCraft.Maui.Controls;
 using SumireCraft.Maui.Sample.Pages;
 
 namespace SumireCraft.Maui.Sample.Wrapping;
 
 /// <summary>
-/// A field to choose a city with, as an application called Abc would write it: it opens the page of
+/// A field to choose a city with, as an application called Abc would write it: it opens the popup of
 /// cities by itself, and has a mark that clears it, so a page that uses it says neither how nor with
 /// what command.
 /// </summary>
@@ -45,18 +44,7 @@ public class AbcCityField : SmrChooserField
     }
 
     /// <inheritdoc/>
-    protected override async void OnClicked()
-    {
-        // Nothing awaits this method, so an exception that left it could stop the application.
-        try
-        {
-            await Navigation.PushAsync(new CitiesPage(city => City = city));
-        }
-        catch (Exception exception)
-        {
-            SumireCraftExceptions.Report(exception, ExceptionOrigin.Command, nameof(AbcCityField));
-        }
-    }
+    protected override void OnClicked() => CitiesPopup.OpenUnder(this, city => City = city);
 
     /// <inheritdoc/>
     protected override void OnClearClicked() => City = null;

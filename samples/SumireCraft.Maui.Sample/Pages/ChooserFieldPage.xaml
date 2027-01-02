@@ -18,10 +18,11 @@
         HorizontalTextAlignment="Start" />
 
       <Label
-        Text="A field that shows a value and is pressed to choose another. What opens is the application's own: here, a page of cities." />
+        Text="A field that shows a value and is pressed to choose another. What opens is the application's own: here, a popup of cities." />
 
-      <!-- The page's code gives the first its command, which opens the page of cities; the second is a
-           type of the application's own that opens it by itself (Wrapping/AbcCityField). -->
+      <!-- Both open the popup of cities (CitiesPopup), which is made with another library's. The page's
+           code gives the first its command, which opens it; the second is a type of the application's
+           own that opens it by itself (Wrapping/AbcCityField). -->
       <smr:SmrChooserField
         x:Name="CityField"
         AutomationId="CityField"
@@ -129,10 +130,20 @@
         CornerRadius="8"
         BorderColor="Red" />
 
-      <!-- Nothing given but its text: no border and no background. -->
-      <smr:SmrChooserField
-        AutomationId="PlainField"
-        Text="Nothing round this" />
+      <!-- At the left, nothing given but its text: no border and no background. At the right, what
+           becomes of a popup still open when its page goes. -->
+      <Grid
+        ColumnDefinitions="*,*"
+        ColumnSpacing="12">
+        <smr:SmrChooserField
+          AutomationId="PlainField"
+          Text="Nothing round this" />
+        <Button
+          Grid.Column="1"
+          AutomationId="OpenLeavingPage"
+          Text="A page that goes"
+          Clicked="OnOpenLeavingPageClicked" />
+      </Grid>
 
     </VerticalStackLayout>
   </ScrollView>

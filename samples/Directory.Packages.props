@@ -1,0 +1,25 @@
+﻿<Project>
+
+  <!-- The versions of the packages only the sample uses, kept apart from the root's for the reason
+       tests/Directory.Packages.props gives: the root file is one of the package paths, where raising a
+       version is a release, and this file is not. Raising one is still the maintainer's word, and waits
+       its week (the keeping-current skill).
+
+       MSBuild reads the nearest Directory.Packages.props alone, so this one takes in the root's first.
+       It only adds to them: the sample runs on the minimum .NET MAUI the packages ask for, and a line
+       here that raised it would show a sample running on something else. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Packages.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <ItemGroup Label="Sample">
+    <!-- SfPopup, which a chooser field on the ChooserField page opens. This is Syncfusion's open source
+         toolkit, under the MIT licence and with no key to register; Syncfusion.Maui.Popup is its
+         commercial sibling, which needs one.
+
+         1.0.11 is the last built against .NET MAUI 10.0.0. From 1.0.12 it is built against 10.0.110,
+         which the package does not say: with the version the root names, the Windows build then warns
+         of newer WinRT.Runtime and Win2D assemblies (MSB3277), and the sample stops as it starts (seen
+         with 1.0.13). So this is raised only once the root's .NET MAUI is. -->
+    <PackageVersion Include="Syncfusion.Maui.Toolkit" Version="1.0.11" />
+  </ItemGroup>
+
+</Project>

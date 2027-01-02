@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:smr="https://sumirecraft.startbits.com"
+             x:Class="SumireCraft.Maui.Sample.Pages.LeavingPage"
+             Title="A page that goes">
+
+  <VerticalStackLayout
+    Padding="24"
+    Spacing="16">
+
+    <Label
+      Text="Press the field and leave the popup open. Ten seconds later this page goes by itself, as one would at the end of a session, and the popup goes with it." />
+
+    <smr:SmrChooserField
+      x:Name="LeavingField"
+      AutomationId="LeavingField"
+      Placeholder="Choose a city"
+      BorderThickness="0,0,0,1" />
+
+    <Button
+      AutomationId="LeavingPageBack"
+      Text="Back"
+      Clicked="OnBackClicked" />
+
+  </VerticalStackLayout>
+
+</ContentPage>
