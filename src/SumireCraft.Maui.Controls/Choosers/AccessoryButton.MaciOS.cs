@@ -6,7 +6,8 @@ using UIKit;
 namespace SumireCraft.Maui.Controls;
 
 /// <summary>
-/// An accessory of a <see cref="SmrChooserField"/> on iOS and Mac Catalyst, a button inside the field's.
+/// An accessory of a <see cref="SmrChooserField"/> on iOS and Mac Catalyst, a button beside the
+/// field's.
 /// </summary>
 /// <remarks>
 /// It tells the <see cref="ChooserButton"/> it is in of a press, and finds that through UIKit: a field
@@ -70,6 +71,8 @@ internal sealed class AccessoryButton : UIButton
 
         // Of one that is only looked at, the touches are the field's.
         UserInteractionEnabled = look.IsPressable;
+        IsAccessibilityElement = look.IsPressable;
+        AccessibilityElementsHidden = !look.IsPressable;
         Alpha = look.IsDimmed ? Dimmed : 1;
 
         TitleLabel.Font = font;
@@ -79,8 +82,7 @@ internal sealed class AccessoryButton : UIButton
         var size = text.GetSizeUsingAttributes(new UIStringAttributes { Font = font });
         _picture = new CGSize(Math.Ceiling(size.Width), Math.Ceiling(size.Height));
 
-        // Left enabled while its command cannot run, so that neither a touch nor the keyboard goes from it
-        // to the field: UIKit hands a touch on a disabled button on to what it is in.
+        // Left enabled while its command cannot run, so that the keyboard does not go from it to the field.
         AccessibilityLabel = look.Description;
         AccessibilityIdentifier = look.AutomationId;
         AccessibilityTraits = look.CanRun ? UIAccessibilityTrait.Button : UIAccessibilityTrait.Button | UIAccessibilityTrait.NotEnabled;

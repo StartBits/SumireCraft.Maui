@@ -4,8 +4,8 @@ using UIKit;
 
 namespace SumireCraft.Maui.Controls;
 
-// On iOS and Mac Catalyst the field is a button of the library's own, ChooserButton, which draws the
-// border and keeps the text off it.
+// On iOS and Mac Catalyst the field is a view of the library's own, ChooserButton, which holds the button
+// to press, draws the border and keeps the text off it.
 internal sealed partial class ChooserFieldHandler
 {
     // The room kept above and below the text, about what makes a field as high as a text field in its
@@ -25,13 +25,13 @@ internal sealed partial class ChooserFieldHandler
     partial void ConnectButton(ChooserButton button)
     {
         _listener.Handler = new WeakReference<ChooserFieldHandler>(this);
-        button.TouchUpInside += _listener.OnTouchUpInside;
+        button.Clicked += _listener.OnClicked;
         button.AccessoryClicked += _listener.OnAccessoryClicked;
     }
 
     partial void DisconnectButton(ChooserButton button)
     {
-        button.TouchUpInside -= _listener.OnTouchUpInside;
+        button.Clicked -= _listener.OnClicked;
         button.AccessoryClicked -= _listener.OnAccessoryClicked;
     }
 
@@ -80,7 +80,7 @@ internal sealed partial class ChooserFieldHandler
             look.Color?.ToPlatform() ?? Now(UIColor.Label),
             (look with { Thickness = room }).LaidOut(flow).Thickness,
             flow.HasFlag(EffectiveFlowDirection.RightToLeft),
-            VirtualView.HasAccessories);
+            VirtualView.IsEnabled);
     }
 
     private UIFont FontFor(Microsoft.Maui.Font font) =>
@@ -103,7 +103,7 @@ internal sealed partial class ChooserFieldHandler
     {
         public WeakReference<ChooserFieldHandler>? Handler { get; set; }
 
-        public void OnTouchUpInside(object? sender, EventArgs e)
+        public void OnClicked()
         {
             if (Handler?.TryGetTarget(out var handler) == true)
             {
