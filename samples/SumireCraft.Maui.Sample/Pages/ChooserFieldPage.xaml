@@ -35,7 +35,8 @@
         Placeholder="Choose another city"
         BorderThickness="0,0,0,1" />
 
-      <!-- A command that cannot run disables its field, as it does a Button. -->
+      <!-- A command that cannot run disables its field, as it does a Button: the one under this. Beside
+           its count is a field that hears taps of its own, as one with an SmrTapBehavior does. -->
       <HorizontalStackLayout Spacing="8">
         <Switch
           x:Name="AllowSwitch"
@@ -46,6 +47,18 @@
           x:Name="PressCountLabel"
           AutomationId="PressCount"
           Text="Pressed 0 times"
+          VerticalTextAlignment="Center" />
+        <smr:SmrChooserField
+          AutomationId="TappedField"
+          Text="Tap">
+          <smr:SmrChooserField.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnFieldTapped" />
+          </smr:SmrChooserField.GestureRecognizers>
+        </smr:SmrChooserField>
+        <Label
+          x:Name="FieldTapCountLabel"
+          AutomationId="FieldTapCount"
+          Text="Heard 0"
           VerticalTextAlignment="Center" />
       </HorizontalStackLayout>
 

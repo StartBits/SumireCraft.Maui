@@ -8,7 +8,8 @@ using PlatformButton = object;
 namespace SumireCraft.Maui.Controls;
 
 /// <summary>
-/// Shows a <see cref="SmrChooserField"/> as one native view, the platform's button.
+/// Shows a <see cref="SmrChooserField"/> as one native view: the platform's button, or on Apple's
+/// platforms a view that holds one.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,9 +42,7 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         [nameof(SmrChooserField.BorderColor)] = static (handler, _) => handler.Show(box: true),
         [nameof(SmrChooserField.Padding)] = static (handler, _) => handler.Show(box: true),
 
-        // The box too, for one that does not show yet: Apple's platforms make ready for the first
-        // accessory before it shows.
-        [nameof(SmrChooserField.Accessories)] = static (handler, _) => handler.Show(accessories: true, box: true),
+        [nameof(SmrChooserField.Accessories)] = static (handler, _) => handler.Show(accessories: true),
 
         // A border with no colour of its own takes the text's, and so does an accessory.
         [nameof(SmrChooserField.TextColor)] = static (handler, _) => handler.Show(text: true, accessories: true, box: true),
@@ -56,14 +55,6 @@ internal sealed partial class ChooserFieldHandler : ViewHandler<SmrChooserField,
         {
             MapIsEnabled(handler, field);
             handler.Show(text: true, accessories: true, box: true);
-        },
-
-        // On Apple's platforms the button of a field that has accessories, or had, steps back, and what it
-        // was given to be read is handed on as it is laid out.
-        [nameof(IView.Semantics)] = static (handler, field) =>
-        {
-            MapSemantics(handler, field);
-            handler.Show(box: true);
         },
 
         // The border's sides, the padding's and the accessories turn with it.

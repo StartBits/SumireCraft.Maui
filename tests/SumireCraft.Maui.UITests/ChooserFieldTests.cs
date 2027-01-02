@@ -20,6 +20,8 @@ public abstract class ChooserFieldTests : SamplePageTests
     private const string CountingField = "CountingField";
     private const string PressCount = "PressCount";
     private const string TapCount = "TapCount";
+    private const string TappedField = "TappedField";
+    private const string FieldTapCount = "FieldTapCount";
     private const string BoxedField = "BoxedField";
     private const string RightToLeftField = "RightToLeftField";
     private const string LongField = "LongField";
@@ -187,6 +189,34 @@ public abstract class ChooserFieldTests : SamplePageTests
         Expect(PressCount, $"Pressed {presses + 3} times");
         Thread.Sleep(1000);
         Assert.Equal($"Tapped {taps + 1} times", Text(TapCount));
+    }
+
+    /// <remarks>
+    /// The gesture is the field's own, which an <c>SmrTapBehavior</c> listens through as well. On Apple's
+    /// platforms it is a button inside the field's view that is touched, and a button keeps taps from the
+    /// gestures of what it is in.
+    /// </remarks>
+    [Fact]
+    public void APress_IsATapToAGestureOfTheFieldsOwn()
+    {
+        Open();
+        var taps = Count(FieldTapCount);
+
+        Find(TappedField).Click();
+
+        Expect(FieldTapCount, $"Heard {taps + 1}");
+    }
+
+    /// <remarks>
+    /// As an application's own UI tests would look for it: what goes by the field's AutomationId has its
+    /// text as well as its place.
+    /// </remarks>
+    [Fact]
+    public void TheField_IsFoundByItsAutomationIdWithItsText()
+    {
+        Open();
+
+        Assert.Equal("Tap", Text(TappedField));
     }
 
     /// <remarks>

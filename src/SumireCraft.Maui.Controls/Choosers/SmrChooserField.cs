@@ -346,9 +346,6 @@ public class SmrChooserField : View, IBorderedInput, ITextStyle
         set => SetValue(LeadingAccessoryProperty, value);
     }
 
-    // Whether the field has accessories after its text at all, those that do not show now among them.
-    internal bool HasAccessories => _accessories is { Count: > 0 };
-
     // What the platform shows of the accessory before the text now, as ShownAccessories does of the others.
     internal AccessoryLook? ShownLeadingAccessory(double defaultFontSize)
     {
